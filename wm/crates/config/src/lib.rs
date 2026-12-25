@@ -1,12 +1,18 @@
 //! `~/.config/aerolith/aerolith.toml`. Every key is optional.
 
+mod action;
+mod binds;
 mod defaults;
+mod read;
+mod write;
+
+pub use action::{describe_action, format_action, parse_action};
 
 use aerolith_types::{Action, WorkspaceId};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Config {
     pub general: General,
     pub input: Input,
@@ -168,8 +174,6 @@ pub struct Desktop {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gaming {
-    /// Let games that ask for it tear.
-    pub tearing: bool,
     /// Hand fullscreen buffers straight to the display.
     pub direct_scanout: bool,
     /// Hold back notifications while a fullscreen window is shown.
@@ -236,7 +240,6 @@ pub struct Rule {
     pub fullscreen: Option<bool>,
     pub parked: bool,
     pub no_focus: bool,
-    pub tearing: Option<bool>,
 }
 
 /// A problem in plain English with the line it is on.
@@ -246,44 +249,115 @@ pub struct Problem {
     pub message: String,
 }
 
-#[allow(unused_variables)]
+/// The defaults, including the default key bindings.
+impl Default for Config {
+    fn default() -> Self {
+        let general = General::default();
+        Config {
+            binds: binds::defaults(&general.terminal),
+            general,
+            input: Input::default(),
+            outputs: BTreeMap::new(),
+            theme: Theme::default(),
+            bar: Bar::default(),
+            desktop: Desktop::default(),
+            gaming: Gaming::default(),
+            idle: Idle::default(),
+            notifications: Notifications::default(),
+            rules: Vec::new(),
+            autostart: Vec::new(),
+            env: BTreeMap::new(),
+            workspace_names: BTreeMap::new(),
+        }
+    }
+}
+
 impl Config {
     /// `$XDG_CONFIG_HOME/aerolith/aerolith.toml`.
     pub fn default_path() -> PathBuf {
-        todo!()
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| read::expand_home("~/.config"));
+        base.join("aerolith").join("aerolith.toml")
     }
     /// Never fails: a wrong value is reported and replaced by its default, a
     /// file that is not TOML gives the defaults and one problem. A missing
     /// file is no problem.
     pub fn load(path: &Path) -> (Config, Vec<Problem>) {
-        todo!()
+        match write::read_file(path) {
+            Ok(Some(text)) => Config::parse(&text),
+            Ok(None) => (Config::default(), Vec::new()),
+            Err(message) => {
+                tracing::warn!(%message, "config not read");
+                (
+                    Config::default(),
+                    vec![Problem {
+                        line: None,
+                        message,
+                    }],
+                )
+            }
+        }
     }
     pub fn parse(text: &str) -> (Config, Vec<Problem>) {
-        todo!()
+        let parsed = read::parse(text);
+        (parsed.config, parsed.problems)
     }
     /// The commented example file, also used on first start.
     pub fn example() -> &'static str {
-        todo!()
+        include_str!("../aerolith.example.toml")
     }
     /// Changes one key (`theme.scheme`) in the file and keeps comments and
     /// order. Refuses unknown keys and invalid values. Writes atomically.
     pub fn set(path: &Path, key: &str, value: &str) -> Result<(), String> {
-        todo!()
+        write::set(path, key, value)
     }
     /// Merged result of all rules that match, later ones win.
     pub fn rule_for(&self, app_id: &str, title: &str) -> Rule {
-        todo!()
+        let mut out = Rule::default();
+        for rule in &self.rules {
+            let hit = |pattern: &Option<String>, text: &str| {
+                pattern.as_deref().is_none_or(|p| wildcard(p, text))
+            };
+            if !hit(&rule.app_id, app_id) || !hit(&rule.title, title) {
+                continue;
+            }
+            out.workspace = rule.workspace.or(out.workspace);
+            out.floating = rule.floating.or(out.floating);
+            out.size = rule.size.or(out.size);
+            out.fullscreen = rule.fullscreen.or(out.fullscreen);
+            out.parked |= rule.parked;
+            out.no_focus |= rule.no_focus;
+        }
+        out
     }
 }
 
-/// `focus left`, `spawn foot -e htop`. The error says what was expected.
-#[allow(unused_variables)]
-pub fn parse_action(text: &str) -> Result<Action, String> {
-    todo!()
+/// Case-insensitive match where `*` stands for any run of characters.
+/// Linear backtracking, so a hostile window title cannot make it slow.
+fn wildcard(pattern: &str, text: &str) -> bool {
+    let p: Vec<char> = pattern.to_lowercase().chars().collect();
+    let t: Vec<char> = text.to_lowercase().chars().collect();
+    let (mut i, mut j) = (0, 0);
+    let mut star: Option<(usize, usize)> = None;
+    while j < t.len() {
+        if i < p.len() && p[i] == '*' {
+            star = Some((i, j));
+            i += 1;
+        } else if i < p.len() && p[i] == t[j] {
+            i += 1;
+            j += 1;
+        } else if let Some((si, sj)) = star {
+            i = si + 1;
+            j = sj + 1;
+            star = Some((si, sj + 1));
+        } else {
+            return false;
+        }
+    }
+    p[i..].iter().all(|&c| c == '*')
 }
 
-/// What an action does, for the help panel and the launcher: `Focus the window on the left`.
-#[allow(unused_variables)]
-pub fn describe_action(action: &Action) -> String {
-    todo!()
-}
+#[cfg(test)]
+mod tests;

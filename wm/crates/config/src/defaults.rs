@@ -15,7 +15,7 @@ impl Default for General {
             terminal: "foot".into(),
             confirm_exit: true,
             xwayland: true,
-            screenshot_dir: "~/Pictures/Screenshots".into(),
+            screenshot_dir: crate::read::expand_home("~/Pictures/Screenshots"),
         }
     }
 }
@@ -94,24 +94,39 @@ impl Default for Bar {
 
 impl Default for Desktop {
     fn default() -> Self {
-        Desktop { enabled: true, wallpaper: None, apps: Vec::new() }
+        Desktop {
+            enabled: true,
+            wallpaper: None,
+            apps: Vec::new(),
+        }
     }
 }
 
 impl Default for Gaming {
     fn default() -> Self {
-        Gaming { tearing: true, direct_scanout: true, quiet_fullscreen: true }
+        Gaming {
+            direct_scanout: true,
+            quiet_fullscreen: true,
+        }
     }
 }
 
 impl Default for Idle {
     fn default() -> Self {
-        Idle { lock_after: 600, displays_off_after: 660, suspend_after: 0, lock_before_sleep: true }
+        Idle {
+            lock_after: 600,
+            displays_off_after: 660,
+            suspend_after: 0,
+            lock_before_sleep: true,
+        }
     }
 }
 
 impl Default for Notifications {
     fn default() -> Self {
-        Notifications { enabled: true, timeout_ms: 6000 }
+        Notifications {
+            enabled: true,
+            timeout_ms: 6000,
+        }
     }
 }
