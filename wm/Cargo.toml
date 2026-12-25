@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+license = "GPL-3.0-only"
+repository = "https://github.com/Fluxie02/aerolith"
+
+[workspace.dependencies]
+aerolith-types = { path = "crates/types" }
+aerolith-config = { path = "crates/config" }
+aerolith-layout = { path = "crates/layout" }
+aerolith-shell = { path = "crates/shell" }
+aerolith-services = { path = "crates/services" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = { version = "0.1", features = ["release_max_level_debug"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+debug = "line-tables-only"
+panic = "unwind"
+
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

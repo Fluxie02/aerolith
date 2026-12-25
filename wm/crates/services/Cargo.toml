@@ -1,0 +1,10 @@
+[package]
+name = "aerolith-services"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aerolith-types.workspace = true
+tracing.workspace = true
