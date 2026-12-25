@@ -9,3 +9,7 @@ repository.workspace = true
 aerolith-types.workspace = true
 aerolith-config.workspace = true
 tracing.workspace = true
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd", "png-format"] }
+cosmic-text = "0.19"
+resvg = { version = "0.51", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

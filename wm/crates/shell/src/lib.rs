@@ -8,6 +8,21 @@ use aerolith_config::Config;
 use aerolith_types::*;
 use std::sync::Arc;
 
+mod actions;
+mod calc;
+mod canvas;
+mod draw;
+mod fuzzy;
+mod launcher;
+mod launches;
+mod media;
+mod metrics;
+mod painter;
+mod rows;
+mod text;
+mod theme;
+mod ui;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Surface {
     /// The desktop behind all windows. Opaque, whole output.
@@ -69,8 +84,13 @@ pub struct LocalTime {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Osd {
-    Volume { percent: u32, muted: bool },
-    Microphone { muted: bool },
+    Volume {
+        percent: u32,
+        muted: bool,
+    },
+    Microphone {
+        muted: bool,
+    },
     Brightness(u32),
     /// Short feedback: `Screenshot saved`.
     Message(String),
@@ -103,7 +123,43 @@ pub struct Job {
 
 /// Snapshot of the open panel's state. Contents belong to this crate.
 #[derive(Debug, Clone)]
-pub struct PanelView {}
+pub struct PanelView {
+    pub(crate) panel: Panel,
+    pub(crate) rows: Arc<Vec<rows::Row>>,
+    /// Selected row and cell, and the first row shown.
+    pub(crate) sel: usize,
+    pub(crate) sub: usize,
+    pub(crate) first: usize,
+    pub(crate) hover: Option<u32>,
+    pub(crate) query: String,
+    pub(crate) confirm: Option<usize>,
+    pub(crate) by_memory: bool,
+    /// Overview: workspace, window, and whether a move waits for its digit.
+    pub(crate) ws: WorkspaceId,
+    pub(crate) win: Option<WindowId>,
+    pub(crate) moving: bool,
+    pub(crate) seen: Option<Box<Model>>,
+}
+
+impl PanelView {
+    pub(crate) fn new(panel: Panel) -> Self {
+        Self {
+            panel,
+            rows: Arc::default(),
+            sel: 0,
+            sub: 0,
+            first: 0,
+            hover: None,
+            query: String::new(),
+            confirm: None,
+            by_memory: false,
+            ws: 1,
+            win: None,
+            moving: false,
+            seen: None,
+        }
+    }
+}
 
 pub struct Painted {
     /// Physical size.
@@ -170,56 +226,69 @@ pub enum Key {
 
 pub struct Ui {
     pub model: Model,
+    state: ui::State,
 }
 
-#[allow(unused_variables)]
 impl Ui {
     /// `state_dir`: where launch counts are kept (written on a thread, never read again).
     pub fn new(model: Model, state_dir: Option<std::path::PathBuf>) -> Self {
-        todo!()
+        let mut ui = Self {
+            model,
+            state: ui::State {
+                launches: launches::Launches::load(state_dir),
+                panel: None,
+            },
+        };
+        ui.order_apps();
+        ui
     }
     pub fn panel(&self) -> Option<Panel> {
-        todo!()
+        self.state.panel.as_ref().map(|v| v.panel)
     }
     pub fn open(&mut self, panel: Panel) {
-        todo!()
+        self.open_panel(panel);
     }
     pub fn close(&mut self) {
-        todo!()
+        self.state.panel = None;
     }
     pub fn view(&self) -> Option<PanelView> {
-        todo!()
+        self.state.panel.clone()
     }
     pub fn key(&mut self, key: Key) -> Outcome {
-        todo!()
+        self.handle_key(key)
     }
     /// `x`, `y`: position inside the hit rectangle from 0.0 to 1.0.
-    pub fn click(&mut self, id: u32, x: f64, y: f64) -> Outcome {
-        todo!()
+    pub fn click(&mut self, id: u32, x: f64, _y: f64) -> Outcome {
+        self.handle_click(id, x)
     }
     /// The pointer is over this target in the panel now.
     pub fn hover(&mut self, id: Option<u32>) -> Outcome {
-        todo!()
+        self.handle_hover(id)
     }
     /// Lines, positive is down.
     pub fn scroll(&mut self, lines: f64) -> Outcome {
-        todo!()
+        self.handle_scroll(lines)
     }
     /// Counts for "most used"; called for every app that is started.
     pub fn launched(&mut self, app_id: &str) {
-        todo!()
+        self.state.launches.add(app_id);
+        self.order_apps();
     }
     /// The model changed: keep selections valid. True if the open panel shows it.
     pub fn model_changed(&mut self) -> bool {
-        todo!()
+        self.refresh()
     }
     /// Logical height of the bar, 0 when off.
     pub fn bar_height(&self) -> i32 {
-        todo!()
+        if self.model.config.bar.enabled {
+            self.sizes().bar
+        } else {
+            0
+        }
     }
     /// Rectangle of a surface relative to the output, `None` if it has nothing to show.
     pub fn placement(&self, surface: Surface, output: (i32, i32)) -> Option<Rect> {
-        todo!()
+        self.surface_rect(surface, output)
     }
 }
 
@@ -234,29 +303,21 @@ pub struct Colors {
     pub backdrop: [f32; 4],
 }
 
-#[allow(unused_variables)]
 pub fn colors(config: &Config, oled: bool) -> Colors {
-    todo!()
+    let p = theme::Palette::new(config, oled);
+    let mut backdrop = p.bg.to_f32();
+    backdrop[3] = 0.64;
+    Colors {
+        background: p.bg.to_f32(),
+        border: p.grid.to_f32(),
+        border_focused: p.signal.to_f32(),
+        border_urgent: p.critical.to_f32(),
+        backdrop,
+    }
 }
 
-pub struct Painter {
-    _p: (),
-}
+pub use painter::Painter;
 
-#[allow(unused_variables)]
-impl Painter {
-    /// Loads fonts; slow, call it on the painter thread.
-    pub fn new() -> Self {
-        todo!()
-    }
-    pub fn paint(&mut self, job: &Job) -> Painted {
-        todo!()
-    }
-    /// Drop caches kept for this output and surface.
-    pub fn forget(&mut self, surface: Surface, output: &str) {
-        todo!()
-    }
-}
 impl Default for Painter {
     fn default() -> Self {
         Self::new()
