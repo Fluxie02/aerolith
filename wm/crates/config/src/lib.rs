@@ -1,5 +1,7 @@
 //! `~/.config/aerolith/aerolith.toml`. Every key is optional.
 
+mod defaults;
+
 use aerolith_types::{Action, WorkspaceId};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
