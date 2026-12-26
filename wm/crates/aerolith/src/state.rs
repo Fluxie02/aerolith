@@ -1318,8 +1318,12 @@ impl Aerolith {
     }
 }
 
-/// From the DPI: 1.0 up to about 125 dpi, then in quarter steps.
+/// From the DPI: 1.0 up to about 125 dpi, then in quarter steps. A window on
+/// another desktop takes the scale of that desktop.
 fn default_scale(output: &Output) -> f64 {
+    if output.name() == crate::backend::winit::NAME {
+        return output.current_scale().fractional_scale().clamp(0.5, 4.0);
+    }
     let mm = output.physical_properties().size;
     let Some(mode) = output.current_mode() else {
         return 1.0;
