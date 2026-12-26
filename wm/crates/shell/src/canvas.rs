@@ -16,7 +16,7 @@ pub enum Op {
         r: Rect,
         c: Rgba,
     },
-    /// Arc from `a0` to `a1` degrees, clockwise, 0 at the top.
+    /// Arc from `a0` to `a1` tenths of a degree, clockwise, 0 at the top.
     Ring {
         cx: i32,
         cy: i32,
@@ -116,11 +116,10 @@ impl Op {
                 cy,
                 radius,
                 width,
+                a0,
+                a1,
                 ..
-            } => {
-                let r = radius + width / 2 + 2;
-                Rect::new(cx - r, cy - r, 2 * r, 2 * r)
-            }
+            } => arc_bounds((*cx, *cy), *radius, *width, *a0, *a1),
             Op::Poly { points, .. } => {
                 let x0 = points.iter().map(|p| p.0).min().unwrap_or(0);
                 let x1 = points.iter().map(|p| p.0).max().unwrap_or(0);
@@ -147,6 +146,31 @@ impl Op {
             Op::Image { img, x, y } => Rect::new(*x, *y, img.width() as i32, img.height() as i32),
         }
     }
+}
+
+/// The box of an arc only: a short one must not damage its whole circle.
+fn arc_bounds((cx, cy): (i32, i32), radius: i32, width: i32, a0: i32, a1: i32) -> Rect {
+    let pad = width / 2 + 2;
+    let sweep = (a1 - a0).clamp(0, 3600);
+    let point = |a: i32| {
+        let a = (a as f32 / 10.0).to_radians();
+        (radius as f32 * a.sin(), -(radius as f32) * a.cos())
+    };
+    let mut xs = (f32::MAX, f32::MIN);
+    let mut ys = (f32::MAX, f32::MIN);
+    // The ends, and every quarter turn that lies between them.
+    let first = a0.div_euclid(900) + 1;
+    let quarters = (first..first + 4)
+        .map(|q| q * 900)
+        .filter(|&q| q < a0 + sweep);
+    for a in [a0, a0 + sweep].into_iter().chain(quarters) {
+        let (x, y) = point(a);
+        xs = (xs.0.min(x), xs.1.max(x));
+        ys = (ys.0.min(y), ys.1.max(y));
+    }
+    let (x0, y0) = (xs.0.floor() as i32 - pad, ys.0.floor() as i32 - pad);
+    let (x1, y1) = (xs.1.ceil() as i32 + pad, ys.1.ceil() as i32 + pad);
+    Rect::new(cx + x0, cy + y0, x1 - x0, y1 - y0)
 }
 
 fn paint_for(c: Rgba) -> Paint<'static> {
@@ -197,13 +221,14 @@ pub fn replay(ops: &[Op], fonts: &mut Fonts, target: &mut Pixmap, area: Rect) {
                 c,
             } => {
                 let mut pb = PathBuilder::new();
-                let sweep = (a1 - a0).clamp(0, 360);
-                if sweep >= 360 {
+                let sweep = (a1 - a0).clamp(0, 3600);
+                if sweep >= 3600 {
                     pb.push_circle(*cx as f32, *cy as f32, *radius as f32);
                 } else {
-                    let steps = ((sweep as f32 * *radius as f32 / 1200.0) as i32).clamp(2, 360);
+                    let steps = ((sweep as f32 * *radius as f32 / 12000.0) as i32).clamp(2, 360);
                     for i in 0..=steps {
-                        let a = (*a0 as f32 + sweep as f32 * i as f32 / steps as f32).to_radians();
+                        let a = *a0 as f32 + sweep as f32 * i as f32 / steps as f32;
+                        let a = (a / 10.0).to_radians();
                         let x = *cx as f32 + *radius as f32 * a.sin();
                         let y = *cy as f32 - *radius as f32 * a.cos();
                         if i == 0 {
@@ -489,8 +514,8 @@ impl Canvas<'_> {
             cy: self.px(cy),
             radius: self.px(radius).max(1),
             width: self.px(width).max(1),
-            a0: a0.round() as i32,
-            a1: a1.round() as i32,
+            a0: (a0 * 10.0).round() as i32,
+            a1: (a1 * 10.0).round() as i32,
             c,
         };
         self.ops.push(op);

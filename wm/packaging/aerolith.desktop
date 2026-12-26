@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=AEROLITH
+Comment=AEROLITH Wayland desktop
+Exec=aerolith-session
+TryExec=aerolith-session
+Type=Application
+DesktopNames=aerolith

@@ -48,6 +48,11 @@ pub enum Action {
     CloseWindow,
     CloseWindowById(WindowId),
     FocusWindow(WindowId),
+    /// From the overview: the workspace in view stays the same.
+    SendWindow {
+        id: WindowId,
+        workspace: WorkspaceId,
+    },
     Focus(Direction),
     FocusNext,
     FocusPrevious,
@@ -90,7 +95,10 @@ pub enum Action {
     /// Click a notification: run its default action.
     ActivateNotification(u32),
     DismissNotification(u32),
-    InvokeNotification { id: u32, key: String },
+    InvokeNotification {
+        id: u32,
+        key: String,
+    },
     ToggleDoNotDisturb,
 
     /// Percent points, relative.
@@ -131,7 +139,10 @@ pub enum Action {
     /// Colour scheme by id; saved to the config.
     SetScheme(String),
     /// Change one config key, for example `theme.motion` to `"off"`; saved.
-    SetConfig { key: String, value: String },
+    SetConfig {
+        key: String,
+        value: String,
+    },
     ReloadConfig,
     /// Switch to a virtual terminal.
     SwitchVt(i32),

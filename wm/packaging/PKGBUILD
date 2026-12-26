@@ -1,0 +1,66 @@
+# Maintainer: Fluxie02 <https://github.com/Fluxie02>
+# shellcheck shell=bash disable=SC2034,SC2154,SC2164
+
+pkgname=aerolith-wm-git
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='Standalone Wayland compositor and desktop'
+arch=('x86_64')
+url='https://github.com/Fluxie02/aerolith'
+license=('GPL-3.0-only')
+# Linked libraries, the EGL/GLES libraries loaded at start, the programs the
+# session runs (sh, systemctl, dbus-update-activation-environment, pgrep) and
+# the default fonts.
+depends=(
+  'glibc' 'gcc-libs'
+  'wayland' 'libxkbcommon' 'libinput' 'systemd-libs' 'seatd' 'libpulse' 'pam'
+  'mesa' 'libglvnd' 'libdrm' 'libdisplay-info'
+  'sh' 'systemd' 'dbus' 'procps-ng'
+  'inter-font' 'ttf-jetbrains-mono'
+)
+makedepends=('cargo' 'git' 'pkgconf')
+optdepends=(
+  'xwayland-satellite: run X11 programs'
+  'foot: the default terminal (Super+Return)'
+  'xdg-desktop-portal: screen sharing, screenshots and file dialogs for applications'
+  'xdg-desktop-portal-gtk: file dialogs'
+  'xdg-desktop-portal-wlr>=0.8.0: screen sharing and screenshots through the portal'
+  'grim: used by the screenshot portal'
+  'slurp: choose a screen to share'
+  'pipewire-pulse: sound controls'
+  'networkmanager: network controls'
+  'bluez: Bluetooth controls'
+  'upower: battery state'
+  'nvidia-utils: GPU readings in the system panel'
+)
+provides=('aerolith-wm')
+conflicts=('aerolith-wm')
+backup=('etc/pam.d/aerolith')
+options=('!lto')
+source=('aerolith::git+https://github.com/Fluxie02/aerolith.git')
+sha256sums=('SKIP')
+
+pkgver() {
+  cd aerolith
+  local version
+  version=$(sed -n 's/^version = "\(.*\)"/\1/p' wm/Cargo.toml | head -n 1)
+  printf '%s.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd aerolith/wm
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+  cd aerolith/wm
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo build --release --locked -p aerolith-wm
+}
+
+package() {
+  CARGO_TARGET_DIR="$srcdir/target" DESTDIR="$pkgdir" \
+    sh aerolith/wm/packaging/install.sh --prefix /usr --no-build
+}

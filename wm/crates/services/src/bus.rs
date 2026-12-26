@@ -120,9 +120,14 @@ pub(crate) async fn unreachable(inbox: &Inbox, what: &str, sink: &crate::Sink) -
         match inbox.next().await {
             Input::Stop => return false,
             Input::Command(command) => {
-                if command != ServiceCommand::ScanWifi(false)
-                    && command != ServiceCommand::LockReady
-                {
+                // Only what the user asked for; the shell sends these by itself.
+                let unasked = matches!(
+                    command,
+                    ServiceCommand::ScanWifi(_)
+                        | ServiceCommand::LockReady
+                        | ServiceCommand::NotificationClosed { .. }
+                );
+                if !unasked {
                     sink.failed(format!("{what} is not available on this computer."));
                 }
                 return true;

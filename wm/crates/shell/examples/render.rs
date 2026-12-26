@@ -53,6 +53,11 @@ fn main() {
             panel: None,
         },
         Shot {
+            name: "hatch-open",
+            surfaces: &[Ground, Bar],
+            panel: None,
+        },
+        Shot {
             name: "lock",
             surfaces: &[Lock],
             panel: None,
@@ -88,6 +93,8 @@ fn main() {
             ("1080p", 1920, 1080, 1.0),
             ("4k", 2560, 1440, 1.5),
             ("tall", 1080, 1920, 1.0),
+            ("720p", 1280, 720, 1.0),
+            ("wide", 3440, 1440, 1.0),
         ]
     };
     let schemes: &[(&str, bool)] = if extra {
@@ -108,6 +115,9 @@ fn main() {
                 continue;
             }
             for shot in &shots {
+                if matches!(size_name, "720p" | "wide") && shot.name != "desktop" {
+                    continue;
+                }
                 if !main_scheme && !["desktop", "launcher", "settings"].contains(&shot.name) {
                     continue;
                 }
@@ -122,6 +132,7 @@ fn main() {
                     continue;
                 }
                 let mut model = common::model(dir, scheme, (w, h), scale);
+                model.hatch_open = shot.name == "hatch-open";
                 if extra {
                     let mut config = (*model.config).clone();
                     if size_name == "1080p" {
@@ -132,6 +143,7 @@ fn main() {
                     model.config = std::sync::Arc::new(config);
                 }
                 let mut ui = Ui::new(model, None);
+                feed(&mut ui);
                 if let Some(p) = shot.panel {
                     ui.open(p);
                 }
@@ -189,6 +201,24 @@ fn main() {
                 println!("{}", path.display());
             }
         }
+    }
+}
+
+/// A minute of readings, so that the graphs have a history.
+fn feed(ui: &mut Ui) {
+    let Some(last) = ui.model.telemetry.clone() else {
+        return;
+    };
+    for i in 0..60u32 {
+        let wave = |k: f32| ((i as f32 * k).sin() + 1.0) / 2.0;
+        let mut t = (*last).clone();
+        if i < 59 {
+            t.cpu = 8.0 + 40.0 * wave(0.31) * wave(0.07);
+            t.mem_used_kib = last.mem_used_kib * u64::from(90 + i / 6) / 100;
+            t.net_down = (2_400_000.0 * wave(0.19)) as u64;
+        }
+        ui.model.telemetry = Some(std::sync::Arc::new(t));
+        ui.model_changed();
     }
 }
 

@@ -509,20 +509,20 @@ pub fn settings_rows(model: &Model) -> Vec<Row> {
     ));
     rows.push(numbers(
         "Text size (percent)",
-        "theme.text_size",
+        "theme.text-size",
         &[100, 112, 125, 150],
         c.theme.text_size as i32,
     ));
     rows.push(Row::header("Windows"));
     rows.push(numbers(
         "Space between windows",
-        "general.inner_gap",
+        "general.inner-gap",
         &[0, 4, 8, 12, 16],
         c.general.inner_gap,
     ));
     rows.push(numbers(
         "Space at the screen edge",
-        "general.outer_gap",
+        "general.outer-gap",
         &[0, 4, 8, 12, 16],
         c.general.outer_gap,
     ));
@@ -534,20 +534,20 @@ pub fn settings_rows(model: &Model) -> Vec<Row> {
     ));
     rows.push(toggle(
         "Focus follows the mouse",
-        "general.focus_follows_mouse",
+        "general.focus-follows-mouse",
         c.general.focus_follows_mouse,
     ));
     rows.push(Row::header("Bar"));
     let b = &c.bar;
     for (title, key, v) in [
-        ("Window title", "bar.window_title", b.window_title),
+        ("Window title", "bar.window-title", b.window_title),
         ("Now playing", "bar.media", b.media),
         ("Volume", "bar.audio", b.audio),
         ("Network", "bar.network", b.network),
         ("Bluetooth", "bar.bluetooth", b.bluetooth),
         ("Battery", "bar.battery", b.battery),
         ("CPU and memory", "bar.telemetry", b.telemetry),
-        ("24-hour clock", "bar.clock_24h", b.clock_24h),
+        ("24-hour clock", "bar.clock-24h", b.clock_24h),
         ("Seconds on the clock", "bar.seconds", b.seconds),
     ] {
         rows.push(toggle(title, key, v));
@@ -555,12 +555,12 @@ pub fn settings_rows(model: &Model) -> Vec<Row> {
     rows.push(Row::header("Gaming"));
     rows.push(toggle(
         "Send fullscreen frames straight to the display",
-        "gaming.direct_scanout",
+        "gaming.direct-scanout",
         c.gaming.direct_scanout,
     ));
     rows.push(toggle(
         "Hold notifications in fullscreen",
-        "gaming.quiet_fullscreen",
+        "gaming.quiet-fullscreen",
         c.gaming.quiet_fullscreen,
     ));
     rows
@@ -645,4 +645,42 @@ pub fn process_rows(model: &Model, by_memory: bool) -> Vec<Row> {
         });
     }
     rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aerolith_config::Config;
+
+    /// Every key and value the settings panel offers must be one the config
+    /// file accepts.
+    #[test]
+    fn every_settings_action_can_be_saved() {
+        let dir = std::env::temp_dir().join(format!("aerolith-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("aerolith.toml");
+        let mut saved = 0;
+        for row in settings_rows(&Model::default()) {
+            let mut acts = vec![row.act];
+            if let RowKind::Cells(cells) = row.kind {
+                acts.extend(cells.into_iter().map(|c| c.act));
+            }
+            for act in acts {
+                let Act::Do(actions) = act else { continue };
+                for action in actions {
+                    let (key, value) = match action {
+                        Action::SetConfig { key, value } => (key, value),
+                        Action::SetScheme(id) => ("theme.scheme".into(), id),
+                        Action::ReloadConfig => continue,
+                        other => panic!("unexpected action in settings: {other:?}"),
+                    };
+                    let result = Config::set(&file, &key, &value);
+                    assert_eq!(result, Ok(()), "{key} = {value}");
+                    saved += 1;
+                }
+            }
+        }
+        assert!(saved > 30, "only {saved} settings were checked");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

@@ -1,0 +1,6 @@
+[Unit]
+Description=AEROLITH session
+Documentation=https://github.com/Fluxie02/aerolith
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target

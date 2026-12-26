@@ -1,6 +1,7 @@
 //! Drawing of every surface, in logical coordinates.
 
 mod bar;
+mod engrave;
 mod ground;
 mod overlay;
 mod overview;
@@ -11,6 +12,8 @@ use crate::text::Face;
 use crate::theme::{Palette, Rgba, Sizes};
 use crate::{Job, LocalTime, Model, Surface, Target};
 use aerolith_types::{Action, WindowInfo};
+use std::sync::Arc;
+use tiny_skia::Pixmap;
 
 pub(crate) struct Ctx<'a> {
     pub job: &'a Job,
@@ -19,8 +22,27 @@ pub(crate) struct Ctx<'a> {
     pub s: &'a Sizes,
 }
 
-/// Draws the job; true when the result covers the surface completely.
-pub(crate) fn surface(c: &mut Canvas, job: &Job, size: (i32, i32), p: &Palette, s: &Sizes) -> bool {
+/// The unchanging layer of the desktop, to be kept by the painter.
+pub(crate) fn layer(c: &mut Canvas, job: &Job, size: (i32, i32), p: &Palette, s: &Sizes) {
+    let cx = Ctx {
+        job,
+        m: &job.model,
+        p,
+        s,
+    };
+    ground::layer(c, &cx, size.0 as f32, size.1 as f32);
+}
+
+/// Draws the job; true when the result covers the surface completely. `layer`
+/// is the picture from [`layer`], for the desktop.
+pub(crate) fn surface(
+    c: &mut Canvas,
+    job: &Job,
+    layer: Option<Arc<Pixmap>>,
+    size: (i32, i32),
+    p: &Palette,
+    s: &Sizes,
+) -> bool {
     let cx = Ctx {
         job,
         m: &job.model,
@@ -29,7 +51,12 @@ pub(crate) fn surface(c: &mut Canvas, job: &Job, size: (i32, i32), p: &Palette, 
     };
     let (w, h) = (size.0 as f32, size.1 as f32);
     match job.surface {
-        Surface::Ground => ground::draw(c, &cx, w, h),
+        Surface::Ground => {
+            let Some(layer) = layer else {
+                return false;
+            };
+            ground::draw(c, &cx, layer, w, h);
+        }
         Surface::Bar => bar::draw(c, &cx, w, h),
         Surface::Panel => {
             let Some(view) = &job.panel else {
@@ -41,10 +68,7 @@ pub(crate) fn surface(c: &mut Canvas, job: &Job, size: (i32, i32), p: &Palette, 
         Surface::Osd => overlay::osd(c, &cx, w, h),
         Surface::Lock => overlay::lock(c, &cx, w, h),
     }
-    matches!(
-        job.surface,
-        Surface::Ground | Surface::Bar | Surface::Lock | Surface::Panel
-    )
+    matches!(job.surface, Surface::Ground | Surface::Bar | Surface::Lock)
 }
 
 const WEEKDAYS: [&str; 7] = [
@@ -128,7 +152,7 @@ pub(crate) fn button(
     let (fill, ink, edge) = if primary {
         (cx.p.signal, cx.p.bg, cx.p.signal)
     } else {
-        (cx.p.surface, cx.p.text, cx.p.grid)
+        (cx.p.bg, cx.p.text, cx.p.grid)
     };
     c.fill(x, y, w, h, fill);
     c.frame(x, y, w, h, edge);
@@ -136,8 +160,8 @@ pub(crate) fn button(
         x + w / 2.0,
         y + h / 2.0,
         w - 8.0,
-        label,
-        Style::new(Face::Sans, cx.s.sm, ink).center(),
+        &label.to_uppercase(),
+        Style::new(Face::Mono, cx.s.xs, ink).center(),
     );
     if let Some(t) = target {
         c.hit(x, y, w, h, t);

@@ -21,6 +21,8 @@ pub enum Face {
     Strong,
     /// Inter, light, for huge numbers and clocks.
     Display,
+    /// Inter, extra light, for the workspace number.
+    Thin,
     /// JetBrains Mono, for labels.
     Mono,
 }
@@ -168,6 +170,9 @@ impl Fonts {
             Face::Display => Attrs::new()
                 .family(Family::Name(&self.sans))
                 .weight(Weight::LIGHT),
+            Face::Thin => Attrs::new()
+                .family(Family::Name(&self.sans))
+                .weight(Weight::EXTRA_LIGHT),
             Face::Mono => Attrs::new().family(Family::Name(&self.mono)),
         };
         let attrs = if key.tracking > 0 {

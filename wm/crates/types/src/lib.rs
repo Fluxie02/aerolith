@@ -36,14 +36,22 @@ impl Rect {
         (self.x + self.w / 2, self.y + self.h / 2)
     }
     pub fn contains(&self, x: f64, y: f64) -> bool {
-        x >= self.x as f64 && y >= self.y as f64 && x < self.right() as f64 && y < self.bottom() as f64
+        x >= self.x as f64
+            && y >= self.y as f64
+            && x < self.right() as f64
+            && y < self.bottom() as f64
     }
     pub fn intersects(&self, o: &Rect) -> bool {
         self.x < o.right() && o.x < self.right() && self.y < o.bottom() && o.y < self.bottom()
     }
     /// Shrinks every side by `n`; never below 1x1.
     pub fn inset(&self, n: i32) -> Rect {
-        Rect::new(self.x + n, self.y + n, (self.w - 2 * n).max(1), (self.h - 2 * n).max(1))
+        Rect::new(
+            self.x + n,
+            self.y + n,
+            (self.w - 2 * n).max(1),
+            (self.h - 2 * n).max(1),
+        )
     }
 }
 
@@ -52,7 +60,9 @@ impl Rect {
 #[serde(tag = "request", rename_all = "kebab-case")]
 pub enum Request {
     /// Run an action, exactly as a key binding would.
-    Action { action: Action },
+    Action {
+        action: Action,
+    },
     Version,
     Outputs,
     Workspaces,
@@ -61,6 +71,28 @@ pub enum Request {
     Stats,
     /// Keep the connection open and receive one `Event` per line.
     Subscribe,
+    /// Write a PNG of one output (default: the focused one).
+    Capture {
+        output: Option<String>,
+        path: std::path::PathBuf,
+    },
+    /// Synthetic input for tests; only the headless backend accepts it.
+    Input {
+        input: TestInput,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum TestInput {
+    /// Evdev key code.
+    Key { code: u32, pressed: bool },
+    /// Global logical position.
+    Motion { x: f64, y: f64 },
+    /// Evdev button code.
+    Button { code: u32, pressed: bool },
+    /// Wheel notches, positive is down.
+    Wheel { notches: i32 },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

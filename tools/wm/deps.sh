@@ -4,13 +4,14 @@ set -eu
 sudo=; [ "$(id -u)" = 0 ] || sudo=sudo
 if command -v pacman >/dev/null; then
   $sudo pacman -S --needed --noconfirm rust pkgconf clang mesa libinput seatd libxkbcommon \
-    systemd-libs pam libpulse wayland xwayland-satellite inter-font ttf-jetbrains-mono
+    systemd-libs pam libpulse wayland xwayland-satellite inter-font ttf-jetbrains-mono \
+    foot wl-clipboard wtype weston jq
 elif command -v apt-get >/dev/null; then
   $sudo apt-get update -qq
   DEBIAN_FRONTEND=noninteractive $sudo apt-get install -y -qq pkg-config clang libwayland-dev \
     libxkbcommon-dev libudev-dev libinput-dev libseat-dev libgbm-dev libegl1-mesa-dev \
     libgles2-mesa-dev libdrm-dev libdisplay-info-dev libsystemd-dev libpam0g-dev libpulse-dev libdbus-1-dev \
-    foot wl-clipboard wayland-utils wtype xvfb xwayland dbus-x11 fonts-inter fonts-jetbrains-mono >/dev/null
+    foot wl-clipboard wayland-utils wtype weston jq xvfb xwayland dbus-x11 fonts-inter fonts-jetbrains-mono >/dev/null
 else
   echo "Unknown distribution: install the packages listed in $0 by hand." >&2; exit 1
 fi

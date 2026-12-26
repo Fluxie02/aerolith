@@ -161,7 +161,7 @@ fn status(cx: &Ctx, date_shown: bool) -> Vec<Item> {
     }
     let time = clock(&m.time, bar.clock_24h, bar.seconds);
     let label = if date_shown {
-        date(&m.time, true)
+        date(&m.time, true).to_uppercase()
     } else {
         String::new()
     };
@@ -180,22 +180,22 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
     c.hline(0.0, edge, w, p.grid);
     let mid = h / 2.0;
 
-    // The mark opens search.
-    let r = 5.0;
-    let mx = 16.0;
-    c.poly(
-        &[(mx, mid - r), (mx + r, mid), (mx, mid + r), (mx - r, mid)],
-        p.signal,
-    );
-    c.hit(
-        0.0,
-        0.0,
-        32.0,
-        h,
-        Target::Action(Action::Panel(Panel::Launcher)),
-    );
+    // The mark opens search: a diamond outline, and the name where it fits.
+    let (mx, r) = (18.0, 6.0);
+    let points = [(mx, mid - r), (mx + r, mid), (mx, mid + r), (mx - r, mid)];
+    for i in 0..4 {
+        c.line(points[i], points[(i + 1) % 4], 2.0, p.dim);
+    }
+    let mut mark = 32.0;
+    if w >= 1500.0 * s.factor {
+        let style = Style::new(Face::Strong, s.xs, p.text).tracked(0.2);
+        mark += c.text(mx + 11.0, mid, 140.0 * s.factor, "AEROLITH", style) + 8.0;
+    }
+    let search = Target::Action(Action::Panel(Panel::Launcher));
+    c.hit(0.0, 0.0, mark, h, search);
+    c.vline(mark + 4.0, 7.0, h - 14.0, p.grid);
 
-    let mut x = 34.0;
+    let mut x = mark + 12.0;
     let here: Vec<&WorkspaceInfo> = m
         .workspaces
         .iter()
@@ -207,7 +207,7 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
         here.iter().map(|w| w.id).collect()
     };
     let box_h = h - 6.0;
-    let name_style = Style::new(Face::Mono, s.md, p.dim).center();
+    let name_style = Style::new(Face::Mono, s.sm, p.dim).center();
     let mut boxes = Vec::new();
     for id in ids {
         let info = m.workspaces.iter().find(|w| w.id == id);
@@ -235,15 +235,16 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
         let (focused, visible, urgent) =
             info.map_or((false, false, false), |w| (w.focused, w.visible, w.urgent));
         let y = 3.0;
-        let ink = if urgent {
-            c.fill(x, y, bw, box_h, p.critical);
-            p.bg
-        } else if focused {
-            c.fill(x, y, bw, box_h, p.signal);
-            p.bg
+        let ink = if focused {
+            c.fill(x, y, bw, box_h, p.surface2);
+            c.frame(x, y, bw, box_h, if urgent { p.critical } else { p.signal });
+            p.signal
+        } else if urgent {
+            c.frame(x, y, bw, box_h, p.critical);
+            p.critical
         } else {
             if visible {
-                c.frame(x, y, bw, box_h, p.signal);
+                c.frame(x, y, bw, box_h, p.grid);
             }
             if count > 0 { p.text } else { p.dim }
         };
@@ -256,15 +257,10 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
             name_style.color(ink),
         );
         let dots = count.min(4);
-        let dw = dots as f32 * 6.0 - 2.0;
+        let dw = dots as f32 * 5.0 - 2.0;
         for d in 0..dots {
-            c.fill(
-                x + (bw - dw) / 2.0 + d as f32 * 6.0,
-                y + box_h - 5.0,
-                4.0,
-                2.0,
-                ink,
-            );
+            let dx = x + (bw - dw) / 2.0 + d as f32 * 5.0;
+            c.fill(dx, y + box_h - 5.0, 3.0, 2.0, ink);
         }
         c.hit(x, 0.0, bw, h, Target::Action(Action::Workspace(id)));
         x += bw + 2.0;
@@ -275,7 +271,9 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
 
     // Right side: drop the least important until it fits.
     let label_style = caps(cx, p.dim);
-    let value_style = body(cx, s.md);
+    // Mono capitals and figures, as on an instrument; titles stay readable.
+    let value_style = Style::new(Face::Mono, s.sm, p.text);
+    let clock_style = Style::new(Face::Mono, s.md, p.text);
     let max_value = 180.0 * s.factor;
     let gap = 18.0;
     let room = (w - x - 8.0).max(0.0);
@@ -288,7 +286,12 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
             .iter()
             .map(|i| {
                 let l = c.measure(&i.label, label_style, max_value);
-                let v = c.measure(&i.value, value_style, max_value);
+                let style = if i.keep >= 100 {
+                    clock_style
+                } else {
+                    value_style
+                };
+                let v = c.measure(&i.value, style, max_value);
                 (l, v)
             })
             .collect();
@@ -342,13 +345,15 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
             tx += lw + 6.0;
         }
         let color = if i.chip.is_some() { p.bg } else { i.color };
-        c.text(
-            tx,
-            mid,
-            inner - (tx - left) + 1.0,
-            &i.value,
-            value_style.color(color),
-        );
+        let style = if i.keep >= 100 {
+            // A rule sets the date and time apart.
+            c.vline(left - gap / 2.0, 7.0, h - 14.0, p.grid);
+            clock_style
+        } else {
+            value_style
+        };
+        let room = inner - (tx - left) + 1.0;
+        c.text(tx, mid, room, &i.value, style.color(color));
         for t in &i.targets {
             c.hit(left - 8.0, 0.0, inner + 16.0, h, t.clone());
         }
@@ -376,7 +381,7 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
             style,
         );
         let tx = x + used + 10.0;
-        c.text(tx, mid, right - tx - 8.0, &win.title, value_style);
+        c.text(tx, mid, right - tx - 8.0, &win.title, body(cx, s.sm));
     }
     // Clicks and the wheel on empty bar do nothing to what is behind.
     c.hits.insert(

@@ -1,0 +1,3 @@
+#%PAM-1.0
+# The AEROLITH lock screen checks the password the way a console login does.
+auth include login

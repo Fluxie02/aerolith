@@ -134,7 +134,10 @@ fn overview_keys() {
     text(&mut ui, "m");
     assert_eq!(
         text(&mut ui, "5"),
-        [Action::FocusWindow(2), Action::MoveToWorkspace(5)]
+        [Action::SendWindow {
+            id: 2,
+            workspace: 5
+        }]
     );
     assert_eq!(ui.panel(), Some(Panel::Overview));
 }

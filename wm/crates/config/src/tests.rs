@@ -339,6 +339,10 @@ fn every_action_round_trips() {
         A::CloseWindow,
         A::CloseWindowById(7),
         A::FocusWindow(u64::MAX),
+        A::SendWindow {
+            id: 7,
+            workspace: 3,
+        },
         A::FocusNext,
         A::FocusPrevious,
         A::FocusLast,

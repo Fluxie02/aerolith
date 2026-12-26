@@ -12,7 +12,7 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
     let (m, p, s) = (cx.m, cx.p, cx.s);
     let ids = workspace_ids(m);
     let top = metrics::header(s);
-    let (x0, aw) = (16.0, w - 32.0);
+    let (x0, aw) = (28.0, w - 56.0);
     let ah = h - top - metrics::footer(s);
     let aspect = m
         .outputs
@@ -57,13 +57,13 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
             Target::Ui(id::make(id::WORKSPACE, ws as usize, 0)),
         );
         let name = match info {
-            Some(i) if i.name != ws.to_string() => format!("{ws}  {}", i.name),
-            _ => format!("Workspace {ws}"),
+            Some(i) if i.name != ws.to_string() => format!("{ws}  {}", i.name.to_uppercase()),
+            _ => format!("WORKSPACE {ws}"),
         };
         let count = match windows.len() {
-            0 => "empty".to_string(),
-            1 => "1 window".to_string(),
-            n => format!("{n} windows"),
+            0 => "EMPTY".to_string(),
+            1 => "1 WINDOW".to_string(),
+            n => format!("{n} WINDOWS"),
         };
         let used = c.text(
             x + tw - 10.0,
@@ -78,7 +78,7 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
             y + title_h / 2.0 + 2.0,
             tw - used - 30.0,
             &name,
-            Style::new(Face::Strong, s.md, if focused { p.signal } else { p.text }),
+            Style::new(Face::Mono, s.sm, if focused { p.signal } else { p.text }).tracked(0.08),
         );
 
         // The output, scaled into the tile.

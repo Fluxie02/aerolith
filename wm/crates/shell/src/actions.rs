@@ -55,9 +55,22 @@ pub fn topic(action: &Action) -> usize {
     use Action::*;
     match action {
         Spawn(_) | LaunchApp(_) | Panel(_) | ClosePanel => 0,
-        CloseWindow | CloseWindowById(_) | FocusWindow(_) | Focus(_) | FocusNext
-        | FocusPrevious | FocusLast | Move(_) | ResizeWidth(_) | ResizeHeight(_)
-        | ToggleFloating | ToggleFullscreen | ToggleMaximize | ToggleSplit | CycleLayout => 1,
+        CloseWindow
+        | CloseWindowById(_)
+        | FocusWindow(_)
+        | SendWindow { .. }
+        | Focus(_)
+        | FocusNext
+        | FocusPrevious
+        | FocusLast
+        | Move(_)
+        | ResizeWidth(_)
+        | ResizeHeight(_)
+        | ToggleFloating
+        | ToggleFullscreen
+        | ToggleMaximize
+        | ToggleSplit
+        | CycleLayout => 1,
         Workspace(_) | WorkspaceNext | WorkspacePrevious | WorkspaceLast | MoveToWorkspace(_)
         | TakeToWorkspace(_) | FocusOutput(_) | MoveToOutput(_) => 2,
         ToggleHatch | ParkWindow => 3,

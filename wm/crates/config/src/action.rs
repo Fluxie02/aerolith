@@ -183,6 +183,13 @@ pub fn parse_action(text: &str) -> Result<Action, String> {
         "launch-app" => Some(A::LaunchApp(unquote(rest))),
         "close-window-by-id" => num(rest).map(A::CloseWindowById),
         "focus-window" => num(rest).map(A::FocusWindow),
+        "send-window" => rest.split_once(' ').and_then(|(id, to)| {
+            let workspace = num::<u32>(to.trim()).filter(|&n| n >= 1)?;
+            Some(A::SendWindow {
+                id: num(id)?,
+                workspace,
+            })
+        }),
         "focus" => dir().map(A::Focus),
         "move" => dir().map(A::Move),
         "resize-width" => num(rest).map(A::ResizeWidth),
@@ -239,6 +246,7 @@ pub fn format_action(action: &Action) -> String {
         A::LaunchApp(s) => format!("launch-app {}", quote(s)),
         A::CloseWindowById(n) => format!("close-window-by-id {n}"),
         A::FocusWindow(n) => format!("focus-window {n}"),
+        A::SendWindow { id, workspace } => format!("send-window {id} {workspace}"),
         A::Focus(d) => format!("focus {}", dir(d)),
         A::Move(d) => format!("move {}", dir(d)),
         A::ResizeWidth(n) => format!("resize-width {n:+}"),
@@ -309,6 +317,9 @@ pub fn describe_action(action: &Action) -> String {
         A::CloseWindow => "Close the focused window",
         A::CloseWindowById(n) => return format!("Close window {n}"),
         A::FocusWindow(n) => return format!("Focus window {n}"),
+        A::SendWindow { id, workspace } => {
+            return format!("Send window {id} to workspace {workspace}");
+        }
         A::Focus(d) => return format!("Focus the window {}", side(*d)),
         A::FocusNext => "Focus the next window",
         A::FocusPrevious => "Focus the previous window",

@@ -9,18 +9,19 @@ pub const MAX_NOTICES: usize = 4;
 
 /// Height of a panel's title area.
 pub fn header(s: &Sizes) -> f32 {
-    (52.0 * s.factor).round()
+    (56.0 * s.factor).round()
 }
 /// Height of the line with key hints.
 pub fn footer(s: &Sizes) -> f32 {
     (30.0 * s.factor).round()
 }
+/// Where the launcher's list starts: the header and the input field.
 pub fn input_height(s: &Sizes) -> f32 {
-    (72.0 * s.factor).round()
+    header(s) + (96.0 * s.factor).round()
 }
 /// The charts of the system monitor.
 pub fn charts_height(s: &Sizes, panel_h: f32) -> f32 {
-    (230.0 * s.factor).round().min(panel_h * 0.45)
+    (330.0 * s.factor).round().min(panel_h * 0.55)
 }
 
 /// Panel size and position on an output of `out` logical pixels.
@@ -40,10 +41,10 @@ pub fn panel_rect(
     let (w, h) = match panel {
         Panel::Launcher => {
             let list = 8.0 * (s.row as f32 * 1.65).round();
-            (720.0 * f, input_height(s) + list + footer(s) + 16.0)
+            (720.0 * f, input_height(s) + list + footer(s) + 20.0)
         }
         Panel::Overview => (ow as f32 * 0.92, avail_h as f32 * 0.92),
-        Panel::System => (920.0 * f, 720.0 * f),
+        Panel::System => (1200.0 * f, 820.0 * f),
         Panel::Controls => (460.0 * f, 760.0 * f),
         Panel::Notifications => (460.0 * f, 760.0 * f),
         Panel::Session => {
@@ -79,12 +80,13 @@ pub fn panel_rect(
 /// The scrolling list inside a panel of `w` x `h`: (x, y, width, height).
 pub fn list_area(panel: Panel, w: f32, h: f32, s: &Sizes) -> (f32, f32, f32, f32) {
     let top = match panel {
-        Panel::Launcher => input_height(s) + 8.0,
+        Panel::Launcher => input_height(s) + 12.0,
         Panel::System => header(s) + charts_height(s, h),
         _ => header(s),
     };
     let bottom = footer(s) + 4.0;
-    (8.0, top, (w - 16.0).max(1.0), (h - top - bottom).max(1.0))
+    let x = 28.0_f32.min(w / 10.0);
+    (x, top, (w - 2.0 * x).max(1.0), (h - top - bottom).max(1.0))
 }
 
 /// Index after the last row that fits, starting at `first`. At least one.

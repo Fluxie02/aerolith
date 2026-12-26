@@ -25,9 +25,26 @@ pub(crate) mod id {
     }
 }
 
+/// Readings kept for the graphs of the system monitor.
+pub(crate) const HISTORY: usize = 60;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Sample {
+    /// Shares from 0 to 1.
+    pub cpu: f32,
+    pub memory: Option<f32>,
+    pub gpu: Option<f32>,
+    /// Bytes per second.
+    pub net_down: u64,
+}
+
 pub(crate) struct State {
     pub launches: Launches,
     pub panel: Option<PanelView>,
+    /// Oldest first.
+    pub history: Arc<Vec<Sample>>,
+    /// The reading the newest sample came from.
+    pub sampled: Option<Arc<Telemetry>>,
 }
 
 /// All workspaces the overview and the bar know about.
@@ -126,6 +143,7 @@ impl Ui {
                 .find(|w| w.focused && w.workspace == Some(focused))
                 .map(|w| w.id);
         }
+        view.history = self.state.history.clone();
         self.state.panel = Some(view);
         self.snapshot();
     }
@@ -137,7 +155,34 @@ impl Ui {
         }
     }
 
+    /// Adds a new reading to the history.
+    pub(crate) fn record(&mut self) {
+        let Some(t) = &self.model.telemetry else {
+            return;
+        };
+        if self
+            .state
+            .sampled
+            .as_ref()
+            .is_some_and(|s| Arc::ptr_eq(s, t))
+        {
+            return;
+        }
+        let history = Arc::make_mut(&mut self.state.history);
+        if history.len() >= HISTORY {
+            history.remove(0);
+        }
+        history.push(Sample {
+            cpu: t.cpu / 100.0,
+            memory: (t.mem_total_kib > 0).then(|| t.mem_used_kib as f32 / t.mem_total_kib as f32),
+            gpu: t.gpu_percent.map(|v| v / 100.0),
+            net_down: t.net_down,
+        });
+        self.state.sampled = Some(t.clone());
+    }
+
     pub(crate) fn refresh(&mut self) -> bool {
+        self.record();
         self.order_apps();
         let Some(mut view) = self.state.panel.take() else {
             return false;
@@ -178,6 +223,7 @@ impl Ui {
                 view.win = None;
             }
         }
+        view.history = self.state.history.clone();
         self.state.panel = Some(view);
         self.snapshot();
         changed
@@ -609,10 +655,10 @@ impl Ui {
                             Some(w) => {
                                 view.ws = n;
                                 Outcome {
-                                    actions: vec![
-                                        Action::FocusWindow(w),
-                                        Action::MoveToWorkspace(n),
-                                    ],
+                                    actions: vec![Action::SendWindow {
+                                        id: w,
+                                        workspace: n,
+                                    }],
                                     repaint: true,
                                 }
                             }
@@ -668,7 +714,10 @@ impl Ui {
                     view.moving = false;
                     view.ws = ws;
                     return Outcome {
-                        actions: vec![Action::FocusWindow(w), Action::MoveToWorkspace(ws)],
+                        actions: vec![Action::SendWindow {
+                            id: w,
+                            workspace: ws,
+                        }],
                         repaint: true,
                     };
                 }

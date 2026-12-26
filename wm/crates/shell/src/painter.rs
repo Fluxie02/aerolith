@@ -5,8 +5,11 @@ use crate::media::Images;
 use crate::text::Fonts;
 use crate::theme::{Palette, Sizes};
 use crate::{Job, Painted, Surface, draw};
+use aerolith_config::BarEdge;
 use aerolith_types::Rect;
 use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
 use tiny_skia::Pixmap;
 
 struct Kept {
@@ -14,9 +17,22 @@ struct Kept {
     pixmap: Pixmap,
 }
 
+/// What the unchanging layer of a desktop was drawn from.
+#[derive(PartialEq)]
+struct LayerKey {
+    size: (i32, i32),
+    scale: u64,
+    palette: Palette,
+    factor: u32,
+    bar: (bool, bool),
+    wallpaper: Option<PathBuf>,
+}
+
 pub struct Painter {
     fonts: Fonts,
     images: Images,
+    /// Per output.
+    layers: HashMap<String, (LayerKey, Arc<Pixmap>)>,
     kept: HashMap<(Surface, String), Kept>,
 }
 
@@ -29,6 +45,7 @@ impl Painter {
         Self {
             fonts: Fonts::new(),
             images: Images::default(),
+            layers: HashMap::new(),
             kept: HashMap::new(),
         }
     }
@@ -36,6 +53,49 @@ impl Painter {
     /// Drop caches kept for this output and surface.
     pub fn forget(&mut self, surface: Surface, output: &str) {
         self.kept.remove(&(surface, output.to_string()));
+        if surface == Surface::Ground {
+            self.layers.remove(output);
+        }
+    }
+
+    /// The desktop's unchanging layer, drawn only when size or theme change.
+    fn layer(
+        &mut self,
+        job: &Job,
+        (size, physical, scale): ((i32, i32), (i32, i32), f64),
+        palette: &Palette,
+        sizes: &Sizes,
+    ) -> Option<Arc<Pixmap>> {
+        let config = &job.model.config;
+        let key = LayerKey {
+            size: physical,
+            scale: scale.to_bits(),
+            palette: *palette,
+            factor: sizes.factor.to_bits(),
+            bar: (config.bar.enabled, config.bar.edge == BarEdge::Top),
+            wallpaper: config.desktop.wallpaper.clone(),
+        };
+        if let Some((k, picture)) = self.layers.get(&job.output)
+            && *k == key
+        {
+            return Some(picture.clone());
+        }
+        let mut canvas = Canvas {
+            scale: scale as f32,
+            ops: Vec::new(),
+            hits: Vec::new(),
+            fonts: &mut self.fonts,
+            images: &mut self.images,
+        };
+        draw::layer(&mut canvas, job, size, palette, sizes);
+        let ops = canvas.ops;
+        let mut picture = Pixmap::new(physical.0 as u32, physical.1 as u32)?;
+        let full = Rect::new(0, 0, physical.0, physical.1);
+        replay(&ops, &mut self.fonts, &mut picture, full);
+        let picture = Arc::new(picture);
+        self.layers
+            .insert(job.output.clone(), (key, picture.clone()));
+        Some(picture)
     }
 
     pub fn paint(&mut self, job: &Job) -> Painted {
@@ -52,6 +112,11 @@ impl Painter {
         self.fonts.set_families(&theme.font_sans, &theme.font_mono);
         let palette = Palette::new(&job.model.config, job.oled);
         let sizes = Sizes::new(&job.model.config);
+        let layer = if job.surface == Surface::Ground {
+            self.layer(job, (size, (w, h), scale), &palette, &sizes)
+        } else {
+            None
+        };
         let mut canvas = Canvas {
             scale: scale as f32,
             ops: Vec::new(),
@@ -59,7 +124,7 @@ impl Painter {
             fonts: &mut self.fonts,
             images: &mut self.images,
         };
-        let opaque = draw::surface(&mut canvas, job, size, &palette, &sizes);
+        let opaque = draw::surface(&mut canvas, job, layer, size, &palette, &sizes);
         let Canvas { ops, mut hits, .. } = canvas;
         // Nothing can be clicked outside the surface.
         hits.retain_mut(|hit| {
@@ -96,7 +161,17 @@ impl Painter {
                 }
             },
             None => {
-                let Some(mut pm) = Pixmap::new(w as u32, h as u32) else {
+                // A picture that covers everything is the start, not a
+                // second copy over a cleared buffer.
+                let (start, rest) = match ops.first() {
+                    Some(Op::Image { img, x: 0, y: 0 })
+                        if (img.width(), img.height()) == (w as u32, h as u32) =>
+                    {
+                        (Some(img.as_ref().clone()), &ops[1..])
+                    }
+                    _ => (Pixmap::new(w as u32, h as u32), &ops[..]),
+                };
+                let Some(mut pm) = start else {
                     return Painted {
                         width: 0,
                         height: 0,
@@ -106,7 +181,7 @@ impl Painter {
                         hits: Vec::new(),
                     };
                 };
-                replay(&ops, &mut self.fonts, &mut pm, full);
+                replay(rest, &mut self.fonts, &mut pm, full);
                 (pm, None)
             }
         };

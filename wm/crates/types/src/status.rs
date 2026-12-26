@@ -48,11 +48,20 @@ pub enum ServiceCommand {
     ToggleBluetooth,
     ToggleBluetoothDevice(String),
     /// Start or stop sampling; `processes` adds the process list.
-    Telemetry { on: bool, processes: bool },
+    Telemetry {
+        on: bool,
+        processes: bool,
+    },
     /// Tell the sender which action was picked. Key `default` is a click on the body.
-    NotificationAction { id: u32, key: String },
+    NotificationAction {
+        id: u32,
+        key: String,
+    },
     /// `expired` or dismissed by the user.
-    NotificationClosed { id: u32, expired: bool },
+    NotificationClosed {
+        id: u32,
+        expired: bool,
+    },
     Suspend,
     Reboot,
     PowerOff,

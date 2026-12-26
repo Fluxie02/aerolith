@@ -139,6 +139,8 @@ pub struct PanelView {
     pub(crate) win: Option<WindowId>,
     pub(crate) moving: bool,
     pub(crate) seen: Option<Box<Model>>,
+    /// Past readings, for the system monitor.
+    pub(crate) history: Arc<Vec<ui::Sample>>,
 }
 
 impl PanelView {
@@ -157,6 +159,7 @@ impl PanelView {
             win: None,
             moving: false,
             seen: None,
+            history: Arc::default(),
         }
     }
 }
@@ -237,8 +240,11 @@ impl Ui {
             state: ui::State {
                 launches: launches::Launches::load(state_dir),
                 panel: None,
+                history: Arc::default(),
+                sampled: None,
             },
         };
+        ui.record();
         ui.order_apps();
         ui
     }
