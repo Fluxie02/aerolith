@@ -66,11 +66,12 @@ fn plain() -> [(&'static str, Action); 36] {
 }
 
 /// Verbs that need something after them, with an example of it.
-const WITH_ARGUMENT: [(&str, &str); 27] = [
+const WITH_ARGUMENT: [(&str, &str); 28] = [
     ("spawn", "foot"),
     ("launch-app", "org.mozilla.firefox"),
     ("close-window-by-id", "3"),
     ("focus-window", "3"),
+    ("send-window", "3 2"),
     ("focus", "left"),
     ("move", "left"),
     ("resize-width", "+5"),
