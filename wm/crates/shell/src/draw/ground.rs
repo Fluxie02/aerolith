@@ -215,7 +215,8 @@ fn lit_segments(c: &mut Canvas, cx: &Ctx, g: &Geo) {
 fn gauges(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
     let (p, f) = (cx.p, g.f);
     if let Some(t) = cx.m.telemetry.as_deref() {
-        let memory = (t.mem_total_kib > 0).then(|| t.mem_used_kib as f32 / t.mem_total_kib as f32);
+        let memory =
+            (t.mem_total_kib > 0).then_some(t.mem_used_kib as f32 / t.mem_total_kib as f32);
         let values = [
             ("PROCESSOR", Some(t.cpu / 100.0), p.signal),
             ("MEMORY", memory, p.link),
