@@ -26,7 +26,7 @@ use smithay::desktop::{PopupManager, layer_map_for_output};
 use smithay::input::pointer::{CursorImageStatus, CursorImageSurfaceData};
 use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
-use smithay::reexports::wayland_server::{Client, Resource, backend::ClientId};
+use smithay::reexports::wayland_server::{Client, Resource};
 use smithay::utils::{IsAlive, Logical, Physical, Point, Rectangle, Scale};
 use smithay::wayland::compositor::{CompositorHandler, with_states};
 use smithay::wayland::dmabuf::DmabufFeedback;
@@ -395,7 +395,7 @@ impl Aerolith {
 
         // Windows, topmost first.
         let origin = Point::<f64, Logical>::from((area.x as f64, area.y as f64));
-        let visible: Vec<(&Mapped, Point<f64, Logical>, f32, bool, bool)> = o
+        let visible: Vec<_> = o
             .windows
             .iter()
             .rev()
@@ -681,7 +681,7 @@ impl Aerolith {
         let output = self.outputs[i].output.clone();
         let time = self.started.elapsed();
         let feedback = self.backend.feedback(&self.outputs[i].name);
-        let mut waiting: HashMap<ClientId, Client> = HashMap::new();
+        let mut waiting = Vec::new();
         self.for_each_root(i, |root| {
             send_frames_surface_tree(root, &output, time, None, |_, _| Some(output.clone()));
             signal_fifo(root, &mut waiting);
@@ -701,9 +701,9 @@ impl Aerolith {
         self.fifo_cleared(waiting);
     }
 
-    fn fifo_cleared(&mut self, waiting: HashMap<ClientId, Client>) {
+    fn fifo_cleared(&mut self, waiting: Vec<Client>) {
         let dh = self.dh.clone();
-        for client in waiting.into_values() {
+        for client in waiting {
             self.client_compositor_state(&client)
                 .blocker_cleared(self, &dh);
         }
@@ -719,7 +719,7 @@ impl Aerolith {
         let armed = self.handle.insert_source(timer, |_, _, state| {
             state.hidden_timer = false;
             let time = state.started.elapsed();
-            let mut waiting = HashMap::new();
+            let mut waiting = Vec::new();
             if let Some(output) = state.outputs.first().map(|o| o.output.clone()) {
                 for w in state.windows.values().filter(|w| w.output.is_none()) {
                     send_frames_surface_tree(w.surface(), &output, time, None, |_, _| {
@@ -747,7 +747,7 @@ enum CursorShown {
     Theme(crate::cursor::CursorImage),
 }
 
-fn signal_fifo(root: &WlSurface, waiting: &mut HashMap<ClientId, Client>) {
+fn signal_fifo(root: &WlSurface, waiting: &mut Vec<Client>) {
     with_surfaces_surface_tree(root, |surface, states| {
         let barrier = states
             .cached_state
@@ -757,8 +757,10 @@ fn signal_fifo(root: &WlSurface, waiting: &mut HashMap<ClientId, Client>) {
             .take();
         if let Some(barrier) = barrier {
             barrier.signal();
-            if let Some(client) = surface.client() {
-                waiting.insert(client.id(), client);
+            if let Some(client) = surface.client()
+                && !waiting.contains(&client)
+            {
+                waiting.push(client);
             }
         }
     });

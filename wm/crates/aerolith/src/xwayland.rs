@@ -163,7 +163,7 @@ impl Satellite {
                 .create_new(true)
                 .open(&lock);
             let Ok(mut file) = created else { continue };
-            let _ = write!(file, "{:>10}\n", std::process::id());
+            let _ = writeln!(file, "{:>10}", std::process::id());
             let path = PathBuf::from(format!("/tmp/.X11-unix/X{number}"));
             let abstract_name = format!("/tmp/.X11-unix/X{number}");
             let sockets = (|| {

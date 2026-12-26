@@ -337,7 +337,7 @@ impl PointerConstraintsHandler for Aerolith {
     fn remove_constraint(
         &mut self,
         surface: &WlSurface,
-        pointer: &PointerHandle<Self>,
+        _: &PointerHandle<Self>,
         why: ConstraintRemove,
     ) {
         // The game says where the cursor was drawn; put it there when it lets go.

@@ -410,7 +410,7 @@ impl Surface {
     /// A few tries, then wait until something changes.
     fn failed(&mut self, states: RenderElementStates) -> Option<(Submitted, RenderElementStates)> {
         self.failures += 1;
-        let again = self.failures % 10 != 0;
+        let again = !self.failures.is_multiple_of(10);
         Some((
             if again {
                 Submitted::Again

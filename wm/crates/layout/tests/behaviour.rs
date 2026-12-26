@@ -320,3 +320,16 @@ fn unknown_ids_are_ignored() {
     assert_eq!(l.rect_of(7), None);
     assert!(!l.contains(7));
 }
+
+#[test]
+fn dragging_an_outer_edge_moves_the_inner_one() {
+    let mut l = one();
+    add(&mut l, 1);
+    add(&mut l, 2);
+    let (a, b) = (rect(&l, 1).w, rect(&l, 2).w);
+    // Window 1 touches the left side of the screen, window 2 the right side.
+    l.resize_by(1, 60, 0, true, false);
+    assert!((rect(&l, 1).w - a - 60).abs() <= 1);
+    l.resize_by(2, -60, 0, false, false);
+    assert!((rect(&l, 2).w - b).abs() <= 1);
+}

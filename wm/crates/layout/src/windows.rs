@@ -352,6 +352,7 @@ impl Layout {
         self.sync();
     }
 
+    /// False if the window has no split on that side.
     fn resize_tree(
         &mut self,
         id: WindowId,
@@ -359,21 +360,23 @@ impl Layout {
         horizontal: bool,
         side: Option<bool>,
         delta: i32,
-    ) {
+    ) -> bool {
         if delta == 0 {
-            return;
+            return true;
         }
         let Some(area) = self.tile_area(loc) else {
-            return;
+            return false;
         };
         let gap = self.options.inner_gap.max(0);
-        if let Some(tree) = &mut self.space_mut(loc).tree {
-            tree.resize(id, area, gap, horizontal, side, delta);
+        match &mut self.space_mut(loc).tree {
+            Some(tree) => tree.resize(id, area, gap, horizontal, side, delta),
+            None => false,
         }
     }
 
     /// Pointer resize by logical pixels. `left`/`top`: the edge being dragged.
-    /// Tiled windows move the split next to that edge.
+    /// Tiled windows move the split next to that edge, or the opposite one if
+    /// the edge is at the side of the screen: something always follows the hand.
     pub fn resize_by(&mut self, id: WindowId, dx: i32, dy: i32, left: bool, top: bool) {
         let Some(w) = self.windows.get(&id) else {
             return;
@@ -401,21 +404,19 @@ impl Layout {
         } else {
             match self.kind_of(loc) {
                 LayoutKind::Dwindle => {
-                    self.resize_tree(id, loc, true, Some(left), dx);
-                    self.resize_tree(id, loc, false, Some(top), dy);
+                    for (horizontal, edge, delta) in [(true, left, dx), (false, top, dy)] {
+                        if !self.resize_tree(id, loc, horizontal, Some(edge), delta) {
+                            self.resize_tree(id, loc, horizontal, Some(!edge), delta);
+                        }
+                    }
                 }
                 LayoutKind::Master => {
                     let Some(area) = self.tile_area(loc) else {
                         return;
                     };
                     let space = self.space_mut(loc);
-                    let master = space.tiled().first() == Some(&id);
-                    // Only the edge between master and stack can be dragged.
-                    if master != left {
-                        let change = f64::from(dx) / f64::from(area.w.max(1));
-                        space.master_ratio =
-                            (space.master_ratio + change).clamp(MIN_RATIO, MAX_RATIO);
-                    }
+                    let change = f64::from(dx) / f64::from(area.w.max(1));
+                    space.master_ratio = (space.master_ratio + change).clamp(MIN_RATIO, MAX_RATIO);
                 }
             }
         }
