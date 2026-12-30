@@ -31,7 +31,6 @@ use smithay::backend::renderer::gles::GlesRenderer;
 use smithay::backend::session::libseat::{LibSeatSession, LibSeatSessionNotifier};
 use smithay::backend::session::{Event as SessionEvent, Session};
 use smithay::backend::udev::{UdevBackend, UdevEvent, all_gpus, primary_gpu};
-use smithay::desktop::utils::OutputPresentationFeedback;
 use smithay::input::keyboard::LedState;
 use smithay::output::Mode as OutputMode;
 use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
@@ -50,13 +49,13 @@ use smithay_drm_extras::display_info;
 use smithay_drm_extras::drm_scanner::{DrmScanEvent, DrmScanner};
 use tracing::{debug, error, info, warn};
 
-use super::{Backend, COLOR_FORMATS, Submitted};
+use super::{Backend, COLOR_FORMATS, InFlight, Submitted};
 use crate::render::{Element, Feedback};
 use crate::state::{Aerolith, OutputState, Redraw};
 
 type Allocator = GbmAllocator<DrmDeviceFd>;
 type Exporter = GbmFramebufferExporter<DrmDeviceFd>;
-type Presented = Option<OutputPresentationFeedback>;
+type Presented = Option<InFlight>;
 type Manager = DrmOutputManager<Allocator, Exporter, Presented, DrmDeviceFd>;
 type Drm = DrmOutput<Allocator, Exporter, Presented, DrmDeviceFd>;
 type NoElements = DrmOutputRenderElements<GlesRenderer, Element>;
@@ -312,7 +311,7 @@ impl Tty {
         elements: &[Element],
         clear: [f32; 4],
         direct: bool,
-        feedback: impl FnOnce(&RenderElementStates) -> OutputPresentationFeedback,
+        in_flight: impl FnOnce(&RenderElementStates) -> InFlight,
     ) -> Option<(Submitted, RenderElementStates)> {
         if !self.active {
             return None;
@@ -358,7 +357,7 @@ impl Tty {
             };
             return Some((result, states));
         }
-        match s.drm.queue_frame(Some(feedback(&states))) {
+        match s.drm.queue_frame(Some(in_flight(&states))) {
             Ok(()) => {
                 s.failures = 0;
                 s.last_frame = Some(Instant::now());
@@ -415,7 +414,7 @@ impl Surface {
             if again {
                 Submitted::Again
             } else {
-                Submitted::Unchanged
+                Submitted::Failed
             },
             states,
         ))
@@ -830,7 +829,7 @@ impl Aerolith {
         s.last_vblank = Some(time);
 
         match s.drm.frame_submitted() {
-            Ok(Some(Some(mut feedback))) => {
+            Ok(Some(Some(mut frame))) => {
                 let refresh = if s.vrr {
                     Refresh::variable(interval)
                 } else {
@@ -841,11 +840,17 @@ impl Aerolith {
                     flags |= Kind::HwClock | Kind::HwCompletion;
                 }
                 let sequence = metadata.as_ref().map_or(0, |m| m.sequence as u64);
-                feedback.presented::<_, Monotonic>(time, refresh, sequence, flags);
+                frame
+                    .feedback
+                    .presented::<_, Monotonic>(time, refresh, sequence, flags);
+                if frame.locked {
+                    self.outputs[i].locked_frame = true;
+                }
             }
             Ok(_) => {}
             Err(err) => warn!(output = name, "after a frame: {err}"),
         }
+        self.check_locked_frames();
         self.refresh_passed(i);
     }
 }

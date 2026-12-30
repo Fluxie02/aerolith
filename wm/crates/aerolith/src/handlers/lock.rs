@@ -29,8 +29,9 @@ impl SessionLockHandler for Aerolith {
         self.update_focus();
         self.queue_redraw(i);
     }
-    /// The locker crashed or quit without unlocking: stay locked. The
-    /// built-in lock screen takes over, so the user can still get in.
+    /// The locker gave up before its lock was confirmed: stay locked. The
+    /// built-in lock screen takes over, so the user can still get in. A locker
+    /// that dies later is noticed by `check_lock_client`.
     fn lock_destroyed(&mut self, _: &ExtSessionLockV1) {
         self.lock_client_gone();
     }

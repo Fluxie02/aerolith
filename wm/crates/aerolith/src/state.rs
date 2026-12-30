@@ -227,7 +227,7 @@ pub struct OutputState {
     /// Tells vblank handling that something still moves.
     pub animating: bool,
     pub lock_surface: Option<smithay::wayland::session_lock::LockSurface>,
-    /// A locked frame reached this output.
+    /// This output shows a locked frame: on the screen, not on its way there.
     pub locked_frame: bool,
 }
 
@@ -642,6 +642,8 @@ impl Aerolith {
         self.outputs_changed();
         let pos = self.clamp_to_outputs(self.pointer_pos);
         self.set_pointer_pos(pos);
+        // The lock may have waited for this output only.
+        self.check_locked_frames();
     }
 
     /// Scale, rotation and position from the config. Called for all outputs at
@@ -1267,6 +1269,7 @@ impl Aerolith {
     pub fn after_dispatch(&mut self) {
         self.stats.loop_wakeups += 1;
         self.popups.cleanup();
+        self.check_lock_client();
         if self.layout_dirty && self.drag.is_none() {
             self.apply_layout();
         }

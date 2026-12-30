@@ -10,6 +10,8 @@ use aerolith_shell::{Key, LockModel};
 use aerolith_types::ServiceCommand;
 use smithay::reexports::calloop::channel;
 use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
+use smithay::reexports::wayland_protocols::ext::session_lock::v1::server::ext_session_lock_v1::ExtSessionLockV1;
+use smithay::reexports::wayland_server::Resource;
 use smithay::utils::SERIAL_COUNTER;
 use smithay::wayland::session_lock::SessionLocker;
 use tracing::{info, warn};
@@ -49,6 +51,8 @@ pub struct Lock {
     kind: Kind,
     /// Told once every output shows a locked frame.
     confirm: Option<SessionLocker>,
+    /// The lock object of the lock client, to notice when it is gone.
+    client: Option<ExtSessionLockV1>,
     /// logind waits for us before it suspends.
     sleep_waits: bool,
     password: Secret,
@@ -132,6 +136,7 @@ impl Aerolith {
             return;
         }
         self.engage(Kind::Client);
+        self.lock.client = Some(confirmation.ext_session_lock().clone());
         self.lock.confirm = Some(confirmation);
         self.check_locked_frames();
     }
@@ -145,10 +150,20 @@ impl Aerolith {
     pub fn lock_client_gone(&mut self) {
         if self.lock.kind == Kind::Client {
             warn!("the lock program is gone; the built-in lock screen takes over");
+            self.lock.client = None;
+            self.lock.confirm = None;
             for o in &mut self.outputs {
                 o.lock_surface = None;
             }
             self.engage(Kind::Builtin);
+        }
+    }
+
+    /// Smithay does not report a lock client that dies after its lock was
+    /// confirmed. Without this check nobody could unlock the session any more.
+    pub fn check_lock_client(&mut self) {
+        if self.lock.client.as_ref().is_some_and(|l| !l.is_alive()) {
+            self.lock_client_gone();
         }
     }
 
@@ -163,7 +178,8 @@ impl Aerolith {
         }
     }
 
-    /// Called whenever an output may have shown its first locked frame.
+    /// Called whenever an output may have shown its first locked frame, or
+    /// no longer has to.
     pub fn check_locked_frames(&mut self) {
         if !self.lock.is_locked() || (self.lock.confirm.is_none() && !self.lock.sleep_waits) {
             return;

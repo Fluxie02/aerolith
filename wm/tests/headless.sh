@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real clients against the real compositor, without a display or a GPU.
 #   wm/tests/headless.sh [path/to/aerolith-wm] [directory for pictures]
-# Needs foot, weston-simple clients, wl-clipboard, wtype and jq.
+# Needs foot, weston-simple clients, wl-clipboard, wtype, swaylock and jq.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 bin=${1:-target/debug/aerolith-wm}
@@ -211,11 +211,45 @@ key $super $enter
 sleep 0.4
 [ "$(msg windows | jq length)" = "$count" ] && ok "a wrong password does not unlock" || bad "a wrong password does not unlock"
 
+# --- a lock program that crashes, in a session of its own: this one stays locked
+mkdir -m 700 "$tmp/run2"
+(
+    export XDG_RUNTIME_DIR=$tmp/run2
+    unset WAYLAND_DISPLAY AEROLITH_SOCKET
+    export NO_COLOR=1 # `logged` reads the log
+    exec "$bin" --headless 1280x720@60 --config "$config"
+) >"$tmp/log2" 2>&1 &
+pids+=($!)
+in_second() { XDG_RUNTIME_DIR=$tmp/run2 WAYLAND_DISPLAY=$second AEROLITH_SOCKET=$socket2 "$@"; }
+logged() { for _ in $(seq 60); do grep -q "$1" "$tmp/log2" && return 0; sleep 0.05; done; return 1; }
+logged ready
+socket2=$(find "$tmp/run2" -name 'aerolith-wm.*.sock' | head -1)
+second=$(basename "$socket2" .sock)
+second=${second#aerolith-wm.}
+# With exec, so that the process killed below is swaylock and not a shell.
+(
+    export XDG_RUNTIME_DIR=$tmp/run2 WAYLAND_DISPLAY=$second
+    exec swaylock --color ff0000 --no-unlock-indicator
+) >"$tmp/swaylock" 2>&1 &
+locker=$!
+pids+=("$locker")
+logged "locking kind=Client" && ok "a lock program locks" || bad "a lock program locks" "$(cat "$tmp/swaylock")"
+sleep 0.5
+in_second "$bin" msg capture "$pictures/lock-program.png" || bad "picture lock-program"
+kill -9 "$locker"
+logged "locking kind=Builtin" && ok "the built-in lock takes over after a crash" || bad "the built-in lock takes over after a crash" "$(tail -n 5 "$tmp/log2")"
+sleep 0.5
+in_second "$bin" msg capture "$pictures/lock-after-crash.png" || bad "picture lock-after-crash"
+before=$(in_second "$bin" msg windows | jq length)
+in_second "$bin" msg spawn foot
+sleep 0.4
+[ "$(in_second "$bin" msg windows | jq length)" = "$before" ] && ok "a crashed lock program does not unlock" || bad "a crashed lock program does not unlock"
+
 # --- the end
 kill -TERM $wm
 for _ in $(seq 60); do kill -0 $wm 2>/dev/null || break; sleep 0.05; done
 if kill -0 $wm 2>/dev/null; then bad "stops when asked"; else ok "stops when asked"; fi
 # Mesa tries a graphics card first and complains; the software renderer follows.
-grep -E "panicked|ERROR" "$log" | grep -v "\[EGL\]" && bad "errors in the log"
+grep -hE "panicked|ERROR" "$log" "$tmp/log2" | grep -v "\[EGL\]" && bad "errors in the log"
 [ $failed -eq 0 ] && echo "all passed"
 exit $failed

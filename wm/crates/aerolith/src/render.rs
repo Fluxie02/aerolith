@@ -34,7 +34,7 @@ use smithay::wayland::fifo::FifoBarrierCachedState;
 use smithay::wayland::shell::wlr_layer::Layer;
 use tracing::warn;
 
-use crate::backend::{Backend, Submitted};
+use crate::backend::{Backend, InFlight, Submitted};
 use crate::state::{Aerolith, Mapped, OutputState, Redraw};
 
 smithay::backend::renderer::element::render_elements! {
@@ -557,7 +557,15 @@ impl Aerolith {
         };
 
         self.outputs[i].animating = animating;
-        self.outputs[i].locked_frame = self.lock.is_locked();
+        let on_screen = match submitted {
+            Submitted::Shown | Submitted::Unchanged => true,
+            // On real hardware the vblank tells. A window has no such moment.
+            Submitted::Queued { .. } => !self.backend.is_real_session(),
+            Submitted::Again | Submitted::Failed => false,
+        };
+        if on_screen && self.lock.is_locked() {
+            self.outputs[i].locked_frame = true;
+        }
         match submitted {
             Submitted::Queued { scanned_out } => {
                 self.stats.frames_rendered += 1;
@@ -573,6 +581,7 @@ impl Aerolith {
                 self.wait_one_refresh(i, animating);
             }
             Submitted::Again => self.wait_one_refresh(i, true),
+            Submitted::Failed => self.wait_one_refresh(i, animating),
         }
         self.frame_sent(i, &states);
         self.check_locked_frames();
@@ -614,10 +623,13 @@ impl Aerolith {
         let scene = self.scene(i, backend.renderer()?, now, View::Screen);
         let direct = self.config.gaming.direct_scanout;
         let o = &self.outputs[i];
-        let feedback = |states: &RenderElementStates| self.presentation_feedback(i, states);
+        let in_flight = |states: &RenderElementStates| InFlight {
+            feedback: self.presentation_feedback(i, states),
+            locked: self.lock.is_locked(),
+        };
         let time = self.clock.now();
         let (submitted, states) =
-            backend.submit(o, &scene.elements, scene.clear, direct, time, feedback)?;
+            backend.submit(o, &scene.elements, scene.clear, direct, time, in_flight)?;
         Some((submitted, states, scene.animating))
     }
 

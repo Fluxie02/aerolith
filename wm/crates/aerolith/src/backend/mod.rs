@@ -31,6 +31,13 @@ pub enum Backend {
     Tty(Box<tty::Tty>),
 }
 
+/// Travels with a frame until the display shows it.
+pub struct InFlight {
+    pub feedback: OutputPresentationFeedback,
+    /// Drawn while the session was locked.
+    pub locked: bool,
+}
+
 /// What became of a frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Submitted {
@@ -40,8 +47,10 @@ pub enum Submitted {
     Shown,
     /// Nothing changed on this output.
     Unchanged,
-    /// Try again one refresh later.
+    /// Not shown; try again one refresh later.
     Again,
+    /// Could not be shown, and trying again did not help.
+    Failed,
 }
 
 impl Backend {
@@ -83,17 +92,19 @@ impl Backend {
         clear: [f32; 4],
         direct: bool,
         time: Time<Monotonic>,
-        feedback: impl FnOnce(&RenderElementStates) -> OutputPresentationFeedback,
+        in_flight: impl FnOnce(&RenderElementStates) -> InFlight,
     ) -> Option<(Submitted, RenderElementStates)> {
         let (submitted, states) = match self {
             Backend::Busy => return None,
-            Backend::Tty(b) => return b.submit(o, elements, clear, direct, feedback),
+            Backend::Tty(b) => return b.submit(o, elements, clear, direct, in_flight),
             Backend::Headless(b) => b.submit(o, elements, clear)?,
             Backend::Winit(b) => b.submit(o, elements, clear)?,
         };
         if submitted == Submitted::Shown {
             let refresh = Refresh::fixed(o.refresh_interval());
-            feedback(&states).presented::<_, Monotonic>(time, refresh, 0, Kind::empty());
+            in_flight(&states)
+                .feedback
+                .presented::<_, Monotonic>(time, refresh, 0, Kind::empty());
         }
         Some((submitted, states))
     }

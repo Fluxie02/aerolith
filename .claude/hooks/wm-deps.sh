@@ -8,7 +8,7 @@ missing() {
     pkg-config --exists wayland-server xkbcommon libudev libinput libseat gbm egl glesv2 \
         libdrm libdisplay-info libpulse || return 0
     [ -e /usr/include/security/pam_appl.h ] || return 0
-    for program in cc foot wl-copy wayland-info wtype weston-simple-shm jq Xwayland; do
+    for program in cc foot wl-copy wayland-info wtype swaylock weston-simple-shm jq Xwayland; do
         command -v "$program" >/dev/null || return 0
     done
     return 1

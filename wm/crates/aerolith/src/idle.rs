@@ -124,6 +124,9 @@ impl Aerolith {
         if on {
             self.clock_tick();
             self.redraw_from_scratch();
+        } else {
+            // A locked frame that was on its way will not arrive any more.
+            self.check_locked_frames();
         }
         self.sync_services();
         self.shell_dirty_all();
