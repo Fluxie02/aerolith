@@ -25,7 +25,14 @@ pub fn icons(dir: &Path) -> Vec<PathBuf> {
             let svg = format!(
                 "<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect width='48' height='48' rx='10' fill='{c}'/>{inner}</svg>"
             );
-            let _ = std::fs::write(&path, svg);
+            // Renamed into place: tests run at the same time and share these
+            // files, and none may read one that is half written.
+            let part = dir.join(format!(
+                "icon{i}.{}.{:?}.part",
+                std::process::id(),
+                std::thread::current().id()
+            ));
+            let _ = std::fs::write(&part, svg).and_then(|()| std::fs::rename(&part, &path));
             path
         })
         .collect()
