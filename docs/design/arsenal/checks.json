@@ -1,0 +1,3969 @@
+{
+"gh:0-ss/macshell": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-17",
+"stars": 639
+},
+"gh:abenz1267/walker": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-10",
+"stars": 3130
+},
+"gh:acamposuribe/p5.brush": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-30",
+"stars": 1657
+},
+"gh:acaudwell/gource": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-18",
+"stars": 13256
+},
+"gh:activitywatch/activitywatch": {
+"archived": false,
+"license": "MPL-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 20293
+},
+"gh:ad-freiburg/loom": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-07-24",
+"stars": 323
+},
+"gh:adobe/leonardo": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-07-08",
+"stars": 2232
+},
+"gh:aholachek/react-flip-toolkit": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-09-28",
+"stars": 4183
+},
+"gh:airbnb/lottie-web": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-09-01",
+"stars": 33553
+},
+"gh:airbnb/visx": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-06-22",
+"stars": 21155
+},
+"gh:almamu/linux-wallpaperengine": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-10-30",
+"stars": 4818
+},
+"gh:alphagov/govuk-design-system": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 707
+},
+"gh:amandaghassaei/gpu-io": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-01-31",
+"stars": 1504
+},
+"gh:andrewwillmott/sun-sky": {
+"archived": false,
+"license": "Unlicense",
+"ok": true,
+"pushed": "2026-04-01",
+"stars": 263
+},
+"gh:antiflasher/apcach": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-02-04",
+"stars": 191
+},
+"gh:anvaka/city-roads": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-22",
+"stars": 9884
+},
+"gh:anvaka/fieldplay": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-22",
+"stars": 1337
+},
+"gh:anvaka/peak-map": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-22",
+"stars": 648
+},
+"gh:apache/echarts": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 68159
+},
+"gh:argonautcode/animal-proc-anim": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-07-17",
+"stars": 736
+},
+"gh:argyleink/open-props": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 5642
+},
+"gh:aristocratos/btop": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 35913
+},
+"gh:arrowtype/recursive": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2025-10-02",
+"stars": 3950
+},
+"gh:arrowtype/shantell-sans": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2024-06-17",
+"stars": 689
+},
+"gh:ashima/webgl-noise": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-11-15",
+"stars": 3026
+},
+"gh:ateliertriay/bricolage": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-10-09",
+"stars": 502
+},
+"gh:auburn/fastnoiselite": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-10-17",
+"stars": 3725
+},
+"gh:axenide/ambxst": {
+"archived": false,
+"license": "AGPL-3.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 1940
+},
+"gh:aylur/astal": {
+"archived": false,
+"license": "LGPL-2.1",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 1016
+},
+"gh:ayu-theme/ayu-colors": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-03",
+"stars": 866
+},
+"gh:barvian/number-flow": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 8267
+},
+"gh:basmilius/meteocons": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-04-12",
+"stars": 1740
+},
+"gh:basyskom/riveqtquickplugin": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2025-05-14",
+"stars": 91
+},
+"gh:benhoepner/national-park": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2025-03-07",
+"stars": 43
+},
+"gh:benjitaylor/liveline": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-06-07",
+"stars": 1052
+},
+"gh:berkbavas/qmlflightinstruments": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-08-17",
+"stars": 106
+},
+"gh:bigfatdog/cubism-es": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-03-10",
+"stars": 25
+},
+"gh:bikass/kora": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-23",
+"stars": 983
+},
+"gh:boringdesigners/boring-avatars": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-06-19",
+"stars": 6539
+},
+"gh:bottosson/bottosson.github.io": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2025-05-26",
+"stars": 184
+},
+"gh:btmills/geopattern": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2021-05-19",
+"stars": 1844
+},
+"gh:cabbibo/glsl-curl-noise": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2022-09-28",
+"stars": 156
+},
+"gh:cables-gl/cables": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 586
+},
+"gh:caelestia-dots/shell": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 13951
+},
+"gh:cambecc/earth": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2022-10-01",
+"stars": 6642
+},
+"gh:carbon-design-system/carbon": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 9731
+},
+"gh:catchspider2002/svelte-svg-patterns": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-09-11",
+"stars": 762
+},
+"gh:catdad/canvas-confetti": {
+"archived": false,
+"license": "ISC",
+"ok": true,
+"pushed": "2025-10-25",
+"stars": 12892
+},
+"gh:catppuccin/palette": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-10-03",
+"stars": 760
+},
+"gh:chakra-ui/ark": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 5523
+},
+"gh:chr15m/jsfxr": {
+"archived": false,
+"license": "Unlicense",
+"ok": true,
+"pushed": "2026-05-05",
+"stars": 593
+},
+"gh:clementtsang/bottom": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 14490
+},
+"gh:cneben/quickqanava": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-07",
+"stars": 1387
+},
+"gh:cocopon/tweakpane": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-03-15",
+"stars": 4907
+},
+"gh:color-js/color.js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 2340
+},
+"gh:cosinekitty/astronomy": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-01-27",
+"stars": 1187
+},
+"gh:cosmosgl/graph": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 1330
+},
+"gh:cr3eperall/dynisland": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-08-01",
+"stars": 262
+},
+"gh:css-doodle/css-doodle": {
+"archived": false,
+"license": "MPL-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 6176
+},
+"gh:cutoff/audio-ui": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 27
+},
+"gh:cyberalien/line-md": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-03-03",
+"stars": 396
+},
+"gh:d3/d3-contour": {
+"archived": false,
+"license": "ISC",
+"ok": true,
+"pushed": "2026-12-16",
+"stars": 526
+},
+"gh:d3/d3-delaunay": {
+"archived": false,
+"license": "ISC",
+"ok": true,
+"pushed": "2026-11-04",
+"stars": 671
+},
+"gh:d3/d3-force": {
+"archived": false,
+"license": "ISC",
+"ok": true,
+"pushed": "2026-12-16",
+"stars": 2024
+},
+"gh:d3/d3-hierarchy": {
+"archived": false,
+"license": "ISC",
+"ok": true,
+"pushed": "2026-12-16",
+"stars": 1287
+},
+"gh:d3/d3-sankey": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2023-11-13",
+"stars": 944
+},
+"gh:d3/d3-shape": {
+"archived": false,
+"license": "ISC",
+"ok": true,
+"pushed": "2026-11-03",
+"stars": 2550
+},
+"gh:dancoull/climatecrisis": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-02-20",
+"stars": 33
+},
+"gh:danielpetho/fancy": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-23",
+"stars": 3403
+},
+"gh:danielwh2/cuelume": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-25",
+"stars": 2168
+},
+"gh:darkkal44/qylock": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-03",
+"stars": 3407
+},
+"gh:davidhdev/react-bits": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 55585
+},
+"gh:dblodorn/sanzo-wada": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-04",
+"stars": 386
+},
+"gh:devicons/devicon": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 11905
+},
+"gh:dicebear/dicebear": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 10405
+},
+"gh:dimforge/rapier": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-11-01",
+"stars": 6650
+},
+"gh:djrrb/bungee": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-11-13",
+"stars": 386
+},
+"gh:dli/paint": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2023-07-06",
+"stars": 2994
+},
+"gh:duxlabs-dev/dux-shell": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 9561
+},
+"gh:ec1oud/qqchart": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-07-17",
+"stars": 24
+},
+"gh:eigilnikolajsen/commit-mono": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-09-24",
+"stars": 2246
+},
+"gh:ekmas/neobrutalism-components": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-25",
+"stars": 5714
+},
+"gh:ektype/anek": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2022-02-14",
+"stars": 80
+},
+"gh:ektype/honk": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-12-22",
+"stars": 19
+},
+"gh:elchininet/isometric": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 259
+},
+"gh:elementary/sound-theme": {
+"archived": false,
+"license": "Unlicense",
+"ok": true,
+"pushed": "2026-10-03",
+"stars": 21
+},
+"gh:elevenlabs/ui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-11",
+"stars": 2527
+},
+"gh:elkowar/eww": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-07-17",
+"stars": 12808
+},
+"gh:emilkowalski/sonner": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-21",
+"stars": 13870
+},
+"gh:emilkowalski/vaul": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-23",
+"stars": 8905
+},
+"gh:end-4/dots-hyprland": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-06",
+"stars": 16971
+},
+"gh:end-4/rounded-polygon-qmljs": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-02-15",
+"stars": 13
+},
+"gh:eq-desktop/wallder": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-04-09",
+"stars": 0
+},
+"gh:erikreider/swaynotificationcenter": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-11-30",
+"stars": 2679
+},
+"gh:erkaman/glsl-worley": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2016-05-06",
+"stars": 93
+},
+"gh:etcetera-type-co/anybody": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-03-15",
+"stars": 145
+},
+"gh:evanw/webgl-water": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2022-12-31",
+"stars": 1294
+},
+"gh:evercoder/culori": {
+"archived": null,
+"license": null,
+"ok": false,
+"pushed": "",
+"stars": null
+},
+"gh:evilmartians/harmony": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-07-25",
+"stars": 251
+},
+"gh:evilmartians/mono": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-07-23",
+"stars": 2769
+},
+"gh:evilmartians/oklch-picker": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-04",
+"stars": 2045
+},
+"gh:exelban/stats": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 44351
+},
+"gh:eylles/pywal16": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-15",
+"stars": 842
+},
+"gh:f5/unovis": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 2882
+},
+"gh:formkit/auto-animate": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-24",
+"stars": 14039
+},
+"gh:furkanzmc/qml-loaders": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2021-04-06",
+"stars": 290
+},
+"gh:furkanzmc/qml-ui-animations": {
+"archived": false,
+"license": "Unlicense",
+"ok": true,
+"pushed": "2026-11-18",
+"stars": 369
+},
+"gh:g-harel/blobs": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2023-10-01",
+"stars": 158
+},
+"gh:g200kg/webaudio-controls": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2025-10-04",
+"stars": 376
+},
+"gh:game-icons/icons": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-04-23",
+"stars": 1386
+},
+"gh:ghostnan/mpvpaper": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-08-29",
+"stars": 1691
+},
+"gh:gissio/font_tiny5": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-12-16",
+"stars": 216
+},
+"gh:github/mona-sans": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-12-25",
+"stars": 4262
+},
+"gh:githubnext/monaspace": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-03-27",
+"stars": 20010
+},
+"gh:gka/chroma.js": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 10657
+},
+"gh:gl-transitions/gl-transitions": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 2331
+},
+"gh:goldfire/howler.js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-11-23",
+"stars": 25531
+},
+"gh:googlefonts/antoniofont": {
+"archived": true,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2021-03-12",
+"stars": 5
+},
+"gh:googlefonts/atkinson-hyperlegible-next": {
+"archived": true,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2025-06-10",
+"stars": 75
+},
+"gh:googlefonts/googlesans-code": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-12-07",
+"stars": 2596
+},
+"gh:googlefonts/googlesans-flex": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-12-11",
+"stars": 54
+},
+"gh:googlefonts/literata": {
+"archived": true,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-05-19",
+"stars": 367
+},
+"gh:googlefonts/noto-emoji": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-12-14",
+"stars": 5236
+},
+"gh:googlefonts/noto-emoji-animation": {
+"archived": null,
+"license": null,
+"ok": false,
+"pushed": "",
+"stars": null
+},
+"gh:googlefonts/roboto-flex": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-11-10",
+"stars": 534
+},
+"gh:googlefonts/tilt-fonts": {
+"archived": true,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2022-12-15",
+"stars": 61
+},
+"gh:googlefonts/unbounded": {
+"archived": true,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-04-12",
+"stars": 14
+},
+"gh:greensock/gsap": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-11-04",
+"stars": 33439
+},
+"gh:gyulyvgc/sniffnet": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 44457
+},
+"gh:halfmage/pixelarticons": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-10-06",
+"stars": 927
+},
+"gh:hfg-gmuend/openmoji": {
+"archived": false,
+"license": "CC-BY-SA-4.0",
+"ok": true,
+"pushed": "2026-12-14",
+"stars": 4613
+},
+"gh:hiteshbandhu/bevel": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-09",
+"stars": 8
+},
+"gh:hsluv/hsluv": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-26",
+"stars": 1347
+},
+"gh:hvianna/audiomotion-analyzer": {
+"archived": false,
+"license": "AGPL-3.0",
+"ok": true,
+"pushed": "2026-07-19",
+"stars": 991
+},
+"gh:hydra-synth/hydra": {
+"archived": false,
+"license": "AGPL-3.0",
+"ok": true,
+"pushed": "2026-04-25",
+"stars": 2811
+},
+"gh:hypengw/qmlmaterial": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-18",
+"stars": 114
+},
+"gh:hyprwm/hyprland": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 41119
+},
+"gh:hyprwm/hyprlock": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 1718
+},
+"gh:hyprwm/hyprsunset": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 499
+},
+"gh:ibelick/motion-primitives": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-09-28",
+"stars": 7372
+},
+"gh:iconify/icon-sets": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 1109
+},
+"gh:ilyamiro/serpantinum": {
+"archived": false,
+"license": "AGPL-3.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 8160
+},
+"gh:imskyleen/animate-ui": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-21",
+"stars": 5716
+},
+"gh:iniox/matugen": {
+"archived": false,
+"license": "GPL-2.0",
+"ok": true,
+"pushed": "2026-11-19",
+"stars": 2192
+},
+"gh:instrument/instrument-sans": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-06-14",
+"stars": 374
+},
+"gh:instrument/instrument-serif": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-04-26",
+"stars": 390
+},
+"gh:isohedral/tactile-js": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2024-08-08",
+"stars": 251
+},
+"gh:itshover/itshover": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-20",
+"stars": 2774
+},
+"gh:jagenjo/litegraph.js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-24",
+"stars": 8204
+},
+"gh:jakearchibald/linear-easing-generator": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2024-08-23",
+"stars": 164
+},
+"gh:jakubantalik/transitions.dev": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-27",
+"stars": 8702
+},
+"gh:jasonwebb/2d-differential-growth-experiments": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2023-06-24",
+"stars": 276
+},
+"gh:jasonwebb/morphogenesis-resources": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-11-29",
+"stars": 2328
+},
+"gh:jberg/butterchurn": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-04-20",
+"stars": 2028
+},
+"gh:jebos/riveqtquickplugin2": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-17",
+"stars": 7
+},
+"gh:jenskutilek/homecomputer-fonts": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-12-15",
+"stars": 199
+},
+"gh:jesperls/qs-vpets": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-24",
+"stars": 5
+},
+"gh:joewalnes/smoothie": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2023-01-08",
+"stars": 2275
+},
+"gh:johnwalley/d3-tube-map": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2024-03-01",
+"stars": 194
+},
+"gh:joshpuckett/dialkit": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-24",
+"stars": 1573
+},
+"gh:jpt/barlow": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2024-08-10",
+"stars": 854
+},
+"gh:juliangarnier/anime": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-16",
+"stars": 76764
+},
+"gh:justvanrossum/nabla": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2024-02-05",
+"stars": 185
+},
+"gh:jwagner/simplex-noise.js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-07-26",
+"stars": 1864
+},
+"gh:k4ditano/k4": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-09-10",
+"stars": 141
+},
+"gh:kando-menu/kando": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 6919
+},
+"gh:karlstav/cava": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 6620
+},
+"gh:katspaugh/wavesurfer.js": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2026-12-27",
+"stars": 10527
+},
+"gh:kde/filelight": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-26",
+"stars": 311
+},
+"gh:kde/kirigami": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 338
+},
+"gh:kde/kirigami-addons": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 23
+},
+"gh:kde/kquickcharts": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-16",
+"stars": 27
+},
+"gh:kde/ocean-sound-theme": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-26",
+"stars": 41
+},
+"gh:kepano/flexoki": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-03-07",
+"stars": 3981
+},
+"gh:keshikan/dseg": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-12-05",
+"stars": 1255
+},
+"gh:kewisch/ical.js": {
+"archived": false,
+"license": "MPL-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 1192
+},
+"gh:killedbyapixel/zzfx": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-18",
+"stars": 871
+},
+"gh:kmandov/d3-horizon-chart": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2016-09-26",
+"stars": 131
+},
+"gh:kokonut-labs/kokonutui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 2552
+},
+"gh:leeoniya/uplot": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 10780
+},
+"gh:letoram/cat9": {
+"archived": false,
+"license": "Unlicense",
+"ok": true,
+"pushed": "2025-05-03",
+"stars": 530
+},
+"gh:letoram/durden": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2025-08-16",
+"stars": 265
+},
+"gh:letoram/pipeworld": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2023-11-03",
+"stars": 183
+},
+"gh:lettersoup/sofia-sans": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-01-12",
+"stars": 141
+},
+"gh:liabru/matter-js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-09-30",
+"stars": 18908
+},
+"gh:liixini/shaders": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-10-18",
+"stars": 280
+},
+"gh:lochie/torph": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-04",
+"stars": 1686
+},
+"gh:lordicondev/player-element": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-09",
+"stars": 4
+},
+"gh:lottiefiles/dotlottie-rs": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 304
+},
+"gh:magicuidesign/magicui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 24937
+},
+"gh:mailchimp/content-style-guide": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2022-05-04",
+"stars": 565
+},
+"gh:malbiruk/driftwm": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 2065
+},
+"gh:markmanx/isoflow": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-09-17",
+"stars": 1753
+},
+"gh:martinrenou/threejs-caustics": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2020-08-27",
+"stars": 375
+},
+"gh:material-foundation/material-color-utilities": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 2338
+},
+"gh:mattdesl/canvas-sketch": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-06-02",
+"stars": 5347
+},
+"gh:mattdesl/dictionary-of-colour-combinations": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-04-27",
+"stars": 609
+},
+"gh:mattdesl/kelvin-to-rgb": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2015-06-29",
+"stars": 18
+},
+"gh:mattdesl/riso-colors": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2019-02-25",
+"stars": 79
+},
+"gh:matthewhowell/reasonable-colors": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2022-07-02",
+"stars": 460
+},
+"gh:maxbittker/glsl-voronoi-noise": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2018-02-05",
+"stars": 91
+},
+"gh:maxwellito/vivus": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2022-07-06",
+"stars": 15513
+},
+"gh:mengps/huskarui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-26",
+"stars": 618
+},
+"gh:meodai/color-names": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-26",
+"stars": 3132
+},
+"gh:meodai/heerich": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-07",
+"stars": 644
+},
+"gh:meodai/poline": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-06-28",
+"stars": 1282
+},
+"gh:meodai/rampensau": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-09-24",
+"stars": 325
+},
+"gh:meodai/rybitten": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-09-14",
+"stars": 197
+},
+"gh:meowrch/mewline": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-07-17",
+"stars": 43
+},
+"gh:metafizzy/zdog": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2023-07-18",
+"stars": 10808
+},
+"gh:microsoft/fluentui-emoji": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-08-24",
+"stars": 10350
+},
+"gh:microsoft/fluentui-system-icons": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-25",
+"stars": 11092
+},
+"gh:mikhailmogilnikov/mesh-gradient": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-05-05",
+"stars": 61
+},
+"gh:mikhus/canvas-gauges": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2023-11-11",
+"stars": 1599
+},
+"gh:mmjvox/another-ripple": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 21
+},
+"gh:morhetz/gruvbox": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-09-18",
+"stars": 15882
+},
+"gh:motiondivision/motion": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 37901
+},
+"gh:mourner/suncalc": {
+"archived": false,
+"license": "BSD-2-Clause",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 3533
+},
+"gh:mrdoob/three.js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 123519
+},
+"gh:mui/base-ui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 11791
+},
+"gh:multiavatar/multiavatar": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2022-03-26",
+"stars": 1985
+},
+"gh:myndex/sapc-apca": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-07-25",
+"stars": 601
+},
+"gh:n3r4zzurr0/svg-spinners": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2023-05-05",
+"stars": 7058
+},
+"gh:naipefoundry/gabarito": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-09-11",
+"stars": 72
+},
+"gh:neftedollar/quickmotion": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-07-31",
+"stars": 1
+},
+"gh:netdata/netdata": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 82085
+},
+"gh:nexus-js/ui": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2025-07-03",
+"stars": 873
+},
+"gh:niri-wm/niri": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 29857
+},
+"gh:noctalia-dev/noctalia": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 13009
+},
+"gh:noirblancrouge/youngserif": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-05-19",
+"stars": 488
+},
+"gh:nokyan/resources": {
+"archived": true,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-05-12",
+"stars": 1277
+},
+"gh:nolly-studio/cult-ui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-10-29",
+"stars": 8295
+},
+"gh:nylki/lindenmayer": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-06-17",
+"stars": 212
+},
+"gh:observablehq/plot": {
+"archived": false,
+"license": "ISC",
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 5477
+},
+"gh:okikio/spring-easing": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2023-08-25",
+"stars": 78
+},
+"gh:oliverlalan/doto": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2024-10-06",
+"stars": 86
+},
+"gh:omnibus-type/archivo": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-09-02",
+"stars": 169
+},
+"gh:omnibus-type/saira": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-03-20",
+"stars": 119
+},
+"gh:open-meteo/open-meteo": {
+"archived": false,
+"license": "AGPL-3.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 6906
+},
+"gh:openspace/openspace": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 1366
+},
+"gh:orangeduck/spring-it-on": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-03-23",
+"stars": 159
+},
+"gh:ouestlabs/audio-ui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 242
+},
+"gh:pacocoursey/cmdk": {
+"archived": null,
+"license": null,
+"ok": false,
+"pushed": "",
+"stars": null
+},
+"gh:paper-design/shaders": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-18",
+"stars": 4342
+},
+"gh:paperjs/paper.js": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 15282
+},
+"gh:paperwm/paperwm": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-11-15",
+"stars": 4427
+},
+"gh:papirusdevelopmentteam/papirus-icon-theme": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-13",
+"stars": 8304
+},
+"gh:patriciogonzalezvivo/lygia": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 3722
+},
+"gh:paveldogreat/webgl-fluid-simulation": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-11-12",
+"stars": 17115
+},
+"gh:petrvanblokland/typetr-bitcount": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2025-09-05",
+"stars": 29
+},
+"gh:phosphor-icons/core": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-01-06",
+"stars": 440
+},
+"gh:pimutils/khal": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-21",
+"stars": 3109
+},
+"gh:pixelomer/shijima-qt": {
+"archived": true,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-04-29",
+"stars": 205
+},
+"gh:plouc/nivo": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-07-21",
+"stars": 14152
+},
+"gh:pmndrs/react-spring": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 29428
+},
+"gh:pmneila/jsexp": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2025-01-30",
+"stars": 410
+},
+"gh:polarsys/b612": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2020-02-01",
+"stars": 1553
+},
+"gh:popmotion/popmotion": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2024-03-12",
+"stars": 20182
+},
+"gh:pqoqubbw/icons": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-14",
+"stars": 8469
+},
+"gh:processing/p5.js": {
+"archived": false,
+"license": "LGPL-2.1",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 24660
+},
+"gh:productiontype/newsreader": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2021-03-01",
+"stars": 278
+},
+"gh:projectm-visualizer/projectm": {
+"archived": false,
+"license": "LGPL-2.1",
+"ok": true,
+"pushed": "2026-12-25",
+"stars": 4672
+},
+"gh:protomaps/basemaps": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-09-11",
+"stars": 798
+},
+"gh:pshihn/rough-notation": {
+"archived": null,
+"license": null,
+"ok": false,
+"pushed": "",
+"stars": null
+},
+"gh:qml-box2d/qml-box2d": {
+"archived": false,
+"license": "Zlib",
+"ok": true,
+"pushed": "2026-12-20",
+"stars": 284
+},
+"gh:qrohlf/trianglify": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2025-05-12",
+"stars": 10086
+},
+"gh:qt/qtgraphs": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 25
+},
+"gh:qt/qtlottie": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 32
+},
+"gh:qt/qtquick3d": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 78
+},
+"gh:qt/qtquick3dphysics": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 7
+},
+"gh:qt/qtquickeffectmaker": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 15
+},
+"gh:qt/qtquicktimeline": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 26
+},
+"gh:qt/qtshadertools": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 23
+},
+"gh:qtshadcn/qtshadcn": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-20",
+"stars": 33
+},
+"gh:quickshell-mirror/quickshell": {
+"archived": false,
+"license": "LGPL-3.0",
+"ok": true,
+"pushed": "2026-10-22",
+"stars": 3332
+},
+"gh:quickshell-mirror/quickshell-examples": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2025-07-28",
+"stars": 70
+},
+"gh:radix-ui/colors": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-12-17",
+"stars": 1798
+},
+"gh:raphaelsalaja/audio": {
+"archived": null,
+"license": null,
+"ok": false,
+"pushed": "",
+"stars": null
+},
+"gh:raybbian/hyprtasking": {
+"archived": false,
+"license": "BSD-3-Clause",
+"ok": true,
+"pushed": "2026-12-01",
+"stars": 402
+},
+"gh:realvjy/3dicons": {
+"archived": false,
+"license": "CC0-1.0",
+"ok": true,
+"pushed": "2024-12-22",
+"stars": 69
+},
+"gh:rebelot/kanagawa.nvim": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-05-10",
+"stars": 6485
+},
+"gh:redhatofficial/overpass": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2023-07-20",
+"stars": 2107
+},
+"gh:rektdeckard/departure-mono": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-09-13",
+"stars": 3774
+},
+"gh:resolvetosavelives/healthicons": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-11-26",
+"stars": 892
+},
+"gh:retejs/rete": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-12",
+"stars": 12342
+},
+"gh:riccardoscalco/textures": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-21",
+"stars": 6102
+},
+"gh:rinlit-233-shiroko/rin-ui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-13",
+"stars": 195
+},
+"gh:rive-app/rive-runtime": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 1312
+},
+"gh:rocksdanister/lively": {
+"archived": null,
+"license": null,
+"ok": false,
+"pushed": "",
+"stars": null
+},
+"gh:romainsimon/uisfx": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-09-08",
+"stars": 1012
+},
+"gh:rose-pine/palette": {
+"archived": null,
+"license": null,
+"ok": false,
+"pushed": "",
+"stars": null
+},
+"gh:rough-stuff/rough": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-15",
+"stars": 21715
+},
+"gh:rubjo/victor-mono-font": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2024-01-26",
+"stars": 18
+},
+"gh:rvanwijnen/spectral.js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-01-01",
+"stars": 1393
+},
+"gh:sainnhe/everforest": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-14",
+"stars": 4307
+},
+"gh:sakofchit/system.css": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2023-11-26",
+"stars": 3964
+},
+"gh:satelllte/react-knob-headless": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-01-01",
+"stars": 84
+},
+"gh:scfried/soft-type-jersey": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2025-01-10",
+"stars": 30
+},
+"gh:schneegans/burn-my-windows": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-27",
+"stars": 3127
+},
+"gh:schneegans/fly-pie": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-09-29",
+"stars": 1324
+},
+"gh:scottbez1/splitflap": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-08-14",
+"stars": 4286
+},
+"gh:scrtwpns/mixbox": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2024-01-30",
+"stars": 3543
+},
+"gh:sentriz/cliphist": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-01",
+"stars": 1601
+},
+"gh:serenityos/serenity": {
+"archived": false,
+"license": "BSD-2-Clause",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 34130
+},
+"gh:shader-park/shader-park-core": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-10-05",
+"stars": 836
+},
+"gh:shanu-kumawat/quickshell-overview": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 519
+},
+"gh:shshaw/splitting": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2024-06-19",
+"stars": 1792
+},
+"gh:sirjul1337/omarchy-lock-explorer": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 294
+},
+"gh:snd-lib/snd-lib": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2025-10-01",
+"stars": 230
+},
+"gh:ssakone/qtdynamics": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2021-02-05",
+"stars": 0
+},
+"gh:stackgl/glsl-halftone": {
+"archived": null,
+"license": null,
+"ok": false,
+"pushed": "",
+"stars": null
+},
+"gh:stegu/psrdnoise": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2023-03-07",
+"stars": 335
+},
+"gh:steveruizok/perfect-freehand": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-04-13",
+"stars": 5917
+},
+"gh:style-dictionary/style-dictionary": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-16",
+"stars": 4967
+},
+"gh:subframe7536/maple-font": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 30527
+},
+"gh:sud0-l/odyssey": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-10-02",
+"stars": 100
+},
+"gh:sudoevolve/evolveui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2025-12-17",
+"stars": 544
+},
+"gh:sugarlabs/sugar": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-09",
+"stars": 321
+},
+"gh:svg/svgo": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-06",
+"stars": 22901
+},
+"gh:syaning/nippon-colors": {
+"archived": true,
+"license": "MIT",
+"ok": true,
+"pushed": "2016-01-02",
+"stars": 8
+},
+"gh:tabler/tabler-icons": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 23176
+},
+"gh:theatre-js/theatre": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2024-08-14",
+"stars": 13487
+},
+"gh:thedevelobear/react-rewards": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-03",
+"stars": 1704
+},
+"gh:thednp/svg-path-commander": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 311
+},
+"gh:theorcdev/8bitcn-ui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-21",
+"stars": 2113
+},
+"gh:thi-ng/umbrella": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 3846
+},
+"gh:thorvg/thorvg": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 1985
+},
+"gh:timc1/kbar": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-08",
+"stars": 5275
+},
+"gh:tinted-theming/schemes": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-30",
+"stars": 322
+},
+"gh:tonejs/tone.js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 15218
+},
+"gh:tradingview/lightweight-charts": {
+"archived": false,
+"license": "Apache-2.0",
+"ok": true,
+"pushed": "2026-12-18",
+"stars": 18558
+},
+"gh:typetogether/playpen-sans": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2025-11-03",
+"stars": 77
+},
+"gh:ubuntu/yaru": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 1579
+},
+"gh:undercasetype/fraunces": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2026-02-11",
+"stars": 801
+},
+"gh:useanimations/react-useanimations": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 1325
+},
+"gh:vectro-type-foundry/kablammo": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2024-07-09",
+"stars": 26
+},
+"gh:veltman/flubber": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2022-11-08",
+"stars": 7057
+},
+"gh:vercel/ai-elements": {
+"archived": false,
+"license": "NOASSERTION",
+"ok": true,
+"pushed": "2026-12-16",
+"stars": 2560
+},
+"gh:vicinaehq/vicinae": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-30",
+"stars": 11079
+},
+"gh:vinceliuice/colloid-icon-theme": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-08-29",
+"stars": 1256
+},
+"gh:vinceliuice/tela-icon-theme": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-08-10",
+"stars": 1931
+},
+"gh:wa0x6e/cal-heatmap": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-18",
+"stars": 3131
+},
+"gh:wesleygrimes/omastorm": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-11-21",
+"stars": 194
+},
+"gh:wwwtyro/glsl-atmosphere": {
+"archived": false,
+"license": "Unlicense",
+"ok": true,
+"pushed": "2020-05-20",
+"stars": 635
+},
+"gh:xendak/nierlock": {
+"archived": false,
+"license": null,
+"ok": true,
+"pushed": "2026-03-15",
+"stars": 22
+},
+"gh:xotypeco/big_shoulders": {
+"archived": false,
+"license": "OFL-1.1",
+"ok": true,
+"pushed": "2025-02-06",
+"stars": 91
+},
+"gh:xyflow/xyflow": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-29",
+"stars": 39552
+},
+"gh:yeun/open-color": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2023-12-10",
+"stars": 5595
+},
+"gh:yiliansource/party-js": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-28",
+"stars": 1028
+},
+"gh:yinon-mitin/water-bar": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-12-25",
+"stars": 0
+},
+"gh:zhuzichu520/fluentui": {
+"archived": false,
+"license": "MIT",
+"ok": true,
+"pushed": "2026-04-07",
+"stars": 4606
+},
+"gh:zickrian/isle": {
+"archived": false,
+"license": "GPL-3.0",
+"ok": true,
+"pushed": "2026-12-25",
+"stars": 571
+},
+"npm:@adobe/leonardo-contrast-colors": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@ark-ui/react": {
+"license": "MIT",
+"ok": true
+},
+"npm:@audio-ui/react": {
+"license": "MIT",
+"ok": true
+},
+"npm:@base-ui/react": {
+"license": "MIT",
+"ok": true
+},
+"npm:@bybas/weather-icons": {
+"license": "MIT",
+"ok": true
+},
+"npm:@carbon/motion": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@catppuccin/palette": {
+"license": "MIT",
+"ok": true
+},
+"npm:@cosmos.gl/graph": {
+"license": "MIT",
+"ok": true
+},
+"npm:@cutoff/audio-ui-react": {
+"license": "GPL-3.0-only",
+"ok": true
+},
+"npm:@dicebear/core": {
+"license": "MIT",
+"ok": true
+},
+"npm:@dimforge/rapier2d": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@elchininet/isometric": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@evilmartians/harmony": {
+"license": "MIT",
+"ok": true
+},
+"npm:@fluentui/svg-icons": {
+"license": "MIT",
+"ok": true
+},
+"npm:@fontsource-variable/anek-latin": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/antonio": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/anybody": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/archivo": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/atkinson-hyperlegible-next": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/big-shoulders": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/bitcount-grid-double": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/bricolage-grotesque": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/climate-crisis": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/commit-mono": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/doto": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/fraunces": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/gabarito": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/google-sans-code": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/google-sans-flex": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/honk": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/instrument-sans": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/kablammo": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/literata": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/maple-mono": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/martian-mono": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/material-symbols-rounded": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@fontsource-variable/mona-sans": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/monaspace-neon": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/nabla": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/national-park": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/newsreader": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/overpass": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/playpen-sans": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/recursive": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/roboto-flex": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/saira": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/science-gothic": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/shantell-sans": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/sixtyfour": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/sofia-sans": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/tilt-warp": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/tiny5": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/unbounded": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource-variable/victor-mono": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource/b612-mono": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource/barlow-semi-condensed": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource/bungee-spice": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource/departure-mono": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource/instrument-serif": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource/jersey-10": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@fontsource/young-serif": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:@formkit/auto-animate": {
+"license": "MIT",
+"ok": true
+},
+"npm:@iconify-json/fluent-emoji": {
+"license": "MIT",
+"ok": true
+},
+"npm:@iconify-json/game-icons": {
+"license": "CC-BY-3.0",
+"ok": true
+},
+"npm:@iconify-json/guidance": {
+"license": "CC-BY-4.0",
+"ok": true
+},
+"npm:@iconify-json/line-md": {
+"license": "MIT",
+"ok": true
+},
+"npm:@iconify-json/mingcute": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@iconify-json/noto": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@iconify-json/solar": {
+"license": "CC-BY-4.0",
+"ok": true
+},
+"npm:@iconify-json/streamline-freehand": {
+"license": "CC-BY-4.0",
+"ok": true
+},
+"npm:@iconify-json/streamline-kameleon-color": {
+"license": "CC-BY-4.0",
+"ok": true
+},
+"npm:@iconify-json/svg-spinners": {
+"license": "MIT",
+"ok": true
+},
+"npm:@iconify/json": {
+"license": "MIT",
+"ok": true
+},
+"npm:@isoflow/isopacks": {
+"license": "Varies",
+"ok": true
+},
+"npm:@lordicon/element": {
+"license": "MIT",
+"ok": true
+},
+"npm:@lottiefiles/dotlottie-web": {
+"license": "MIT",
+"ok": true
+},
+"npm:@material/material-color-utilities": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@material/web": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@mesh-gradient/core": {
+"license": "MIT",
+"ok": true
+},
+"npm:@multiavatar/multiavatar": {
+"license": "SEE LICENSE IN LICENSE",
+"ok": true
+},
+"npm:@nivo/stream": {
+"license": "MIT",
+"ok": true
+},
+"npm:@number-flow/react": {
+"license": "MIT",
+"ok": true
+},
+"npm:@observablehq/plot": {
+"license": "ISC",
+"ok": true
+},
+"npm:@paper-design/shaders": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@phosphor-icons/core": {
+"license": "MIT",
+"ok": true
+},
+"npm:@protomaps/basemaps": {
+"license": "BSD-3-Clause",
+"ok": true
+},
+"npm:@radix-ui/colors": {
+"license": "MIT",
+"ok": true
+},
+"npm:@react-spring/web": {
+"license": "MIT",
+"ok": true
+},
+"npm:@rive-app/canvas": {
+"license": "MIT",
+"ok": true
+},
+"npm:@rose-pine/palette": {
+"license": "MIT",
+"ok": true
+},
+"npm:@tabler/icons": {
+"license": "MIT",
+"ok": true
+},
+"npm:@theatre/core": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@thi.ng/poisson": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@unovis/ts": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:@visx/visx": {
+"license": "MIT",
+"ok": true
+},
+"npm:@web-kits/audio": {
+"license": "MIT",
+"ok": true
+},
+"npm:@xyflow/react": {
+"license": "MIT",
+"ok": true
+},
+"npm:animated-fluent-emojis": {
+"license": "MIT",
+"ok": true
+},
+"npm:animejs": {
+"license": "MIT",
+"ok": true
+},
+"npm:apca-w3": {
+"license": "Limited W3 License",
+"ok": true
+},
+"npm:apcach": {
+"license": "MIT",
+"ok": true
+},
+"npm:astronomy-engine": {
+"license": "MIT",
+"ok": true
+},
+"npm:audiomotion-analyzer": {
+"license": "AGPL-3.0-or-later",
+"ok": true
+},
+"npm:blobatar": {
+"license": "MIT",
+"ok": true
+},
+"npm:blobs": {
+"license": "MIT",
+"ok": true
+},
+"npm:boring-avatars": {
+"license": "MIT",
+"ok": true
+},
+"npm:butterchurn": {
+"license": "MIT",
+"ok": true
+},
+"npm:cal-heatmap": {
+"license": "MIT",
+"ok": true
+},
+"npm:canvas-confetti": {
+"license": "ISC",
+"ok": true
+},
+"npm:canvas-gauges": {
+"license": "MIT",
+"ok": true
+},
+"npm:canvas-sketch": {
+"license": "MIT",
+"ok": true
+},
+"npm:chroma-js": {
+"license": "(BSD-3-Clause AND Apache-2.0)",
+"ok": true
+},
+"npm:cmdk": {
+"license": "MIT",
+"ok": true
+},
+"npm:color-name-list": {
+"license": "MIT",
+"ok": true
+},
+"npm:colorjs.io": {
+"license": "MIT",
+"ok": true
+},
+"npm:css-doodle": {
+"license": "MPL-2.0",
+"ok": true
+},
+"npm:cubism-es": {
+"license": "MIT",
+"ok": true
+},
+"npm:cuelume": {
+"license": "MIT",
+"ok": true
+},
+"npm:culori": {
+"license": "MIT",
+"ok": true
+},
+"npm:d3-contour": {
+"license": "ISC",
+"ok": true
+},
+"npm:d3-delaunay": {
+"license": "ISC",
+"ok": true
+},
+"npm:d3-force": {
+"license": "ISC",
+"ok": true
+},
+"npm:d3-hierarchy": {
+"license": "ISC",
+"ok": true
+},
+"npm:d3-horizon-chart": {
+"license": "MIT",
+"ok": true
+},
+"npm:d3-sankey": {
+"license": "BSD-3-Clause",
+"ok": true
+},
+"npm:d3-shape": {
+"license": "ISC",
+"ok": true
+},
+"npm:d3-tube-map": {
+"license": "BSD-3-Clause",
+"ok": true
+},
+"npm:devicon": {
+"license": "MIT",
+"ok": true
+},
+"npm:dialkit": {
+"license": "MIT",
+"ok": true
+},
+"npm:dictionary-of-colour-combinations": {
+"license": "MIT",
+"ok": true
+},
+"npm:dseg": {
+"license": "OFL-1.1",
+"ok": true
+},
+"npm:echarts": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:fastnoise-lite": {
+"license": "MIT",
+"ok": true
+},
+"npm:flip-toolkit": {
+"license": "MIT",
+"ok": true
+},
+"npm:flubber": {
+"license": "MIT",
+"ok": true
+},
+"npm:geopattern": {
+"license": "MIT",
+"ok": true
+},
+"npm:gl-transitions": {
+"license": "MIT",
+"ok": true
+},
+"npm:glsl-curl-noise": {
+"license": "BSD",
+"ok": true
+},
+"npm:glsl-halftone": {
+"license": "MIT",
+"ok": true
+},
+"npm:glsl-voronoi-noise": {
+"license": "MIT",
+"ok": true
+},
+"npm:glsl-worley": {
+"license": "MIT",
+"ok": true
+},
+"npm:gpu-io": {
+"license": "MIT",
+"ok": true
+},
+"npm:gruvbox": {
+"license": "MIT",
+"ok": true
+},
+"npm:gsap": {
+"license": "Standard 'no charge' license: https://gsap.com/standard-license.",
+"ok": true
+},
+"npm:healthicons": {
+"license": "CC0-1.0",
+"ok": true
+},
+"npm:heerich": {
+"license": "MIT",
+"ok": true
+},
+"npm:hero-patterns": {
+"license": "MIT",
+"ok": true
+},
+"npm:howler": {
+"license": "MIT",
+"ok": true
+},
+"npm:hsluv": {
+"license": "MIT",
+"ok": true
+},
+"npm:hydra-synth": {
+"license": "AGPL",
+"ok": true
+},
+"npm:ical.js": {
+"license": "MPL-2.0",
+"ok": true
+},
+"npm:jsfxr": {
+"license": null,
+"ok": true
+},
+"npm:kbar": {
+"license": "MIT",
+"ok": true
+},
+"npm:kelvin-to-rgb": {
+"license": "MIT",
+"ok": true
+},
+"npm:lightweight-charts": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:lindenmayer": {
+"license": "MIT",
+"ok": true
+},
+"npm:litegraph.js": {
+"license": "MIT",
+"ok": true
+},
+"npm:liveline": {
+"license": "MIT",
+"ok": true
+},
+"npm:lottie-web": {
+"license": "MIT",
+"ok": true
+},
+"npm:lygia": {
+"license": "Prosperity License & Patron License (https://lygia.xyz/license)",
+"ok": true
+},
+"npm:matter-js": {
+"license": "MIT",
+"ok": true
+},
+"npm:mixbox": {
+"license": "CC-BY-NC-4.0",
+"ok": true
+},
+"npm:motion": {
+"license": "MIT",
+"ok": true
+},
+"npm:motion-primitives": {
+"license": "MIT",
+"ok": true
+},
+"npm:nexusui": {
+"license": "MIT",
+"ok": true
+},
+"npm:nippon-colors": {
+"license": "MIT",
+"ok": true
+},
+"npm:open-color": {
+"license": "MIT",
+"ok": true
+},
+"npm:open-props": {
+"license": "MIT",
+"ok": true
+},
+"npm:openmoji": {
+"license": "CC-BY-SA-4.0",
+"ok": true
+},
+"npm:p5": {
+"license": "LGPL-2.1",
+"ok": true
+},
+"npm:p5.brush": {
+"license": "MIT",
+"ok": true
+},
+"npm:paper": {
+"license": "MIT",
+"ok": true
+},
+"npm:party-js": {
+"license": "MIT",
+"ok": true
+},
+"npm:perfect-freehand": {
+"license": "MIT",
+"ok": true
+},
+"npm:pixelarticons": {
+"license": "MIT",
+"ok": true
+},
+"npm:poline": {
+"license": "MIT",
+"ok": true
+},
+"npm:popmotion": {
+"license": "MIT",
+"ok": true
+},
+"npm:rampensau": {
+"license": "MIT",
+"ok": true
+},
+"npm:react-knob-headless": {
+"license": "MIT",
+"ok": true
+},
+"npm:react-peeps": {
+"license": "MIT",
+"ok": true
+},
+"npm:react-rewards": {
+"license": "MIT",
+"ok": true
+},
+"npm:react-useanimations": {
+"license": "MIT",
+"ok": true
+},
+"npm:reasonable-colors": {
+"license": "MIT",
+"ok": true
+},
+"npm:rete": {
+"license": "MIT",
+"ok": true
+},
+"npm:riso-colors": {
+"license": "MIT",
+"ok": true
+},
+"npm:rough-notation": {
+"license": "MIT",
+"ok": true
+},
+"npm:roughjs": {
+"license": "MIT",
+"ok": true
+},
+"npm:rybitten": {
+"license": "MIT",
+"ok": true
+},
+"npm:shader-park-core": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:simplex-noise": {
+"license": "MIT",
+"ok": true
+},
+"npm:smoothie": {
+"license": "MIT",
+"ok": true
+},
+"npm:snd-lib": {
+"license": "MIT",
+"ok": true
+},
+"npm:sonner": {
+"license": "MIT",
+"ok": true
+},
+"npm:spectral.js": {
+"license": "MIT",
+"ok": true
+},
+"npm:splitting": {
+"license": "MIT",
+"ok": true
+},
+"npm:spring-easing": {
+"license": "MIT",
+"ok": true
+},
+"npm:style-dictionary": {
+"license": "Apache-2.0",
+"ok": true
+},
+"npm:suncalc": {
+"license": null,
+"ok": true
+},
+"npm:svg-path-commander": {
+"license": "MIT",
+"ok": true
+},
+"npm:svgo": {
+"license": "MIT",
+"ok": true
+},
+"npm:textures": {
+"license": "MIT",
+"ok": true
+},
+"npm:three": {
+"license": "MIT",
+"ok": true
+},
+"npm:tone": {
+"license": "MIT",
+"ok": true
+},
+"npm:torph": {
+"license": "MIT",
+"ok": true
+},
+"npm:trianglify": {
+"license": "GPL-3.0",
+"ok": true
+},
+"npm:tweakpane": {
+"license": "MIT",
+"ok": true
+},
+"npm:uisfx": {
+"license": "MIT",
+"ok": true
+},
+"npm:uplot": {
+"license": "MIT",
+"ok": true
+},
+"npm:vaul": {
+"license": "MIT",
+"ok": true
+},
+"npm:vivus": {
+"license": "MIT",
+"ok": true
+},
+"npm:wavesurfer.js": {
+"license": "BSD-3-Clause",
+"ok": true
+},
+"npm:zdog": {
+"license": "MIT",
+"ok": true
+},
+"npm:zzfx": {
+"license": "MIT",
+"ok": true
+},
+"url:http://cneben.github.io/QuickQanava/index.html": {
+"code": "200"
+},
+"url:http://paperjs.org": {
+"code": "200"
+},
+"url:https://21st.dev/@bandhuhitesh52003/library/bevel": {
+"code": "200"
+},
+"url:https://a-g-i.org/design/schiphol-airport": {
+"code": "200"
+},
+"url:https://about-new.biodiversitylibrary.org/?p=1027": {
+"code": "000"
+},
+"url:https://activitywatch.net": {
+"code": "200"
+},
+"url:https://aiga.org/resources/symbol-signs": {
+"code": "403"
+},
+"url:https://aim-sportline.com/en/out-of-production/gt-steering-wheel/index.htm": {
+"code": "200"
+},
+"url:https://alistapart.com/article/designing-safer-web-animation-for-motion-sensitivity/": {
+"code": "200"
+},
+"url:https://ambientcg.com": {
+"code": "200"
+},
+"url:https://animate-ui.com": {
+"code": "200"
+},
+"url:https://animejs.com": {
+"code": "200"
+},
+"url:https://ark-ui.com": {
+"code": "200"
+},
+"url:https://atlas.pacificpinball.org/articles/backglass-history": {
+"code": "200"
+},
+"url:https://audiomotion.dev": {
+"code": "200"
+},
+"url:https://base-ui.com": {
+"code": "200"
+},
+"url:https://biopen.bi.no/bi-xmlui/bitstream/11250/2761614/1/Jonauskaite_etal_2020_PsychScience.pdf": {
+"code": "000"
+},
+"url:https://boringavatars.com/": {
+"code": "200"
+},
+"url:https://butterchurnviz.com": {
+"code": "200"
+},
+"url:https://cables.gl": {
+"code": "200"
+},
+"url:https://calmtech.com/": {
+"code": "200"
+},
+"url:https://carbondesignsystem.com/elements/motion/overview/": {
+"code": "200"
+},
+"url:https://ciechanow.ski/mechanical-watch/": {
+"code": "200"
+},
+"url:https://codeberg.org/LGFae/awww": {
+"code": "429"
+},
+"url:https://codeberg.org/thi.ng/umbrella": {
+"code": "429"
+},
+"url:https://cosmosgl.github.io/graph": {
+"code": "200"
+},
+"url:https://css-doodle.com": {
+"code": "200"
+},
+"url:https://d3js.org/d3-force/": {
+"code": "200"
+},
+"url:https://d3js.org/d3-hierarchy/": {
+"code": "200"
+},
+"url:https://d3js.org/d3-shape/": {
+"code": "200"
+},
+"url:https://davidrumsey.com/about": {
+"code": "200"
+},
+"url:https://design-system.service.gov.uk/components/error-message/": {
+"code": "200"
+},
+"url:https://developer.apple.com/design/human-interface-guidelines/activity-rings": {
+"code": "200"
+},
+"url:https://developer.apple.com/design/human-interface-guidelines/motion": {
+"code": "200"
+},
+"url:https://developer.apple.com/videos/play/wwdc2018/803/": {
+"code": "200"
+},
+"url:https://devicon.dev": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6.12/qml-qtquick-effects-rectangularshadow.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6.12/qml-qtquick-shapes-shapepath.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6.12/qtcanvaspainter-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6.12/topics-vectorimageformats.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6.9/qtquickeffectmaker-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-controls-dial.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-effects-multieffect.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-effects-rectangularshadow.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-frameanimation.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-particles-particlesystem.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-pathinterpolator.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-shadereffect.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-shapes-shape.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-springanimation.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qml-qtquick-vectorimage-vectorimage.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qsoundeffect.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtcanvaspainter-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtgraphs-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtlottieanimation-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtquick-particles-qmlmodule.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtquick-vectorimage-example.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtquick3d-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtquick3dphysics-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtquickeffectmaker-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtquickshapes-index.html": {
+"code": "404"
+},
+"url:https://doc.qt.io/qt-6/qtquicktimeline-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/qtquickvectorimage-index.html": {
+"code": "404"
+},
+"url:https://doc.qt.io/qt-6/qtshadertools-index.html": {
+"code": "200"
+},
+"url:https://doc.qt.io/qt-6/whatsnew612.html": {
+"code": "200"
+},
+"url:https://docs.godotengine.org/en/stable/tutorials/math/interpolation.html": {
+"code": "200"
+},
+"url:https://docs.vulkan.org/tutorial/latest/Advanced_glTF/Procedural_Animation_IK/03_fabrik.html": {
+"code": "403"
+},
+"url:https://echarts.apache.org": {
+"code": "200"
+},
+"url:https://elements.ai-sdk.dev": {
+"code": "200"
+},
+"url:https://en.wikipedia.org/wiki/Eise_Eisinga_Planetarium": {
+"code": "200"
+},
+"url:https://en.wikipedia.org/wiki/Expansion_chamber": {
+"code": "200"
+},
+"url:https://en.wikipedia.org/wiki/Grand_Prix_motorcycle_racing_sponsorship_liveries": {
+"code": "200"
+},
+"url:https://en.wikipedia.org/wiki/Split-flap_display": {
+"code": "200"
+},
+"url:https://en.wikipedia.org/wiki/Twelve_basic_principles_of_animation": {
+"code": "200"
+},
+"url:https://en.wikipedia.org/wiki/Wim_Crouwel": {
+"code": "200"
+},
+"url:https://fancycomponents.dev": {
+"code": "200"
+},
+"url:https://fonts.google.com/icons": {
+"code": "200"
+},
+"url:https://fontsource.org/fonts/science-gothic": {
+"code": "200"
+},
+"url:https://freesound.org": {
+"code": "200"
+},
+"url:https://game-icons.net/": {
+"code": "200"
+},
+"url:https://git.berlin.ccc.de/vinzenz/nova-shell": {
+"code": "200"
+},
+"url:https://gmunk.com/OBLIVION-GFX": {
+"code": "200"
+},
+"url:https://googlefonts.github.io/noto-emoji-animation/": {
+"code": "200"
+},
+"url:https://gsap.com": {
+"code": "200"
+},
+"url:https://hackaday.com/2022/06/30/a-math-based-personality-for-games": {
+"code": "200"
+},
+"url:https://haikei.app": {
+"code": "200"
+},
+"url:https://healthicons.org": {
+"code": "200"
+},
+"url:https://heropatterns.com": {
+"code": "200"
+},
+"url:https://howlerjs.com": {
+"code": "200"
+},
+"url:https://hydra.ojack.xyz": {
+"code": "200"
+},
+"url:https://icon-sets.iconify.design/fluent-emoji/": {
+"code": "200"
+},
+"url:https://icon-sets.iconify.design/guidance/": {
+"code": "200"
+},
+"url:https://icon-sets.iconify.design/mingcute/": {
+"code": "200"
+},
+"url:https://icon-sets.iconify.design/solar/": {
+"code": "200"
+},
+"url:https://icon-sets.iconify.design/streamline-freehand/": {
+"code": "200"
+},
+"url:https://icon-sets.iconify.design/streamline-kameleon-color/": {
+"code": "200"
+},
+"url:https://iconify.design/icon-sets/": {
+"code": "200"
+},
+"url:https://invent.kde.org/plasma/ocean-sound-theme": {
+"code": "403"
+},
+"url:https://iquilezles.org/articles/": {
+"code": "200"
+},
+"url:https://iwataasks.nintendo.com/interviews/wiiu/splatoon/0/3/": {
+"code": "200"
+},
+"url:https://joshwcomeau.com/animation/a-friendly-introduction-to-spring-physics/": {
+"code": "200"
+},
+"url:https://karlsims.com/rd.html": {
+"code": "200"
+},
+"url:https://kbar.vercel.app": {
+"code": "200"
+},
+"url:https://kenney.nl/assets/interface-sounds": {
+"code": "200"
+},
+"url:https://kenney.nl/assets/isometric-blocks": {
+"code": "200"
+},
+"url:https://kenney.nl/assets/isometric-miniature-library": {
+"code": "200"
+},
+"url:https://kenney.nl/assets/ui-audio": {
+"code": "200"
+},
+"url:https://kokonutui.com": {
+"code": "200"
+},
+"url:https://lawsofux.com/aesthetic-usability-effect/": {
+"code": "200"
+},
+"url:https://link.springer.com/10.1007/s00426-017-0880-8": {
+"code": "200"
+},
+"url:https://lordicon.com/": {
+"code": "200"
+},
+"url:https://lucide-animated.com/": {
+"code": "200"
+},
+"url:https://m2.material.io/design/sound/sound-resources.html": {
+"code": "200"
+},
+"url:https://m3.material.io/styles/motion/overview": {
+"code": "200"
+},
+"url:https://madebyevan.com/webgl-water/": {
+"code": "200"
+},
+"url:https://magicui.design": {
+"code": "200"
+},
+"url:https://maps.stamen.com": {
+"code": "200"
+},
+"url:https://mechanicsofmagic.com/?p=7280": {
+"code": "403"
+},
+"url:https://medium.com/haiiro-io/d1a14b9cc2de": {
+"code": "403"
+},
+"url:https://missioncenter.io": {
+"code": "200"
+},
+"url:https://momentsingraphics.de/BlueNoise.html": {
+"code": "200"
+},
+"url:https://motion.dev": {
+"code": "200"
+},
+"url:https://multiavatar.com": {
+"code": "200"
+},
+"url:https://neobrutalism.dev": {
+"code": "200"
+},
+"url:https://nexus-js.github.io/ui": {
+"code": "200"
+},
+"url:https://nh.outerwildsmods.com/guides/ship-log": {
+"code": "200"
+},
+"url:https://nivo.rocks": {
+"code": "200"
+},
+"url:https://ntrs.nasa.gov/citations/19870010832": {
+"code": "200"
+},
+"url:https://number-flow.barvian.me": {
+"code": "200"
+},
+"url:https://obdev.at/products/littlesnitch-linux": {
+"code": "200"
+},
+"url:https://observablehq.com/plot/": {
+"code": "429"
+},
+"url:https://open-meteo.com": {
+"code": "200"
+},
+"url:https://opendoodles.com/about": {
+"code": "200"
+},
+"url:https://openmoji.org/": {
+"code": "200"
+},
+"url:https://openpeeps.com": {
+"code": "200"
+},
+"url:https://p5js.org": {
+"code": "200"
+},
+"url:https://party.js.org": {
+"code": "200"
+},
+"url:https://pattern.monster": {
+"code": "200"
+},
+"url:https://phosphoricons.com/": {
+"code": "200"
+},
+"url:https://pinwiki.com/wiki/index.php/Glossary": {
+"code": "406"
+},
+"url:https://polaris.shopify.com/components/layout-and-structure/empty-state": {
+"code": "200"
+},
+"url:https://polyhaven.com/license": {
+"code": "200"
+},
+"url:https://rapier.rs": {
+"code": "200"
+},
+"url:https://react-knob-headless.pages.dev": {
+"code": "200"
+},
+"url:https://reactbits.dev": {
+"code": "200"
+},
+"url:https://reactflow.dev": {
+"code": "200"
+},
+"url:https://retejs.org": {
+"code": "200"
+},
+"url:https://riccardoscalco.it/textures/": {
+"code": "200"
+},
+"url:https://rive.app": {
+"code": "200"
+},
+"url:https://roughjs.com": {
+"code": "200"
+},
+"url:https://sakofchit.github.io/system.css/": {
+"code": "200"
+},
+"url:https://science.nasa.gov/eyes/": {
+"code": "200"
+},
+"url:https://serenityos.org": {
+"code": "200"
+},
+"url:https://snd.dev": {
+"code": "200"
+},
+"url:https://sonner.emilkowal.ski/": {
+"code": "200"
+},
+"url:https://specifications.freedesktop.org/sound-theme/latest/": {
+"code": "200"
+},
+"url:https://studiodumbar.com/work/ns": {
+"code": "200"
+},
+"url:https://styleguide.mailchimp.com/voice-and-tone/": {
+"code": "200"
+},
+"url:https://surma.dev/things/ditherpunk/": {
+"code": "200"
+},
+"url:https://svgo.dev": {
+"code": "200"
+},
+"url:https://tabler.io/icons": {
+"code": "200"
+},
+"url:https://tangible.media.mit.edu": {
+"code": "200"
+},
+"url:https://teenage.engineering/guides/op-1/original/layout": {
+"code": "200"
+},
+"url:https://teenage.engineering/products/op-1/original/overview": {
+"code": "200"
+},
+"url:https://tfl.gov.uk/corporate/about-tfl/culture-and-heritage/art-and-design/harry-becks-tube-map": {
+"code": "403"
+},
+"url:https://thebookofshaders.com": {
+"code": "200"
+},
+"url:https://thedevelobear.github.io/react-rewards/": {
+"code": "200"
+},
+"url:https://threejs.org": {
+"code": "200"
+},
+"url:https://torph.dev": {
+"code": "200"
+},
+"url:https://transitions.dev": {
+"code": "200"
+},
+"url:https://tweakpane.github.io/docs/": {
+"code": "200"
+},
+"url:https://ui.aceternity.com": {
+"code": "200"
+},
+"url:https://ui.elevenlabs.io/docs/components": {
+"code": "429"
+},
+"url:https://uisfx.com": {
+"code": "200"
+},
+"url:https://unovis.dev": {
+"code": "200"
+},
+"url:https://uxdesign.cc/introducing-mercury-os-f4de45a04289": {
+"code": "403"
+},
+"url:https://vaul.emilkowal.ski/": {
+"code": "200"
+},
+"url:https://wavesurfer.xyz": {
+"code": "200"
+},
+"url:https://wiki.sugarlabs.org/go/Human_Interface_Guidelines/The_Laptop_Experience": {
+"code": "200"
+},
+"url:https://www.8bitcn.com/": {
+"code": "200"
+},
+"url:https://www.artic.edu/open-access/open-access-images": {
+"code": "200"
+},
+"url:https://www.c82.net/werner": {
+"code": "403"
+},
+"url:https://www.cult-ui.com": {
+"code": "200"
+},
+"url:https://www.designtokens.org/tr/2025.10/": {
+"code": "200"
+},
+"url:https://www.dicebear.com": {
+"code": "200"
+},
+"url:https://www.fabiocrameri.ch/colourmaps/": {
+"code": "200"
+},
+"url:https://www.gamedeveloper.com/design/a-design-discussion-on-death-stranding": {
+"code": "200"
+},
+"url:https://www.gameuidatabase.com": {
+"code": "403"
+},
+"url:https://www.gov.uk/guidance/content-design/writing-for-gov-uk": {
+"code": "200"
+},
+"url:https://www.humaaans.com/": {
+"code": "200"
+},
+"url:https://www.louiskalffinstituut.nl/en/tel-design-2/": {
+"code": "200"
+},
+"url:https://www.metmuseum.org/openaccess": {
+"code": "429"
+},
+"url:https://www.moma.org/collection/works/7866": {
+"code": "403"
+},
+"url:https://www.moma.org/collection/works/89300": {
+"code": "403"
+},
+"url:https://www.motec.com.au/products/C1212%20Race%20Display%20Kit": {
+"code": "200"
+},
+"url:https://www.nasa.gov/nasa-brand-center/images-and-media/": {
+"code": "200"
+},
+"url:https://www.nga.gov/artworks/102555-grammar-ornament": {
+"code": "403"
+},
+"url:https://www.nintendo.com/us/whatsnew/ask-the-developer-vol-7-splatoon-3-part-3/": {
+"code": "200"
+},
+"url:https://www.nngroup.com/articles/empty-state-interface-design/": {
+"code": "200"
+},
+"url:https://www.npmjs.com/package/blobatar": {
+"code": "403"
+},
+"url:https://www.pushing-pixels.org/2014/08/07/the-craft-of-screen-graphics-and-movie-user-interfaces-interview-with-david-sheldon-hicks-of-territory-studio.html": {
+"code": "200"
+},
+"url:https://www.qt.io/blog/animated-vector-graphics-in-qt-6.10": {
+"code": "200"
+},
+"url:https://www.radix-ui.com/colors": {
+"code": "200"
+},
+"url:https://www.rijksmuseum.nl/en/data/policy": {
+"code": "200"
+},
+"url:https://www.shadertoy.com": {
+"code": "403"
+},
+"url:https://www.si.edu/openaccess": {
+"code": "403"
+},
+"url:https://www.siliconera.com/atlus-reveals-design-secrets-behind-persona-5s-distinctive-ui/": {
+"code": "403"
+},
+"url:https://www.sonniss.com/gameaudiogdc": {
+"code": "403"
+},
+"url:https://www.stedelijk.nl/en/news/wim-crouwel-a-graphic-odyssey": {
+"code": "200"
+},
+"url:https://www.the-race.com/motogp/classy-or-compromised-motogp-retro-livery-designer-verdict": {
+"code": "200"
+},
+"url:https://www.toptal.com/designers/subtlepatterns/": {
+"code": "403"
+},
+"url:https://www.tradingview.com/lightweight-charts/": {
+"code": "200"
+},
+"url:https://www.tylerxhobbs.com/words/flow-fields": {
+"code": "200"
+},
+"url:https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html": {
+"code": "200"
+},
+"url:https://www2023.icao.int/ESAF/Documents/meetings/2017/AFI%20FOSAS%202017/Day%201%20Docs/Day_1_2_Airbuspihlo.pdf": {
+"code": "000"
+},
+"url:https://www8.garmin.com/manuals/webhelp/GUID-1FA95EDE-BA0A-4000-B109-7E73945389F7/EN-US/GUID-1AA187F5-8E8A-480C-9F0F-D094D005E144.html": {
+"code": "200"
+},
+"url:https://zzz.dog": {
+"code": "200"
+}
+}
