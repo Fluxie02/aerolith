@@ -17,6 +17,8 @@ took from which verdict is under `"from"` in `looks/day/meta.json`.
 - `looks/<name>/`: `meta.json`, `look.css` and `look.js` of one look.
 - `tools/shoot.mjs <look> [screens]`: takes the pictures and exits with 1 if a look moved
   or reworded anything recorded in `tools/core.json`.
+  Its contrast check takes the worst colour of a gradient, even where no text stands on it.
+  It became that strict in round 2, so seven round 1 looks now exit with 1. They are kept as they were judged.
 - `tools/build.py`, `tools/board.py`: rebuild the look pages, and the board's list and thumbnails.
 - The tools need Python 3. `shoot.mjs` also needs Node with Playwright
   (`npm install playwright`), and `board.py` needs Pillow (`python3 -m pip install Pillow`).
