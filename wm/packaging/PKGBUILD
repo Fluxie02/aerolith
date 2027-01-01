@@ -57,6 +57,8 @@ build() {
   cd aerolith/wm
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR="$srcdir/target"
+  # Takes longer to build and runs a little faster.
+  export CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
   cargo build --release --locked -p aerolith-wm
 }
 

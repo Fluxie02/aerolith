@@ -148,6 +148,38 @@ impl Op {
     }
 }
 
+/// What to draw, with the area each op can touch worked out once.
+#[derive(Debug, Default)]
+pub struct List {
+    ops: Vec<Op>,
+    bounds: Vec<Rect>,
+}
+
+impl List {
+    pub fn new(ops: Vec<Op>) -> Self {
+        let bounds = ops.iter().map(Op::bounds).collect();
+        Self { ops, bounds }
+    }
+
+    /// Rasterises the glyphs that [`replay`] will need for `area`.
+    pub fn prepare(&self, fonts: &mut Fonts, area: Rect) {
+        for op in self.touching(area) {
+            if let Op::Text { t, .. } = op {
+                fonts.prepare(t);
+            }
+        }
+    }
+
+    /// The ops that touch `area`, bottom first.
+    fn touching(&self, area: Rect) -> impl Iterator<Item = &Op> {
+        self.ops
+            .iter()
+            .zip(&self.bounds)
+            .filter(move |(_, b)| b.intersects(&area))
+            .map(|(op, _)| op)
+    }
+}
+
 /// The box of an arc only: a short one must not damage its whole circle.
 fn arc_bounds((cx, cy): (i32, i32), radius: i32, width: i32, a0: i32, a1: i32) -> Rect {
     let pad = width / 2 + 2;
@@ -181,15 +213,13 @@ fn paint_for(c: Rgba) -> Paint<'static> {
     p
 }
 
-/// Draws the ops that touch `area` into `target`, whose origin is `area`'s.
-pub fn replay(ops: &[Op], fonts: &mut Fonts, target: &mut Pixmap, area: Rect) {
+/// Draws what touches `area` into `target`, whose origin is `area`'s. Glyphs
+/// must have been prepared (`Fonts::prepare`), so that threads can share them.
+pub fn replay(list: &List, fonts: &Fonts, target: &mut Pixmap, area: Rect) {
     let (ox, oy) = (area.x, area.y);
     let shift = Transform::from_translate(-ox as f32, -oy as f32);
     let (w, h) = (target.width() as i32, target.height() as i32);
-    for op in ops {
-        if !op.bounds().intersects(&area) {
-            continue;
-        }
+    for op in list.touching(area) {
         match op {
             Op::Fill { r, c } => {
                 let x0 = (r.x - ox).max(0);
@@ -220,17 +250,23 @@ pub fn replay(ops: &[Op], fonts: &mut Fonts, target: &mut Pixmap, area: Rect) {
                 a1,
                 c,
             } => {
-                let mut pb = PathBuilder::new();
                 let sweep = (a1 - a0).clamp(0, 3600);
+                let steps = ((sweep as f32 * *radius as f32 / 12000.0) as i32).clamp(2, 720);
+                let points = (0..=steps).map(|i| {
+                    let a = *a0 as f32 + sweep as f32 * i as f32 / steps as f32;
+                    let a = (a / 10.0).to_radians();
+                    let x = *cx as f32 + *radius as f32 * a.sin();
+                    (x, *cy as f32 - *radius as f32 * a.cos())
+                });
+                if *width <= 1 {
+                    thin_line(points, target, area, *c);
+                    continue;
+                }
+                let mut pb = PathBuilder::new();
                 if sweep >= 3600 {
                     pb.push_circle(*cx as f32, *cy as f32, *radius as f32);
                 } else {
-                    let steps = ((sweep as f32 * *radius as f32 / 12000.0) as i32).clamp(2, 360);
-                    for i in 0..=steps {
-                        let a = *a0 as f32 + sweep as f32 * i as f32 / steps as f32;
-                        let a = (a / 10.0).to_radians();
-                        let x = *cx as f32 + *radius as f32 * a.sin();
-                        let y = *cy as f32 - *radius as f32 * a.cos();
+                    for (i, (x, y)) in points.enumerate() {
                         if i == 0 {
                             pb.move_to(x, y);
                         } else {
@@ -259,6 +295,11 @@ pub fn replay(ops: &[Op], fonts: &mut Fonts, target: &mut Pixmap, area: Rect) {
                 target.fill_path(&path, &paint_for(*c), FillRule::Winding, shift, None);
             }
             Op::Line { a, b, width, c } => {
+                if *width <= 1 {
+                    let points = [*a, *b].map(|p| (p.0 as f32, p.1 as f32));
+                    thin_line(points.into_iter(), target, area, *c);
+                    continue;
+                }
                 let mut pb = PathBuilder::new();
                 pb.move_to(a.0 as f32, a.1 as f32);
                 pb.line_to(b.0 as f32, b.1 as f32);
@@ -292,8 +333,56 @@ pub fn replay(ops: &[Op], fonts: &mut Fonts, target: &mut Pixmap, area: Rect) {
     }
 }
 
+/// A line of one pixel through `points`. Cut to just inside of `target`:
+/// tiny-skia moves a thin line that starts above or left of its picture by up
+/// to half a pixel (it clamps the start of the line, not its first pixel).
+fn thin_line(points: impl Iterator<Item = (f32, f32)>, target: &mut Pixmap, area: Rect, c: Rgba) {
+    const INSET: f32 = 2.0;
+    let (right, bottom) = (area.w as f32 - INSET, area.h as f32 - INSET);
+    let mut pb = PathBuilder::new();
+    let mut last: Option<(f32, f32)> = None;
+    for (x, y) in points {
+        let to = (x - area.x as f32, y - area.y as f32);
+        let Some(from) = last.replace(to) else {
+            continue;
+        };
+        // Liang-Barsky: the part of the line between t0 and t1 is inside.
+        let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+        let (mut t0, mut t1) = (0.0_f32, 1.0_f32);
+        for (step, room) in [
+            (-dx, from.0 - INSET),
+            (dx, right - from.0),
+            (-dy, from.1 - INSET),
+            (dy, bottom - from.1),
+        ] {
+            if step == 0.0 {
+                if room < 0.0 {
+                    t1 = -1.0;
+                }
+            } else if step < 0.0 {
+                t0 = t0.max(room / step);
+            } else {
+                t1 = t1.min(room / step);
+            }
+        }
+        if t0 >= t1 {
+            continue;
+        }
+        let at = |t: f32| (from.0 + dx * t, from.1 + dy * t);
+        let start = if t0 > 0.0 { at(t0) } else { from };
+        let end = if t1 < 1.0 { at(t1) } else { to };
+        // Each part by itself; a path that goes on looks the same.
+        pb.move_to(start.0, start.1);
+        pb.line_to(end.0, end.1);
+    }
+    if let Some(path) = pb.finish() {
+        let stroke = Stroke::default();
+        target.stroke_path(&path, &paint_for(c), &stroke, Transform::identity(), None);
+    }
+}
+
 /// Copies `src` over `dst` with its top left at (`x`, `y`).
-pub fn copy_opaque(src: &Pixmap, dst: &mut Pixmap, x: i32, y: i32) {
+fn copy_opaque(src: &Pixmap, dst: &mut Pixmap, x: i32, y: i32) {
     let (dw, dh) = (dst.width() as i32, dst.height() as i32);
     let (sw, sh) = (src.width() as i32, src.height() as i32);
     let x0 = x.max(0);
@@ -316,16 +405,19 @@ pub fn copy_opaque(src: &Pixmap, dst: &mut Pixmap, x: i32, y: i32) {
 
 /// Changed areas between two lists, clipped to the surface. `None`: too much
 /// changed, draw everything.
-pub fn damage(old: &[Op], new: &[Op], w: i32, h: i32) -> Option<Vec<Rect>> {
-    let pre = old.iter().zip(new).take_while(|(a, b)| a == b).count();
-    let suf = old[pre..]
+pub fn damage(old: &List, new: &List, w: i32, h: i32) -> Option<Vec<Rect>> {
+    let (ops_a, ops_b) = (&old.ops, &new.ops);
+    let same = |(a, b): &(&Op, &Op)| a == b;
+    let pre = ops_a.iter().zip(ops_b).take_while(same).count();
+    let suf = ops_a[pre..]
         .iter()
         .rev()
-        .zip(new[pre..].iter().rev())
-        .take_while(|(a, b)| a == b)
+        .zip(ops_b[pre..].iter().rev())
+        .take_while(same)
         .count();
-    let a = &old[pre..old.len() - suf];
-    let b = &new[pre..new.len() - suf];
+    let (end_a, end_b) = (ops_a.len() - suf, ops_b.len() - suf);
+    let (a, bounds_a) = (&ops_a[pre..end_a], &old.bounds[pre..end_a]);
+    let (b, bounds_b) = (&ops_b[pre..end_b], &new.bounds[pre..end_b]);
     if a.is_empty() && b.is_empty() {
         return Some(Vec::new());
     }
@@ -336,20 +428,21 @@ pub fn damage(old: &[Op], new: &[Op], w: i32, h: i32) -> Option<Vec<Rect>> {
     let mut changed: Vec<Rect> = Vec::new();
     // Matches must keep their order, so that a change of z-order is redrawn.
     let mut from = 0;
-    for op in a {
+    for (op, bounds) in a.iter().zip(bounds_a) {
         match (from..b.len()).find(|&j| b[j] == *op) {
             Some(j) => {
                 matched[j] = true;
                 from = j + 1;
             }
-            None => changed.push(op.bounds()),
+            None => changed.push(*bounds),
         }
     }
     changed.extend(
-        b.iter()
+        bounds_b
+            .iter()
             .zip(&matched)
             .filter(|(_, m)| !**m)
-            .map(|(op, _)| op.bounds()),
+            .map(|(bounds, _)| *bounds),
     );
 
     let mut rects: Vec<Rect> = Vec::new();
@@ -654,16 +747,80 @@ mod tests {
         }
     }
 
+    /// Every part of a picture looks the same, whatever tile it is drawn in.
+    #[test]
+    fn thin_lines_do_not_depend_on_the_tile() {
+        let c = Rgba::hex(0xffffff);
+        let list = List::new(vec![
+            Op::Line {
+                a: (20, 10),
+                b: (290, 226),
+                width: 1,
+                c,
+            },
+            Op::Line {
+                a: (280, 20),
+                b: (30, 240),
+                width: 1,
+                c,
+            },
+            Op::Line {
+                a: (10, 200),
+                b: (290, 190),
+                width: 1,
+                c,
+            },
+            Op::Ring {
+                cx: 150,
+                cy: 120,
+                radius: 100,
+                width: 1,
+                a0: 0,
+                a1: 3600,
+                c,
+            },
+            Op::Ring {
+                cx: 140,
+                cy: 130,
+                radius: 90,
+                width: 1,
+                a0: 300,
+                a1: 2000,
+                c,
+            },
+        ]);
+        let fonts = Fonts::new();
+        let draw = |x: i32, y: i32, w: i32, h: i32| {
+            let mut pm = Pixmap::new(w as u32, h as u32).unwrap();
+            replay(&list, &fonts, &mut pm, Rect::new(x, y, w, h));
+            pm
+        };
+        let whole = draw(0, 0, 300, 250);
+        for (x, y) in [(40, 31), (97, 102), (150, 60)] {
+            let tile = draw(x, y, 120, 110);
+            for py in 6..104 {
+                for px in 6..114 {
+                    let a = whole.pixel((x + px) as u32, (y + py) as u32).unwrap();
+                    let b = tile.pixel(px as u32, py as u32).unwrap();
+                    assert!(
+                        a.alpha().abs_diff(b.alpha()) <= 12,
+                        "({px}, {py}) in ({x}, {y})"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn unchanged_lists_have_no_damage() {
-        let a = vec![fill(0, 1), fill(20, 2)];
-        assert_eq!(damage(&a, &a.clone(), 100, 100), Some(vec![]));
+        let a = List::new(vec![fill(0, 1), fill(20, 2)]);
+        assert_eq!(damage(&a, &a, 100, 100), Some(vec![]));
     }
 
     #[test]
     fn only_the_changed_area_is_damaged() {
-        let a = vec![fill(0, 1), fill(20, 2), fill(40, 3)];
-        let b = vec![fill(0, 1), fill(20, 9), fill(40, 3)];
+        let a = List::new(vec![fill(0, 1), fill(20, 2), fill(40, 3)]);
+        let b = List::new(vec![fill(0, 1), fill(20, 9), fill(40, 3)]);
         assert_eq!(
             damage(&a, &b, 100, 100),
             Some(vec![Rect::new(20, 0, 10, 10)])
@@ -672,8 +829,8 @@ mod tests {
 
     #[test]
     fn damage_is_clipped_and_merged() {
-        let a = vec![fill(95, 1)];
-        let b = vec![fill(92, 1)];
+        let a = List::new(vec![fill(95, 1)]);
+        let b = List::new(vec![fill(92, 1)]);
         assert_eq!(
             damage(&a, &b, 100, 100),
             Some(vec![Rect::new(92, 0, 8, 10)])

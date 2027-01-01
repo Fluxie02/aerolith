@@ -22,6 +22,8 @@ pub(crate) struct Icons {
     bases: Vec<PathBuf>,
     pixmaps: Vec<PathBuf>,
     themes: Vec<Theme>,
+    /// Names that will be asked for. A theme has tens of thousands of icons.
+    wanted: HashSet<String>,
 }
 
 /// Prefer 48-64 px, then scalable, then larger, then smaller.
@@ -88,8 +90,21 @@ fn is_image(path: &Path) -> bool {
     )
 }
 
+/// Some entries give a file name instead of an icon name.
+fn stem(icon: &str) -> &str {
+    icon.strip_suffix(".png")
+        .or_else(|| icon.strip_suffix(".svg"))
+        .unwrap_or(icon)
+}
+
 impl Icons {
-    pub(crate) fn new(data: &[PathBuf], home: Option<&Path>, theme: Option<&str>) -> Icons {
+    /// `wanted` are the icons that `find` will be asked for.
+    pub(crate) fn new<'a>(
+        data: &[PathBuf],
+        home: Option<&Path>,
+        theme: Option<&str>,
+        wanted: impl Iterator<Item = &'a str>,
+    ) -> Icons {
         let bases: Vec<PathBuf> = home
             .map(|h| h.join(".icons"))
             .into_iter()
@@ -130,10 +145,15 @@ impl Icons {
             bases,
             pixmaps,
             themes,
+            wanted: wanted.map(|icon| stem(icon).to_string()).collect(),
         }
     }
 
-    fn index(bases: &[PathBuf], theme: &Theme) -> HashMap<String, (Score, PathBuf)> {
+    fn index(
+        bases: &[PathBuf],
+        theme: &Theme,
+        wanted: &HashSet<String>,
+    ) -> HashMap<String, (Score, PathBuf)> {
         let mut index: HashMap<String, (Score, PathBuf)> = HashMap::new();
         for base in bases {
             let root = base.join(&theme.name);
@@ -142,13 +162,17 @@ impl Icons {
                     continue;
                 };
                 for entry in entries.flatten() {
+                    let file = entry.file_name();
+                    let Some(stem) = Path::new(&file).file_stem().and_then(|s| s.to_str()) else {
+                        continue;
+                    };
+                    if !wanted.contains(stem) {
+                        continue;
+                    }
                     let path = entry.path();
                     if !is_image(&path) {
                         continue;
                     }
-                    let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-                        continue;
-                    };
                     match index.get_mut(stem) {
                         Some(best) if best.0 <= dir.score => {}
                         Some(best) => *best = (dir.score, path),
@@ -174,15 +198,12 @@ impl Icons {
         if icon.contains('/') {
             return None;
         }
-        let name = icon
-            .strip_suffix(".png")
-            .or_else(|| icon.strip_suffix(".svg"))
-            .unwrap_or(icon);
+        let name = stem(icon);
         for theme in &mut self.themes {
             let index = theme
                 .index
                 .take()
-                .unwrap_or_else(|| Icons::index(&self.bases, theme));
+                .unwrap_or_else(|| Icons::index(&self.bases, theme, &self.wanted));
             let found = index
                 .get(name)
                 .map(|(_, p)| p.clone())
@@ -242,7 +263,12 @@ mod tests {
             write(&icons.join(file), "x");
         }
         write(&data.join("pixmaps/e.png"), "x");
-        let mut lookup = Icons::new(std::slice::from_ref(&data), None, Some("mine"));
+        let mut lookup = Icons::new(
+            std::slice::from_ref(&data),
+            None,
+            Some("mine"),
+            ["a", "b.png", "c", "d", "e"].into_iter(),
+        );
         let rel = |p: Option<PathBuf>| {
             p.map(|p| p.strip_prefix(&data).map(Path::to_path_buf).unwrap_or(p))
         };

@@ -4,13 +4,15 @@ mod gpu;
 
 use crate::Sink;
 use crate::sys::{self, Inbox, Input};
-use aerolith_types::{Process, ServiceCommand, ServiceEvent, Telemetry};
+use aerolith_types::{Process, ServiceCommand, ServiceEvent, Telemetry, Watch};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 const FIRST: Duration = Duration::from_millis(250);
-const EVERY: Duration = Duration::from_secs(1);
+/// While only the bar or the desktop shows it: nobody is reading along.
+const EVERY: Duration = Duration::from_secs(2);
+const EVERY_IN_PANEL: Duration = Duration::from_secs(1);
 const MAX_PROCESSES: usize = 40;
 
 fn read(path: impl AsRef<Path>) -> String {
@@ -122,6 +124,8 @@ struct Sampler {
     sysfs: PathBuf,
     cpu_temp: Option<PathBuf>,
     gpu: gpu::Gpu,
+    /// Shown until the next sample when the desktop comes into view.
+    gpu_last: (Option<f32>, Option<f32>),
     at: Instant,
     total: Ticks,
     cores: Vec<Ticks>,
@@ -135,6 +139,7 @@ impl Sampler {
             sysfs: sysfs.to_path_buf(),
             cpu_temp: cpu_temp_path(sysfs),
             gpu: gpu::Gpu::new(sysfs),
+            gpu_last: (None, None),
             at: Instant::now(),
             total: Ticks::default(),
             cores: Vec::new(),
@@ -143,7 +148,7 @@ impl Sampler {
         };
         (sampler.total, sampler.cores) = parse_stat(&read("/proc/stat"));
         sampler.net = sampler.network();
-        sampler.gpu.sample();
+        sampler.gpu_last = sampler.gpu.sample();
         sampler
     }
 
@@ -196,7 +201,7 @@ impl Sampler {
         out
     }
 
-    fn sample(&mut self, processes: bool) -> Telemetry {
+    fn sample(&mut self, watch: Watch) -> Telemetry {
         let now = Instant::now();
         let seconds = now.duration_since(self.at).as_secs_f32().max(0.001);
         self.at = now;
@@ -205,7 +210,10 @@ impl Sampler {
         let rate = |new: u64, old: u64| (new.saturating_sub(old) as f32 / seconds) as u64;
         let (mem_used_kib, mem_total_kib, swap_used_kib, swap_total_kib) =
             parse_meminfo(&read("/proc/meminfo"));
-        let (gpu_percent, gpu_temp_c) = self.gpu.sample();
+        if watch >= Watch::Desktop {
+            self.gpu_last = self.gpu.sample();
+        }
+        let (gpu_percent, gpu_temp_c) = self.gpu_last;
         let telemetry = Telemetry {
             cpu: total.percent_since(self.total),
             cores: cores
@@ -222,7 +230,7 @@ impl Sampler {
             gpu_temp_c,
             net_down: rate(net.0, self.net.0),
             net_up: rate(net.1, self.net.1),
-            processes: if processes {
+            processes: if watch == Watch::Panel {
                 self.processes(seconds)
             } else {
                 Vec::new()
@@ -235,7 +243,7 @@ impl Sampler {
 
 pub(crate) fn run(sysfs: PathBuf, inbox: Inbox, sink: Sink) {
     let mut sampler: Option<Sampler> = None;
-    let mut processes = false;
+    let mut watch = Watch::Nothing;
     let mut next = Instant::now();
     loop {
         // Without a sampler this blocks until a command arrives.
@@ -255,32 +263,31 @@ pub(crate) fn run(sysfs: PathBuf, inbox: Inbox, sink: Sink) {
         sys::drain(inbox.fd());
         match input {
             Some(Input::Stop) => return,
-            Some(Input::Command(ServiceCommand::Telemetry {
-                on,
-                processes: wanted,
-            })) => {
-                if !on {
+            Some(Input::Command(ServiceCommand::Telemetry(now))) => {
+                let more = now > watch;
+                watch = now;
+                if watch == Watch::Nothing {
                     // Dropping also releases the NVIDIA library's GPU handle.
                     sampler = None;
-                } else {
-                    let added = wanted && !processes;
-                    if sampler.is_none() || added {
-                        next = Instant::now() + FIRST;
-                        let s = sampler.get_or_insert_with(|| Sampler::new(&sysfs));
-                        if added {
-                            // Baseline for per-process CPU.
-                            s.processes(1.0);
-                        }
+                } else if more {
+                    next = Instant::now() + FIRST;
+                    let s = sampler.get_or_insert_with(|| Sampler::new(&sysfs));
+                    if watch == Watch::Panel {
+                        // Baseline for per-process CPU.
+                        s.processes(1.0);
                     }
                 }
-                processes = on && wanted;
             }
             Some(Input::Command(_)) => {}
             None => {
                 if let Some(sampler) = &mut sampler {
-                    sink.emit(ServiceEvent::Telemetry(sampler.sample(processes)));
+                    sink.emit(ServiceEvent::Telemetry(sampler.sample(watch)));
                 }
-                next = Instant::now() + EVERY;
+                let every = match watch {
+                    Watch::Panel => EVERY_IN_PANEL,
+                    _ => EVERY,
+                };
+                next = Instant::now() + every;
             }
         }
     }

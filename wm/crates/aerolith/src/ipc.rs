@@ -210,6 +210,8 @@ impl Aerolith {
             Request::Stats => {
                 let mut stats = self.stats.clone();
                 stats.shell_buffer_bytes = self.shell.buffer_bytes();
+                let leads = self.outputs.iter().filter_map(|o| o.pacer.lead());
+                stats.frame_lead_us = leads.max().unwrap_or_default().as_micros() as u32;
                 Response::Stats { stats }
             }
             Request::Subscribe => Response::Ok,

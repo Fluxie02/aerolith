@@ -9,10 +9,13 @@ mod idle;
 mod input;
 mod ipc;
 mod lock;
+mod pacing;
+mod priority;
 mod render;
 mod shell_host;
 mod spawn;
 mod state;
+mod texture;
 mod watch;
 mod xwayland;
 
@@ -139,6 +142,7 @@ fn check_config(path: &std::path::Path) -> ExitCode {
 }
 
 fn run(place: Where, config: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+    give_memory_back();
     raise_file_limit();
     let mut event_loop: EventLoop<'static, Aerolith> = EventLoop::try_new()?;
     let handle = event_loop.handle();
@@ -149,9 +153,9 @@ fn run(place: Where, config: PathBuf) -> Result<(), Box<dyn std::error::Error>> 
         .iter()
         .any(|v| std::env::var_os(v).is_some_and(|v| !v.is_empty()));
     let backend = match place {
-        Where::Headless(outputs) => {
-            Backend::Headless(Box::new(backend::headless::Headless::new(outputs)?))
-        }
+        Where::Headless(outputs) => Backend::Headless(Box::new(backend::headless::Headless::new(
+            &handle, outputs,
+        )?)),
         Where::Nested => Backend::Winit(Box::new(backend::winit::Winit::new(&handle)?)),
         Where::Auto if inside => Backend::Winit(Box::new(backend::winit::Winit::new(&handle)?)),
         Where::Auto => Backend::Tty(Box::new(backend::tty::Tty::new(&handle)?)),
@@ -167,8 +171,10 @@ fn run(place: Where, config: PathBuf) -> Result<(), Box<dyn std::error::Error>> 
     backend::start(&mut state)?;
     watch::config(&handle, &state.config_path);
     state.idle.reset();
-    state.sync_services();
     state.start_xwayland();
+    if state.backend.is_real_session() {
+        priority::raise();
+    }
     info!(
         version = env!("CARGO_PKG_VERSION"),
         display = state.socket_name,
@@ -180,6 +186,16 @@ fn run(place: Where, config: PathBuf) -> Result<(), Box<dyn std::error::Error>> 
     info!("ending the session");
     state.session_ended();
     Ok(())
+}
+
+/// Pictures go back to the system as soon as they are freed. By default the
+/// allocator learns from the first large one to keep them: some 70 MB.
+fn give_memory_back() {
+    #[cfg(target_env = "gnu")]
+    // SAFETY: only changes a setting, before any other thread exists.
+    unsafe {
+        libc::mallopt(libc::M_MMAP_THRESHOLD, 256 * 1024);
+    }
 }
 
 /// Every client needs several descriptors, every buffer one more.

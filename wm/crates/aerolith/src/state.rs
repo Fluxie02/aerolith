@@ -73,6 +73,7 @@ use crate::cursor::Cursors;
 use crate::input::Drag;
 use crate::ipc::IpcServer;
 use crate::lock::Lock;
+use crate::pacing::Pacer;
 use crate::shell_host::ShellHost;
 
 /// How long a window takes to settle after a layout change.
@@ -204,7 +205,7 @@ pub enum Redraw {
     WaitingForVblank {
         again: bool,
     },
-    /// Nothing changed; frame callbacks go out when the frame would have ended.
+    /// Nothing changed and the refresh has to pass, or it is too early to draw.
     WaitingForTimer {
         token: RegistrationToken,
         again: bool,
@@ -224,6 +225,7 @@ pub struct OutputState {
     pub hatch_open: bool,
     /// No tiled window: the desktop is in view.
     pub ground_visible: bool,
+    pub pacer: Pacer,
     /// Tells vblank handling that something still moves.
     pub animating: bool,
     pub lock_surface: Option<smithay::wayland::session_lock::LockSurface>,
@@ -271,7 +273,6 @@ pub struct Aerolith {
     pub signal: LoopSignal,
     pub clock: Clock<Monotonic>,
     pub socket_name: String,
-    pub started: Instant,
 
     pub config: Arc<Config>,
     pub config_path: PathBuf,
@@ -320,6 +321,8 @@ pub struct Aerolith {
     pub captures: Vec<CaptureSession>,
     pub xwayland: Option<crate::xwayland::Satellite>,
     pub stats: Stats,
+    /// Draw as late as possible. Only ever off to measure the difference.
+    pub pacing: bool,
 }
 
 pub fn layout_options(config: &Config) -> aerolith_layout::Options {
@@ -493,7 +496,6 @@ impl Aerolith {
             signal,
             clock,
             socket_name,
-            started: Instant::now(),
             layout: Layout::new(layout_options(&config)),
             config,
             config_path,
@@ -530,6 +532,7 @@ impl Aerolith {
             captures: Vec::new(),
             xwayland: None,
             stats: Stats::default(),
+            pacing: std::env::var_os("AEROLITH_PACING").is_none_or(|v| v != "off"),
         })
     }
 
@@ -594,6 +597,7 @@ impl Aerolith {
             fullscreen: None,
             hatch_open: false,
             ground_visible: true,
+            pacer: Pacer::new(Duration::ZERO),
             animating: false,
             lock_surface: None,
             locked_frame: false,

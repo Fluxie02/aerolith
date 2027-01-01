@@ -1,6 +1,10 @@
 //! Surface commits: the hottest path of the compositor after rendering.
 
-use smithay::backend::renderer::utils::{on_commit_buffer_handler, with_renderer_surface_state};
+use std::cell::Cell;
+
+use smithay::backend::renderer::utils::{
+    import_surface, on_commit_buffer_handler, with_renderer_surface_state,
+};
 use smithay::desktop::{
     PopupKind, WindowSurfaceType, find_popup_root_surface, layer_map_for_output,
 };
@@ -96,7 +100,7 @@ impl CompositorHandler for Aerolith {
         }
 
         if let Some(id) = self.window_for(&root) {
-            self.window_commit(id, &root == surface);
+            self.window_commit(id, surface);
             return;
         }
         if let Some(i) = self
@@ -172,10 +176,31 @@ impl CompositorHandler for Aerolith {
 }
 
 impl Aerolith {
-    fn window_commit(&mut self, id: aerolith_types::WindowId, is_root: bool) {
+    /// Gives a new picture to the GPU now and not when the next frame has to
+    /// be drawn in a hurry. Once per frame: a client may commit more often.
+    fn import_early(&mut self, surface: &WlSurface) {
+        struct Imported(Cell<u64>);
+        let frame = self.stats.frames_rendered + self.stats.frames_empty;
+        let Some(renderer) = self.backend.renderer() else {
+            return;
+        };
+        with_states(surface, |states| {
+            states
+                .data_map
+                .insert_if_missing(|| Imported(Cell::new(u64::MAX)));
+            let last = states.data_map.get::<Imported>();
+            if last.is_none_or(|last| last.0.replace(frame) != frame) {
+                // If it fails, drawing tries again and reports it.
+                let _ = import_surface(renderer, states);
+            }
+        });
+    }
+
+    fn window_commit(&mut self, id: aerolith_types::WindowId, surface: &WlSurface) {
         let dragged = self.drag.as_ref().is_some_and(|d| d.id() == id);
         let w = self.windows.get_mut(&id).expect("looked up by the caller");
         w.window.on_commit();
+        let is_root = w.surface() == surface;
         let has_buffer =
             with_renderer_surface_state(w.surface(), |s| s.buffer().is_some()).unwrap_or(false);
         if is_root && !w.mapped && has_buffer {
@@ -208,7 +233,10 @@ impl Aerolith {
             .clone()
             .and_then(|n| self.output_index(&n))
         {
-            Some(i) => self.queue_redraw(i),
+            Some(i) => {
+                self.import_early(surface);
+                self.queue_redraw(i);
+            }
             None => self.arm_hidden_frames(),
         }
     }

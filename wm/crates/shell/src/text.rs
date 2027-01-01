@@ -237,10 +237,25 @@ impl Fonts {
         }
     }
 
-    /// Draws into premultiplied BGRA pixels of `w` x `h`.
+    /// Makes room for the glyphs of a picture. Only between pictures.
+    pub fn trim(&mut self) {
+        if self.swash.image_cache.len() > MAX_GLYPHS {
+            self.swash.image_cache.clear();
+        }
+    }
+
+    /// Rasterises what [`Fonts::draw`] will need.
+    pub fn prepare(&mut self, shaped: &Shaped) {
+        for (cache_key, ..) in &shaped.glyphs {
+            self.swash.get_image(&mut self.system, *cache_key);
+        }
+    }
+
+    /// Draws into premultiplied BGRA pixels of `w` x `h`. Glyphs that were not
+    /// prepared are left out.
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
-        &mut self,
+        &self,
         pixels: &mut [u8],
         w: i32,
         h: i32,
@@ -249,9 +264,6 @@ impl Fonts {
         y: i32,
         color: Rgba,
     ) {
-        if self.swash.image_cache.len() > MAX_GLYPHS {
-            self.swash.image_cache.clear();
-        }
         // Keep glyphs inside their width: a single cluster wider than the
         // limit must not run over its neighbours.
         let right = if shaped.key.width > 0 {
@@ -260,7 +272,7 @@ impl Fonts {
             w
         };
         for &(cache_key, gx, gy) in &shaped.glyphs {
-            let Some(image) = self.swash.get_image(&mut self.system, cache_key) else {
+            let Some(Some(image)) = self.swash.image_cache.get(&cache_key) else {
                 continue;
             };
             let iw = image.placement.width as i32;

@@ -168,14 +168,38 @@ pub struct Painted {
     /// Physical size.
     pub width: u32,
     pub height: u32,
-    /// Premultiplied BGRA (DRM `ARGB8888`, little endian), `width * 4` stride.
-    pub pixels: Vec<u8>,
     pub opaque: bool,
-    /// Changed parts since the previous picture of this surface and output, in
-    /// physical pixels; `None` means everything.
-    pub damage: Option<Vec<Rect>>,
+    /// The tiles cover everything and the previous picture is void. Otherwise
+    /// they are what changed since that picture of this surface and output.
+    pub whole: bool,
+    /// They do not overlap.
+    pub tiles: Vec<Tile>,
     /// Logical rectangles relative to the surface; later ones are on top.
     pub hits: Vec<Hit>,
+}
+
+/// A finished part of a picture.
+pub struct Tile {
+    /// In physical pixels of the picture.
+    pub rect: Rect,
+    /// Premultiplied BGRA (DRM `ARGB8888`, little endian). There is a margin
+    /// around the tile that is not part of it.
+    pub pixels: Vec<u8>,
+    /// Pixels per row, and where the tile starts.
+    pub stride: i32,
+    pub skip: (i32, i32),
+}
+
+impl Tile {
+    /// The rows of the tile, without the margin.
+    pub fn rows(&self) -> impl Iterator<Item = &[u8]> {
+        let (from, len) = (self.skip.0 as usize * 4, self.rect.w as usize * 4);
+        self.pixels
+            .chunks_exact(self.stride as usize * 4)
+            .skip(self.skip.1 as usize)
+            .take(self.rect.h as usize)
+            .map(move |row| &row[from..from + len])
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

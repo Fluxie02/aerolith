@@ -1,26 +1,29 @@
 //! Connects the shell crate and the services to the compositor: asks the
-//! painter thread for pictures, keeps them as buffers, and turns service
+//! painter thread for pictures, keeps them as textures, and turns service
 //! events into model changes. The main thread never draws and never waits.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 use aerolith_config::{Config, Problem};
-use aerolith_shell::{Hit, Job, LocalTime, Model, Osd, Outcome, Painted, Painter, Surface, Ui};
+use aerolith_shell::{
+    Hit, Job, LocalTime, Model, Osd, Outcome, Painted, Painter, Surface, Tile, Ui,
+};
 use aerolith_types::{
-    Action, Notification, OutputInfo, Panel, Rect, ServiceCommand, ServiceEvent, Urgency,
+    Action, Notification, OutputInfo, Panel, Rect, ServiceCommand, ServiceEvent, Urgency, Watch,
     WindowInfo, WorkspaceInfo,
 };
-use smithay::backend::allocator::Fourcc;
-use smithay::backend::renderer::element::memory::MemoryRenderBuffer;
+use smithay::backend::renderer::element::texture::TextureRenderBuffer;
+use smithay::backend::renderer::gles::GlesTexture;
 use smithay::reexports::calloop::channel::{self, Channel};
 use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
 use smithay::reexports::calloop::{LoopHandle, RegistrationToken};
-use smithay::utils::{Buffer, Rectangle, Transform};
+use smithay::utils::Transform;
 use tracing::{error, warn};
 
 use crate::state::Aerolith;
+use crate::texture;
 
 /// Which surfaces no longer match the model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -68,6 +71,9 @@ const SURFACES: [Surface; 6] = [
 const MAX_NOTICES: usize = 5;
 const MAX_HISTORY: usize = 100;
 const OSD_TIME: Duration = Duration::from_millis(1400);
+/// Bytes copied to the GPU between two frames, about: that takes well under a
+/// millisecond. The desktop of a 4K display goes over in a few parts.
+const UPLOAD: usize = 3 << 20;
 /// Titles can change many times per second (progress, players).
 const TITLE_DELAY: Duration = Duration::from_millis(100);
 
@@ -81,15 +87,18 @@ pub struct Slot {
     rect: Rect,
     scale: f64,
     dirty: bool,
+    /// Until its picture is on the GPU.
     in_flight: bool,
 }
 
 pub struct Picture {
-    pub buffer: MemoryRenderBuffer,
+    /// The only copy of the pixels.
+    pub buffer: TextureRenderBuffer<GlesTexture>,
     /// Logical, relative to the output.
     pub rect: Rect,
     pub hits: Vec<Hit>,
     size: (u32, u32),
+    opaque: bool,
 }
 
 impl Picture {
@@ -106,9 +115,19 @@ enum ToPainter {
 struct Done {
     key: Key,
     rect: Rect,
-    /// `None` if drawing failed. The buffer comes ready-made when everything
-    /// changed, so the main thread does not copy a whole screen.
-    painted: Option<(Painted, Option<MemoryRenderBuffer>)>,
+    /// `None` if drawing failed.
+    painted: Option<Painted>,
+}
+
+/// A new picture on its way to the GPU, in parts. The old one stays in view.
+struct Upload {
+    key: Key,
+    rect: Rect,
+    size: (u32, u32),
+    opaque: bool,
+    hits: Vec<Hit>,
+    texture: GlesTexture,
+    tiles: std::vec::IntoIter<Tile>,
 }
 
 pub struct ShellHost {
@@ -117,6 +136,8 @@ pub struct ShellHost {
     pub panel_output: Option<String>,
     slots: HashMap<Key, Slot>,
     painter: mpsc::Sender<ToPainter>,
+    uploads: VecDeque<Upload>,
+    upload_timer: bool,
     stale: bool,
     osd_timer: Option<RegistrationToken>,
     notice_timers: HashMap<u32, RegistrationToken>,
@@ -127,7 +148,7 @@ pub struct ShellHost {
     osd_volume: bool,
     osd_mic: bool,
     osd_brightness: bool,
-    telemetry: (bool, bool),
+    watch: Watch,
     scanning: bool,
 }
 
@@ -177,22 +198,7 @@ fn painter_thread(jobs: mpsc::Receiver<ToPainter>, done: channel::Sender<Done>) 
             ToPainter::Forget(surface, output) => painter_ref.forget(surface, &output),
             ToPainter::Paint(job, rect) => {
                 let draw = std::panic::AssertUnwindSafe(|| painter_ref.paint(&job));
-                let painted = std::panic::catch_unwind(draw).ok().map(|mut p| {
-                    let full = p.damage.is_none().then(|| {
-                        let size = (p.width as i32, p.height as i32);
-                        let opaque = p.opaque.then(|| vec![Rectangle::from_size(size.into())]);
-                        let pixels = std::mem::take(&mut p.pixels);
-                        MemoryRenderBuffer::from_slice(
-                            &pixels,
-                            Fourcc::Argb8888,
-                            size,
-                            1,
-                            Transform::Normal,
-                            opaque,
-                        )
-                    });
-                    (p, full)
-                });
+                let painted = std::panic::catch_unwind(draw).ok();
                 if painted.is_none() {
                     error!(surface = ?job.surface, "drawing panicked");
                     painter = None;
@@ -245,6 +251,8 @@ impl ShellHost {
             panel_output: None,
             slots: HashMap::new(),
             painter,
+            uploads: VecDeque::new(),
+            upload_timer: false,
             stale: true,
             osd_timer: None,
             notice_timers: HashMap::new(),
@@ -255,7 +263,7 @@ impl ShellHost {
             osd_volume: false,
             osd_mic: false,
             osd_brightness: false,
-            telemetry: (false, false),
+            watch: Watch::Nothing,
             scanning: false,
         })
     }
@@ -279,6 +287,7 @@ impl ShellHost {
     fn drop_slot(&mut self, key: &Key) -> bool {
         let had = self.slots.remove(key).is_some();
         if had {
+            self.uploads.retain(|u| u.key != *key);
             let _ = self.painter.send(ToPainter::Forget(key.1, key.0.clone()));
         }
         had
@@ -390,6 +399,7 @@ impl Aerolith {
         if !std::mem::take(&mut self.shell.stale) {
             return;
         }
+        self.sync_services();
         for i in 0..self.outputs.len() {
             let name = self.outputs[i].name.clone();
             let scale = self.outputs[i].scale();
@@ -446,46 +456,133 @@ impl Aerolith {
         let Some(slot) = self.shell.slots.get_mut(&done.key) else {
             return;
         };
-        slot.in_flight = false;
-        self.shell.stale |= slot.dirty;
-        let Some((painted, full)) = done.painted else {
+        let Some(painted) = done.painted else {
+            slot.in_flight = false;
+            self.shell.stale |= slot.dirty;
             return;
         };
         let size = (painted.width, painted.height);
-        let hits_changed = slot
+        let bytes: usize = painted.tiles.iter().map(|t| t.pixels.len()).sum();
+        let fits = slot
             .picture
             .as_ref()
-            .is_none_or(|p| p.hits != painted.hits || p.rect != done.rect);
-        match (full, &mut slot.picture) {
-            (Some(buffer), picture) => {
-                *picture = Some(Picture {
-                    buffer,
-                    rect: done.rect,
-                    hits: painted.hits,
-                    size,
-                });
+            .is_some_and(|p| p.size == size && p.opaque == painted.opaque);
+        if !fits && !painted.whole {
+            // The painter thought we still had the last picture: start over.
+            slot.in_flight = false;
+            slot.dirty = true;
+            self.shell.stale = true;
+            let forget = ToPainter::Forget(done.key.1, done.key.0);
+            let _ = self.shell.painter.send(forget);
+            return;
+        }
+        let Some(renderer) = self.backend.renderer() else {
+            slot.in_flight = false;
+            return;
+        };
+        if fits && (!painted.whole || bytes <= UPLOAD) {
+            let Some(p) = &mut slot.picture else { return };
+            slot.in_flight = false;
+            self.shell.stale |= slot.dirty;
+            let moved = p.hits != painted.hits || p.rect != done.rect;
+            if !moved && painted.tiles.is_empty() {
+                return; // It looks the same: no frame.
             }
-            (None, Some(picture)) if picture.size == size => {
-                let damage = painted.damage.unwrap_or_default();
-                copy_damage(&mut picture.buffer, &painted.pixels, size, &damage);
-                picture.rect = done.rect;
-                picture.hits = painted.hits;
+            (p.hits, p.rect) = (painted.hits, done.rect);
+            let drawn = p.buffer.render().draw(|t| {
+                texture::upload(renderer, t, &painted.tiles)?;
+                Ok::<_, texture::Error>(painted.tiles.iter().map(texture::area).collect())
+            });
+            if let Err(err) = drawn {
+                warn!("shell picture: {err}");
             }
-            _ => {
-                // The painter thought we still had the last picture: start over.
-                slot.dirty = true;
-                self.shell.stale = true;
-                let _ = self
-                    .shell
-                    .painter
-                    .send(ToPainter::Forget(done.key.1, done.key.0.clone()));
-                return;
+            self.picture_changed(&done.key.0, moved);
+            return;
+        }
+        match texture::create(renderer, size) {
+            Ok(texture) => self.shell.uploads.push_back(Upload {
+                key: done.key,
+                rect: done.rect,
+                size,
+                opaque: painted.opaque,
+                hits: painted.hits,
+                texture,
+                tiles: painted.tiles.into_iter(),
+            }),
+            Err(err) => {
+                slot.in_flight = false;
+                warn!("shell picture: {err}");
             }
         }
-        self.pointer_stale |= hits_changed;
-        if let Some(i) = self.output_index(&done.key.0) {
+        self.upload_some();
+    }
+
+    /// Puts the next part of a new picture on the GPU, and shows it when it is
+    /// complete. Frames and input get their turn between the parts.
+    fn upload_some(&mut self) {
+        let Some(renderer) = self.backend.renderer() else {
+            return;
+        };
+        let Some(mut upload) = self.shell.uploads.pop_front() else {
+            return;
+        };
+        let mut bytes = 0;
+        let mut part = Vec::new();
+        while bytes < UPLOAD
+            && let Some(tile) = upload.tiles.next()
+        {
+            bytes += tile.pixels.len();
+            part.push(tile);
+        }
+        if let Err(err) = texture::upload(renderer, &upload.texture, &part) {
+            warn!("shell picture: {err}");
+        }
+        if upload.tiles.len() > 0 {
+            self.shell.uploads.push_front(upload);
+        } else if let Some(slot) = self.shell.slots.get_mut(&upload.key) {
+            slot.in_flight = false;
+            self.shell.stale |= slot.dirty;
+            slot.picture = Some(Picture {
+                buffer: TextureRenderBuffer::from_texture(
+                    renderer,
+                    upload.texture,
+                    1,
+                    Transform::Normal,
+                    upload.opaque.then(|| vec![texture::whole(upload.size)]),
+                ),
+                rect: upload.rect,
+                hits: upload.hits,
+                size: upload.size,
+                opaque: upload.opaque,
+            });
+            self.picture_changed(&upload.key.0, true);
+        }
+        if !self.shell.uploads.is_empty() && !self.shell.upload_timer {
+            let next = self
+                .handle
+                .insert_source(Timer::immediate(), |_, _, state| {
+                    state.shell.upload_timer = false;
+                    state.upload_some();
+                    TimeoutAction::Drop
+                });
+            self.shell.upload_timer = next.is_ok();
+        }
+    }
+
+    fn picture_changed(&mut self, output: &str, moved: bool) {
+        self.pointer_stale |= moved;
+        if let Some(i) = self.output_index(output) {
             self.queue_redraw(i);
         }
+    }
+
+    /// Draws everything again: some drivers lose textures while suspended.
+    pub fn repaint_shell(&mut self) {
+        let keys: Vec<Key> = self.shell.slots.keys().cloned().collect();
+        for key in keys {
+            self.shell.drop_slot(&key);
+        }
+        self.shell.stale = true;
     }
 
     // ---- time ----------------------------------------------------------------
@@ -589,7 +686,6 @@ impl Aerolith {
 
     fn panel_changed(&mut self) {
         self.shell_dirty(Dirty::PANEL | Dirty::BAR);
-        self.sync_services();
         self.update_focus();
         self.pointer_stale = true;
         self.queue_redraw_all();
@@ -609,20 +705,34 @@ impl Aerolith {
     }
 
     /// Sampling and scanning run only while someone looks at the result.
-    pub fn sync_services(&mut self) {
+    fn sync_services(&mut self) {
         let panel = self.shell.ui.panel();
-        let system = panel == Some(Panel::System);
-        let bar = self.config.bar.telemetry && self.config.bar.enabled && !self.idle.displays_off;
-        let telemetry = (system || bar, system);
-        if self.shell.telemetry != telemetry {
-            self.shell.telemetry = telemetry;
-            self.services.send(ServiceCommand::Telemetry {
-                on: telemetry.0,
-                processes: telemetry.1,
-            });
-            if !telemetry.0 {
-                self.shell.ui.model.telemetry = None;
-            }
+        let wanted = self.config.bar.telemetry;
+        let watch = if self.idle.displays_off {
+            Watch::Nothing
+        } else if panel == Some(Panel::System) {
+            Watch::Panel
+        } else if !wanted {
+            Watch::Nothing
+        } else {
+            let shown = |i: usize| {
+                let desktop = self.outputs[i].ground_visible && self.config.desktop.enabled;
+                if desktop && self.shell_rect(i, Surface::Ground).is_some() {
+                    Watch::Desktop
+                } else if self.shell_rect(i, Surface::Bar).is_some() {
+                    Watch::Bar
+                } else {
+                    Watch::Nothing
+                }
+            };
+            (0..self.outputs.len()).map(shown).max().unwrap_or_default()
+        };
+        if self.shell.watch != watch {
+            self.shell.watch = watch;
+            self.services.send(ServiceCommand::Telemetry(watch));
+        }
+        if !wanted && watch == Watch::Nothing {
+            self.shell.ui.model.telemetry = None;
         }
         let scanning = panel == Some(Panel::Controls);
         if self.shell.scanning != scanning {
@@ -824,34 +934,4 @@ impl Aerolith {
         let panel = self.shell.ui.model_changed();
         self.shell_dirty(dirty | Dirty::PANEL.when(panel));
     }
-}
-
-/// Copies only what changed and tells the renderer about it.
-fn copy_damage(buffer: &mut MemoryRenderBuffer, pixels: &[u8], size: (u32, u32), damage: &[Rect]) {
-    let (w, h) = (size.0 as i32, size.1 as i32);
-    let stride = w as usize * 4;
-    let mut context = buffer.render();
-    let _ = context.draw::<_, std::convert::Infallible>(|target| {
-        if target.len() != pixels.len() || pixels.len() != stride * h as usize {
-            return Ok(Vec::new());
-        }
-        let mut rects = Vec::with_capacity(damage.len());
-        for d in damage {
-            let (x0, y0) = (d.x.clamp(0, w), d.y.clamp(0, h));
-            let (x1, y1) = (d.right().clamp(x0, w), d.bottom().clamp(y0, h));
-            if x1 == x0 || y1 == y0 {
-                continue;
-            }
-            for y in y0..y1 {
-                let from = y as usize * stride + x0 as usize * 4;
-                let to = y as usize * stride + x1 as usize * 4;
-                target[from..to].copy_from_slice(&pixels[from..to]);
-            }
-            rects.push(Rectangle::<i32, Buffer>::new(
-                (x0, y0).into(),
-                (x1 - x0, y1 - y0).into(),
-            ));
-        }
-        Ok(rects)
-    });
 }

@@ -40,16 +40,14 @@ use smithay::reexports::drm::control::{Device as ControlDevice, ModeTypeFlags, c
 use smithay::reexports::input::{self as libinput, DeviceCapability, Libinput};
 use smithay::reexports::rustix::fs::OFlags;
 use smithay::reexports::wayland_protocols::wp::linux_dmabuf::zv1::server::zwp_linux_dmabuf_feedback_v1::TrancheFlags;
-use smithay::reexports::wayland_protocols::wp::presentation_time::server::wp_presentation_feedback::Kind;
 use smithay::utils::{DeviceFd, Monotonic, Time};
 use smithay::wayland::dmabuf::DmabufFeedbackBuilder;
 use smithay::wayland::drm_syncobj::{DrmSyncobjState, supports_syncobj_eventfd};
-use smithay::wayland::presentation::Refresh;
 use smithay_drm_extras::display_info;
 use smithay_drm_extras::drm_scanner::{DrmScanEvent, DrmScanner};
 use tracing::{debug, error, info, warn};
 
-use super::{Backend, COLOR_FORMATS, InFlight, Submitted};
+use super::{Backend, COLOR_FORMATS, InFlight, Shown, Submitted};
 use crate::render::{Element, Feedback};
 use crate::state::{Aerolith, OutputState, Redraw};
 
@@ -629,6 +627,7 @@ impl Aerolith {
     /// Forgets frames that were on their way; their vblank may never come.
     pub fn redraw_from_scratch(&mut self) {
         for o in &mut self.outputs {
+            o.pacer.forget();
             if let Redraw::WaitingForTimer { token, .. } =
                 std::mem::replace(&mut o.redraw, Redraw::Queued)
             {
@@ -828,30 +827,17 @@ impl Aerolith {
         }
         s.last_vblank = Some(time);
 
-        match s.drm.frame_submitted() {
-            Ok(Some(Some(mut frame))) => {
-                let refresh = if s.vrr {
-                    Refresh::variable(interval)
-                } else {
-                    Refresh::fixed(interval)
-                };
-                let mut flags = Kind::Vsync;
-                if exact {
-                    flags |= Kind::HwClock | Kind::HwCompletion;
-                }
-                let sequence = metadata.as_ref().map_or(0, |m| m.sequence as u64);
-                frame
-                    .feedback
-                    .presented::<_, Monotonic>(time, refresh, sequence, flags);
-                if frame.locked {
-                    self.outputs[i].locked_frame = true;
-                }
-            }
-            Ok(_) => {}
-            Err(err) => warn!(output = name, "after a frame: {err}"),
-        }
-        self.check_locked_frames();
-        self.refresh_passed(i);
+        let frame = s.drm.frame_submitted().unwrap_or_else(|err| {
+            warn!(output = name, "after a frame: {err}");
+            None
+        });
+        let shown = Shown {
+            time,
+            exact,
+            variable: s.vrr,
+            sequence: metadata.as_ref().map_or(0, |m| m.sequence as u64),
+        };
+        self.frame_shown(i, frame.flatten(), shown);
     }
 }
 

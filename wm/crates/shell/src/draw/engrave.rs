@@ -1,5 +1,5 @@
 //! The engraved instrument behind the desktop. Nothing here carries state: it
-//! is painted once per size and theme into a layer that repaints copy from.
+//! is listed once per size and theme and drawn below the rest.
 //! Numbers are those of the approved design (`shell/components`).
 
 use super::Ctx;

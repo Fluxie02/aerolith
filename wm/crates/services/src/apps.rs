@@ -255,8 +255,7 @@ fn walk(
 
 /// All visible applications sorted by name, and the directories read.
 pub(crate) fn scan(env: &Env, theme: Option<&str>) -> (Vec<App>, Vec<PathBuf>) {
-    let mut icons = Icons::new(&env.data, env.home.as_deref(), theme);
-    let mut apps = Vec::new();
+    let mut found = Vec::new();
     let mut seen = HashSet::new();
     let mut dirs = Vec::new();
     for data in &env.data {
@@ -276,12 +275,18 @@ pub(crate) fn scan(env: &Env, theme: Option<&str>) -> (Vec<App>, Vec<PathBuf>) {
             let Ok(text) = std::fs::read_to_string(&path) else {
                 continue;
             };
-            if let Some((mut app, icon)) = parse_entry(&text, &id, &path, env) {
-                app.icon = icons.find(&icon);
-                apps.push(app);
-            }
+            found.extend(parse_entry(&text, &id, &path, env));
         }
     }
+    let wanted = found.iter().map(|(_, icon)| icon.as_str());
+    let mut icons = Icons::new(&env.data, env.home.as_deref(), theme, wanted);
+    let mut apps: Vec<App> = found
+        .into_iter()
+        .map(|(mut app, icon)| {
+            app.icon = icons.find(&icon);
+            app
+        })
+        .collect();
     apps.sort_by_cached_key(|a| (a.name.to_lowercase(), a.id.clone()));
     (apps, dirs)
 }

@@ -344,7 +344,9 @@ fn hit_areas_and_hostile_input_at_every_size() {
                         continue;
                     };
                     let p = paint(&mut painter, &ui, surface, scale).expect("placed");
-                    assert_eq!(p.pixels.len(), (p.width * p.height * 4) as usize);
+                    if p.whole {
+                        common::Picture::default().apply(&p);
+                    }
                     check_hits(
                         &p,
                         (r.w, r.h),
@@ -381,9 +383,12 @@ fn damage_gives_the_same_picture_as_a_full_paint() {
         let mut ui = ui();
         ui.open(Panel::Controls);
         let first = paint(&mut kept, &ui, surface, 1.5).expect("surface");
-        assert!(first.damage.is_none());
+        assert!(first.whole);
+        let mut picture = common::Picture::default();
+        picture.apply(&first);
         let same = paint(&mut kept, &ui, surface, 1.5).expect("surface");
-        assert_eq!(same.damage.as_deref(), Some(&[][..]), "{surface:?}");
+        assert!(!same.whole && same.tiles.is_empty(), "{surface:?}");
+        let before = picture.clone();
 
         ui.model.time.minute = 59;
         ui.model.audio.as_mut().expect("audio").volume = 77;
@@ -394,33 +399,25 @@ fn damage_gives_the_same_picture_as_a_full_paint() {
         ui.model_changed();
 
         let partial = paint(&mut kept, &ui, surface, 1.5).expect("surface");
+        assert!(!partial.whole && !partial.tiles.is_empty(), "{surface:?}");
+        picture.apply(&partial);
         let full = paint(&mut Painter::new(), &ui, surface, 1.5).expect("surface");
-        let rects = partial.damage.as_deref().expect("partial damage");
-        assert!(!rects.is_empty(), "{surface:?}");
-        let differing = partial
+        let mut fresh = common::Picture::default();
+        fresh.apply(&full);
+        let differing = picture
             .pixels
             .iter()
-            .zip(&full.pixels)
+            .zip(&fresh.pixels)
             .filter(|(a, b)| a.abs_diff(**b) > 8)
             .count();
         assert_eq!(differing, 0, "{surface:?}");
-        // Nothing outside the damage changed.
-        for (i, (a, b)) in same
-            .pixels
-            .chunks(4)
-            .zip(partial.pixels.chunks(4))
-            .enumerate()
-        {
-            if a != b {
-                let (x, y) = (
-                    (i as u32 % partial.width) as f64,
-                    (i as u32 / partial.width) as f64,
-                );
-                assert!(
-                    rects.iter().any(|r| r.contains(x, y)),
-                    "{surface:?}: ({x}, {y}) changed outside the damage"
-                );
-            }
-        }
+        // Nothing but what changed was sent.
+        let sent: i64 = partial
+            .tiles
+            .iter()
+            .map(|t| t.rect.w as i64 * t.rect.h as i64)
+            .sum();
+        assert!(sent < partial.width as i64 * partial.height as i64);
+        assert!(before.pixels != picture.pixels, "{surface:?}");
     }
 }

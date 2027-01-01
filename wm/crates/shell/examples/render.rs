@@ -3,12 +3,12 @@
 
 mod common;
 
-use aerolith_shell::{Job, Painted, Painter, Surface, Ui};
+use aerolith_shell::{Job, Painter, Surface, Ui};
 use aerolith_types::{Panel, Rect};
 use std::path::Path;
 
 /// Blends premultiplied BGRA onto the premultiplied RGBA frame.
-fn composite(frame: &mut [u8], fw: i32, fh: i32, pic: &Painted, x: i32, y: i32) {
+fn composite(frame: &mut [u8], fw: i32, fh: i32, pic: &common::Picture, x: i32, y: i32) {
     for py in 0..pic.height as i32 {
         for px in 0..pic.width as i32 {
             let (dx, dy) = (x + px, y + py);
@@ -160,6 +160,7 @@ fn main() {
                     let Some(r): Option<Rect> = ui.placement(surface, (w, h)) else {
                         continue;
                     };
+                    painter.forget(surface, "DP-1");
                     let painted = painter.paint(&Job {
                         surface,
                         output: "DP-1".into(),
@@ -177,11 +178,13 @@ fn main() {
                             }
                         }
                     }
+                    let mut picture = common::Picture::default();
+                    picture.apply(&painted);
                     composite(
                         &mut frame,
                         fw,
                         fh,
-                        &painted,
+                        &picture,
                         (r.x as f64 * scale).round() as i32,
                         (r.y as f64 * scale).round() as i32,
                     );

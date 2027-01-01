@@ -128,7 +128,6 @@ impl Aerolith {
             // A locked frame that was on its way will not arrive any more.
             self.check_locked_frames();
         }
-        self.sync_services();
         self.shell_dirty_all();
     }
 

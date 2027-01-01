@@ -12,8 +12,6 @@ use crate::text::Face;
 use crate::theme::{Palette, Rgba, Sizes};
 use crate::{Job, LocalTime, Model, Surface, Target};
 use aerolith_types::{Action, WindowInfo};
-use std::sync::Arc;
-use tiny_skia::Pixmap;
 
 pub(crate) struct Ctx<'a> {
     pub job: &'a Job,
@@ -33,16 +31,9 @@ pub(crate) fn layer(c: &mut Canvas, job: &Job, size: (i32, i32), p: &Palette, s:
     ground::layer(c, &cx, size.0 as f32, size.1 as f32);
 }
 
-/// Draws the job; true when the result covers the surface completely. `layer`
-/// is the picture from [`layer`], for the desktop.
-pub(crate) fn surface(
-    c: &mut Canvas,
-    job: &Job,
-    layer: Option<Arc<Pixmap>>,
-    size: (i32, i32),
-    p: &Palette,
-    s: &Sizes,
-) -> bool {
+/// Draws the job; true when the result covers the surface completely (the
+/// desktop does together with its [`layer`]).
+pub(crate) fn surface(c: &mut Canvas, job: &Job, size: (i32, i32), p: &Palette, s: &Sizes) -> bool {
     let cx = Ctx {
         job,
         m: &job.model,
@@ -51,12 +42,7 @@ pub(crate) fn surface(
     };
     let (w, h) = (size.0 as f32, size.1 as f32);
     match job.surface {
-        Surface::Ground => {
-            let Some(layer) = layer else {
-                return false;
-            };
-            ground::draw(c, &cx, layer, w, h);
-        }
+        Surface::Ground => ground::draw(c, &cx, w, h),
         Surface::Bar => bar::draw(c, &cx, w, h),
         Surface::Panel => {
             let Some(view) = &job.panel else {

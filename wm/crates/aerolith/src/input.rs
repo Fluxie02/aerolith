@@ -719,43 +719,39 @@ impl Aerolith {
         let pointer = self.pointer.clone();
         let pos = self.pointer_pos;
         let mut locked = false;
-        let mut confined: Option<(Point<f64, Logical>, Option<RegionAttributes>)> = None;
+        let mut confined: Option<Option<RegionAttributes>> = None;
         if let Some(focus) = pointer.current_focus()
             && !self.takes_pointer()
         {
-            let origin = self
-                .under(pos)
-                .surface
-                .filter(|(s, _)| *s == focus)
-                .map(|(_, at)| at);
             with_pointer_constraint(&focus, &pointer, |c| {
                 let Some(c) = c.filter(|c| c.is_active()) else {
                     return;
                 };
                 match &*c {
                     PointerConstraint::Locked(_) => locked = true,
-                    PointerConstraint::Confined(c) => {
-                        if let Some(origin) = origin {
-                            confined = Some((origin, c.region().cloned()));
-                        }
-                    }
+                    PointerConstraint::Confined(c) => confined = Some(c.region().cloned()),
                 }
             });
-            let origin = origin.unwrap_or(pos);
             let event = RelativeMotionEvent {
                 delta,
                 delta_unaccel: raw,
                 time,
             };
-            pointer.relative_motion(self, Some((focus.clone(), origin)), &event);
+            // The position does not matter to a relative motion.
+            pointer.relative_motion(self, Some((focus, pos)), &event);
             if locked {
                 pointer.frame(self);
                 return;
             }
         }
         let mut to = self.clamp_to_outputs(pos + delta);
-        if let Some((origin, region)) = confined {
-            let focus = pointer.current_focus();
+        if let Some(region) = confined
+            && let focus = pointer.current_focus()
+            && let Some((_, origin)) = self
+                .under(pos)
+                .surface
+                .filter(|(s, _)| Some(s) == focus.as_ref())
+        {
             let allowed = |p: Point<f64, Logical>| {
                 region
                     .as_ref()

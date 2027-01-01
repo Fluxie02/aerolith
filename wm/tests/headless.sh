@@ -190,6 +190,11 @@ picture broken-config
 printf '[general]\nouter-gap = 40\nxwayland = false\n' >"$config"
 check "a saved config is used at once" windows '[.[] | select(.title == "left" or .title == "right") | .rect.x - 1920] | min == 40'
 
+# --- frames
+start weston-simple-shm
+check "frames are drawn just before the display takes them" stats '.frame_lead_us > 0'
+kill "${pids[-1]}"
+
 # --- hostile clients
 start foot --title "$(printf 'x%.0s' $(seq 5000))" sleep 1000
 sleep 0.4

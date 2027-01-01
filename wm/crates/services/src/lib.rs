@@ -91,6 +91,34 @@ fn spawn(name: &'static str, sink: &Sink, run: impl FnOnce(Sink) + Send + 'stati
     }
 }
 
+/// Asks rtkit to let a thread of this process run before others. Returns at
+/// once; `done` is called from another thread.
+pub fn raise_thread(
+    thread: u64,
+    nice: i32,
+    done: impl FnOnce(Result<(), String>) + Send + 'static,
+) {
+    let ask = move || {
+        let result = async_io::block_on(async {
+            let conn = zbus::connection::Builder::system()?
+                .method_timeout(std::time::Duration::from_secs(5))
+                .build()
+                .await?;
+            bus::call(
+                &conn,
+                "org.freedesktop.RealtimeKit1",
+                "/org/freedesktop/RealtimeKit1",
+                "org.freedesktop.RealtimeKit1",
+                "MakeThreadHighPriority",
+                &(thread, nice),
+            )
+            .await
+        });
+        done(result.map(drop).map_err(|err: zbus::Error| err.to_string()));
+    };
+    let _ = std::thread::Builder::new().name("rtkit".into()).spawn(ask);
+}
+
 /// Handle on the main thread. Dropping it stops the services.
 pub struct Services {
     stopped: Arc<AtomicBool>,
@@ -181,7 +209,7 @@ impl Services {
             C::MediaPlayPause | C::MediaNext | C::MediaPrevious => self.mpris.send(command),
             C::ToggleWifi | C::ConnectWifi(_) | C::ScanWifi(_) => self.network.send(command),
             C::ToggleBluetooth | C::ToggleBluetoothDevice(_) => self.bluetooth.send(command),
-            C::Telemetry { .. } => self.telemetry.send(command),
+            C::Telemetry(_) => self.telemetry.send(command),
             C::NotificationAction { .. } | C::NotificationClosed { .. } => {
                 if let Some(notify) = &self.notify {
                     notify.send(command);

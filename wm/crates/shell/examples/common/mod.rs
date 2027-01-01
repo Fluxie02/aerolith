@@ -304,3 +304,34 @@ pub fn model(dir: &Path, scheme: &str, output: (i32, i32), scale: f64) -> Model 
         },
     }
 }
+
+/// A picture put together from its tiles, as the compositor does.
+#[derive(Default, Clone)]
+#[allow(dead_code)]
+pub struct Picture {
+    pub width: u32,
+    pub height: u32,
+    pub pixels: Vec<u8>,
+}
+
+#[allow(dead_code)]
+impl Picture {
+    pub fn apply(&mut self, painted: &aerolith_shell::Painted) {
+        if painted.whole {
+            (self.width, self.height) = (painted.width, painted.height);
+            // Not zero, so that a part no tile covers is noticed.
+            self.pixels = vec![0xa5; (self.width * self.height * 4) as usize];
+        }
+        assert_eq!((self.width, self.height), (painted.width, painted.height));
+        for tile in &painted.tiles {
+            let r = tile.rect;
+            assert!(r.x >= 0 && r.y >= 0 && r.w > 0 && r.h > 0);
+            assert!(r.right() as u32 <= self.width && r.bottom() as u32 <= self.height);
+            assert_eq!(tile.rows().count(), r.h as usize);
+            for (i, from) in tile.rows().enumerate() {
+                let at = ((r.y as usize + i) * self.width as usize + r.x as usize) * 4;
+                self.pixels[at..at + from.len()].copy_from_slice(from);
+            }
+        }
+    }
+}

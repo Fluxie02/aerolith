@@ -211,6 +211,7 @@ impl Aerolith {
 
     pub fn after_sleep(&mut self) {
         self.lock.sleep_waits = false;
+        self.repaint_shell();
         self.activity();
         self.clock_tick();
         self.queue_redraw_all();

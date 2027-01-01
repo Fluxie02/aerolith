@@ -9,11 +9,9 @@ use crate::launcher::app_for;
 use crate::text::Face;
 use crate::ui::workspace_ids;
 use aerolith_types::{Action, App, Panel, WindowInfo, WorkspaceId};
-use std::sync::Arc;
-use tiny_skia::Pixmap;
 
 /// The part that never changes with state: plane, wallpaper, engraving. The
-/// painter keeps it and every repaint copies from it.
+/// painter keeps the list and draws it below everything else.
 pub(super) fn layer(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
     c.fill(0.0, 0.0, w, h, cx.p.bg);
     let pictured =
@@ -29,12 +27,7 @@ pub(super) fn layer(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
     engrave::draw(c, cx, &Geo::new(cx, w, h), wallpaper);
 }
 
-pub(super) fn draw(c: &mut Canvas, cx: &Ctx, layer: Arc<Pixmap>, w: f32, h: f32) {
-    c.ops.push(Op::Image {
-        img: layer,
-        x: 0,
-        y: 0,
-    });
+pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
     let g = Geo::new(cx, w, h);
     let wallpaper = cx.m.config.desktop.wallpaper.is_some();
     if g.design {
