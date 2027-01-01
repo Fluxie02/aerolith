@@ -53,12 +53,95 @@ window.DESIGNS={
  ],
  "worlds": [
   {
+   "id": "night3",
+   "name": "Night, version 3",
+   "idea": "The version you liked best, after your second review: four screens rebuilt and everything else calmer.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 3,
+   "was": "night",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "The text at the top left is gone. Everything now moves at one pace: 1.2 seconds, soft start, no bounce, in muted colours. The player has no box around it."
+    },
+    "command": {
+     "from": "You loved both. The diagonal dashes on the panels are gone, the light on top stays."
+    },
+    "windows": {
+     "from": "You loved Night, so that stays. In Day the cards are white now, and the apps carry the colour: the same one as their book on the shelf."
+    },
+    "systems": {
+     "from": "Rebuilt after btop. Switch boxes with 1 to 5, drag the handle to resize, sort, filter, show the tree, change the speed and the graph style, open a process and end it."
+    },
+    "signal": {
+     "from": "You loved Night. In Day the red is now a calm blue, and the black player is light."
+    },
+    "routines": {
+     "from": "You loved Night, so it only lost the diagonal dashes. In Day the selected row is no longer black."
+    },
+    "ai": {
+     "from": "Rebuilt after Claude Code: one running conversation with the prompt at the bottom. Each action asks first. Answer with the arrows or 1, 2, 3. Type / for commands, Shift+Tab switches the mode."
+    },
+    "settings": {
+     "from": "A new system. Pick something and see it on a small desktop right away. Every change is listed and can be undone by itself, and all six pages work now."
+    },
+    "lock": {
+     "from": "The ring is the background now and fades out. You see the time first. Press a key and the login pops up, like on macOS."
+    },
+    "notices": {
+     "from": "You loved Day, so that stays. In Night the coloured glow is gone: the shadow is dark and only the tube has colour."
+    }
+   }
+  },
+  {
+   "id": "day3",
+   "name": "Day, version 3",
+   "idea": "The day version after your second review: nothing black on the white any more, calmer colours, and four screens rebuilt.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 3,
+   "was": "day",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "The text at the top left is gone. Everything now moves at one pace: 1.2 seconds, soft start, no bounce, in muted colours. The player has no box around it."
+    },
+    "command": {
+     "from": "You loved both. The diagonal dashes on the panels are gone, the light on top stays."
+    },
+    "windows": {
+     "from": "You loved Night, so that stays. In Day the cards are white now, and the apps carry the colour: the same one as their book on the shelf."
+    },
+    "systems": {
+     "from": "Rebuilt after btop. Switch boxes with 1 to 5, drag the handle to resize, sort, filter, show the tree, change the speed and the graph style, open a process and end it."
+    },
+    "signal": {
+     "from": "You loved Night. In Day the red is now a calm blue, and the black player is light."
+    },
+    "routines": {
+     "from": "You loved Night, so it only lost the diagonal dashes. In Day the selected row is no longer black."
+    },
+    "ai": {
+     "from": "Rebuilt after Claude Code: one running conversation with the prompt at the bottom. Each action asks first. Answer with the arrows or 1, 2, 3. Type / for commands, Shift+Tab switches the mode."
+    },
+    "settings": {
+     "from": "A new system. Pick something and see it on a small desktop right away. Every change is listed and can be undone by itself, and all six pages work now."
+    },
+    "lock": {
+     "from": "The ring is the background now and fades out. You see the time first. Press a key and the login pops up, like on macOS."
+    },
+    "notices": {
+     "from": "You loved Day, so that stays. In Night the coloured glow is gone: the shadow is dark and only the tube has colour."
+    }
+   }
+  },
+  {
    "id": "day",
    "name": "Prism Day",
    "idea": "Prism's glass, with the better parts of the other nine looks cut into it: what you ticked on the Maybes as well as on the Loves.",
    "feel": "Light moves when you do something and then comes to rest.",
    "round": 2,
    "was": "prism",
+   "said": "",
    "screens": {
     "desktop": {
      "from": "New, from what you said: the white beam is gone, and light now falls through the glass onto the dial at your workspace. The hatch is a bookshelf with your open windows on it. Kept: Prism's ring and lettering, Lume's metal dial, Ferro's dark panels, Afterglow's trail, Anodised's bold labels."
@@ -99,6 +182,7 @@ window.DESIGNS={
    "feel": "Light moves when you do something and then comes to rest.",
    "round": 2,
    "was": "prism",
+   "said": "",
    "screens": {
     "desktop": {
      "from": "New, from what you said: the white beam is gone, and light now falls through the glass onto the dial at your workspace. The hatch is a bookshelf with your open windows on it. Kept: Prism's ring and lettering, Lume's metal dial, Ferro's dark panels, Afterglow's trail, Anodised's bold labels."
@@ -139,6 +223,7 @@ window.DESIGNS={
    "feel": "A sweep keeps the seconds, the ring segments show your eight cores, the needle paints the ticks it passes, and every press burns in and cools.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -159,6 +244,7 @@ window.DESIGNS={
    "feel": "The ring's tint drifts with your CPU cores and a light crosses the brushed steel once a minute; every press leaves a bloom of temper colour that cools in a second.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -179,6 +265,7 @@ window.DESIGNS={
    "feel": "The air drifts slowly, the ring's segments read CPU load, and workspace changes bank the horizon before it settles; keys sink when pressed.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -199,6 +286,7 @@ window.DESIGNS={
    "feel": "A slow light travels round the faced ring while its slots show the cores and one tick counts the seconds; keys sink in detents and the hatch billets slide on their rails with real weight.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -219,6 +307,7 @@ window.DESIGNS={
    "feel": "The fluid sloshes after the needle and bristles with the music, the doors pull apart like a surface, and every press makes one clean ripple.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -239,6 +328,7 @@ window.DESIGNS={
    "feel": "The ring is a rev counter that idles on CPU load and kicks when you launch, and doors, boards and panels snap in with a short overshoot after their quarter-turn fasteners unlock.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -259,6 +349,7 @@ window.DESIGNS={
    "feel": "The light turns across the dial and a seconds hand sweeps with the clock; the workspace hand swings and settles, lume charges under your pointer, and the hatch opens onto a beating movement under glass.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -279,6 +370,7 @@ window.DESIGNS={
    "feel": "Keys sink and spring back, the ringed jog wheel turns with the workspace, rockers snap, shutters slide and warm lamps follow the music and the cores.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -299,6 +391,7 @@ window.DESIGNS={
    "feel": "Core load lights jewels round the ring, the music beats in a halo, a gold bead keeps the seconds, and whatever you touch has colour pour into it and settle.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},
@@ -319,6 +412,7 @@ window.DESIGNS={
    "feel": "The beam swings when you change workspace, the facets carry the seconds and the music, and every press splits a little light where you touched.",
    "round": 1,
    "was": "",
+   "said": "",
    "screens": {
     "desktop": {},
     "command": {},

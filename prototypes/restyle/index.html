@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>AEROLITH: pick its new look</title>
-<meta name="claude:search" content="Review board for the new look of the AEROLITH desktop shell. Round 2 has a day and a night version built from the verdicts on the ten looks of round 1, which are still here. The layout, words and functions are the ones that ship today; each look restyles the same ten live screens, with a switch to compare against today. The viewer looks at one design at a time, marks it love, maybe or no, says what they like and leaves notes, then sees the winners per screen. A design gallery and voting board.">
+<meta name="claude:search" content="Review board for the new look of the AEROLITH desktop shell. Round 3 has a night and a day version, changed after the verdicts on round 2, with four rebuilt screens. Rounds 1 and 2 are still here. Each look shows the same ten live screens, with a switch to compare against today and against the round before. The viewer looks at one design at a time, marks it love, maybe or no, says what they like and leaves notes, then sees the winners per screen. A design gallery and voting board.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="fonts/archivo.css">
 <style>
@@ -27,7 +27,7 @@ h2{font-size:34px;line-height:1.05;font-weight:850;font-stretch:118%}.head p{max
 .votes [aria-pressed=true]{color:#fff}.votes [aria-pressed=true] small{color:inherit}.votes [data-v=love][aria-pressed=true]{background:var(--love)}.votes [data-v=maybe][aria-pressed=true]{background:var(--maybe);color:var(--ink)}.votes [data-v=no][aria-pressed=true]{background:var(--no)}
 .likes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 330px}.likes span{width:100%;font-size:14px;color:var(--dim)}.likes button{padding:8px 12px;min-height:40px;border-radius:20px;border:1.5px solid var(--dim)}.likes [aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 textarea{flex:1 1 300px;min-height:64px;padding:10px 12px;border-radius:8px;border:1.5px solid var(--dim);background:var(--panel);resize:vertical}
-.from{max-width:110ch;flex:1 1 460px}.from b{display:block;font-size:14px}
+.from{max-width:110ch;flex:1 1 460px}.from b{display:block;font-size:14px}.from q{color:var(--ink);font-weight:600}
 .votes,.step{order:-1}.step{display:flex;gap:8px}[data-now][aria-pressed=true]{background:var(--maybe)!important;color:var(--ink)!important}.step button,.act{min-height:56px;padding:0 18px;border-radius:8px;background:var(--ink);color:var(--panel);font-weight:700}
 .strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,230px);gap:10px;overflow-x:auto;padding:18px 3px 8px}
 .card{display:block;text-align:left;width:100%;font-size:14px;line-height:1.3}.card .pic{display:block;width:100%;aspect-ratio:16/9;background-color:var(--line)}.card b{border-top:8px solid var(--line);padding-top:5px}
@@ -44,7 +44,7 @@ textarea{flex:1 1 300px;min-height:64px;padding:10px 12px;border-radius:8px;bord
 </style></head><body>
 <header><h1>AEROLITH: pick its new look</h1>
 <nav aria-label="Views"><button data-view="review">One by one</button><button data-view="all">All designs</button><button data-view="winners">Winners</button></nav>
-<nav aria-label="Round"><button data-round="2">Round 2</button><button data-round="1">Round 1</button></nav>
+<nav aria-label="Round"><button data-round="3">Round 3</button><button data-round="2">Round 2</button><button data-round="1">Round 1</button></nav>
 <div class="prog"><span id="count"></span><div class="bar" id="bar"></div></div><span id="save" role="status"></span></header>
 <main id="main"></main>
 <script src="designs.js"></script>
@@ -53,13 +53,13 @@ textarea{flex:1 1 300px;min-height:64px;padding:10px 12px;border-radius:8px;bord
 const {worlds: every, screens} = window.DESIGNS, W = Object.fromEntries(every.map(w => [w.id, w])), $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 // Order: every version of one screen, then the next screen. Each screen starts at another world, so no world is always first.
-const rounds = Object.fromEntries([1, 2].map(n => { const l = every.filter(w => w.round === n); return [n, {worlds: l, items: screens.flatMap((s, i) => l.map((_, k) => l[(k + i * 3) % l.length]).filter(w => w.screens[s.id]).map(w => ({id: w.id + "-" + s.id, w: w.id, s: s.id, r: n})))}]; }));
-const ALL = [...rounds[2].items, ...rounds[1].items]; let round = 2, {worlds, items} = rounds[2];
+const rounds = Object.fromEntries([1, 2, 3].map(n => { const l = every.filter(w => w.round === n); return [n, {worlds: l, items: screens.flatMap((s, i) => l.map((_, k) => l[(k + i * 3) % l.length]).filter(w => w.screens[s.id]).map(w => ({id: w.id + "-" + s.id, w: w.id, s: s.id, r: n})))}]; }));
+const ALL = [3, 2, 1].flatMap(n => rounds[n].items); let round = 3, {worlds, items} = rounds[3];
 const pick = n => { round = n; ({worlds, items} = rounds[n]); };
 const LIKES = ["Colour", "Material", "Ring", "Panels", "Movement", "Lettering", "Mood"], KEY = "aerolith-restyle-1", NAME = {love: "Love", maybe: "Maybe", no: "No"};
 let v = {}, view = "review", at = 0, sort = "screen", db = null, only = "";
 try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-try { const p = JSON.parse(localStorage.getItem(KEY + "-at")); const x = ALL.find(x => x.id === p), seen = localStorage.getItem(KEY + "-round2"); if (x && seen) { pick(x.r); at = items.indexOf(x); } localStorage.setItem(KEY + "-round2", "1"); } catch {}
+try { const p = JSON.parse(localStorage.getItem(KEY + "-at")); const x = ALL.find(x => x.id === p), seen = localStorage.getItem(KEY + "-round3"); if (x && seen) { pick(x.r); at = items.indexOf(x); } localStorage.setItem(KEY + "-round3", "1"); } catch {}
 const status = t => { $("#save").textContent = t; };
 const timers = {}, busy = {};
 async function push(id) { // one write at a time per design
@@ -74,16 +74,16 @@ const pic = x => `background-image:url(thumbs/${x.w}.jpg);background-size:100% 1
 const card = (x, cur, label) => `<button class="card" data-go="${x.id}" data-v="${v[x.id]?.vote || ""}" ${cur ? 'aria-current="true"' : ""}><i class="pic" style="${pic(x)}"></i><b>${esc(label)}</b>${NAME[v[x.id]?.vote] || "Not judged"}</button>`;
 const sname = id => screens.find(s => s.id === id).name;
 function review() {
-  const x = items[at], w = W[x.w], d = w.screens[x.s], my = v[x.id] || {}, old = round === 2 ? rounds[1].items.filter(y => y.s === x.s && v[y.id]?.vote === "love") : [], same = [...items.filter(y => y.s === x.s), ...old];
+  const x = items[at], w = W[x.w], d = w.screens[x.s], my = v[x.id] || {}, old = ALL.filter(y => y.r < round && y.s === x.s && v[y.id]?.vote === "love"), prev = w.was && v[w.was + "-" + x.s]?.note?.trim(), same = [...items.filter(y => y.s === x.s), ...old];
   try { localStorage.setItem(KEY + "-at", JSON.stringify(x.id)); } catch {}
-  $("#main").innerHTML = `<div class="head"><h2>${esc(sname(x.s))}: ${esc(w.name)}</h2><p class="from">${d.from ? `<b>The parts you ticked</b>${esc(d.from)}` : esc(w.idea)}</p></div>
+  $("#main").innerHTML = `<div class="head"><h2>${esc(sname(x.s))}: ${esc(w.name)}</h2><p class="from">${d.from ? `<b>${round === 3 ? "What changed after your review" : "The parts you ticked"}</b>${round === 3 && prev ? `<q>${esc(prev)}</q> ` : ""}${esc(d.from)}` : esc(w.idea)}</p></div>
   <div class="stage" style="${pic(x)}"><iframe title="${esc(sname(x.s))}, ${esc(w.name)}, live" src="looks/${x.w}/index.html#${x.s}"></iframe></div>
   <div class="bench"><div class="votes">${Object.keys(NAME).map((k, i) => `<button data-v="${k}" aria-pressed="${my.vote === k}">${NAME[k]}<small>key ${i + 1}</small></button>`).join("")}</div>
   <div class="likes"><span>What do you like about it?</span>${LIKES.map(l => `<button data-like="${l}" aria-pressed="${!!my.likes?.includes(l)}">${l}</button>`).join("")}</div>
   <textarea id="note" aria-label="Notes" placeholder="What should change? What should it keep?">${esc(my.note)}</textarea>
-  <div class="step"><button data-step="-1">Back</button><button data-step="1">Next</button><button data-now="now" aria-pressed="false">Show today</button>${w.was ? `<button data-now="${w.was}" aria-pressed="false">Show ${esc(W[w.was].name)}</button>` : ""}<button data-full>Full screen</button></div></div>
-  <p class="keys">Design ${at + 1} of ${items.length}. The design is live: point, click and use the arrow keys inside it. Click outside it to use the review keys again: 1, 2, 3, T to flip to today's version${w.was ? ", P for round 1" : ""}, and the left and right arrows.</p>
-  <div class="strip" aria-label="The same screen in the other looks${old.length ? ", then the ones you loved in round 1" : ""}">${same.map(y => card(y, y.id === x.id, W[y.w].name + (y.r === round ? "" : " (round 1)"))).join("")}</div>`;
+  <div class="step"><button data-step="-1">Back</button><button data-step="1">Next</button><button data-now="now" aria-pressed="false">Show today</button>${w.was ? `<button data-now="${w.was}" aria-pressed="false">Show round ${W[w.was].round}</button>` : ""}<button data-full>Full screen</button></div></div>
+  <p class="keys">Design ${at + 1} of ${items.length}. The design is live: point, click and use the arrow keys inside it. Click outside it to use the review keys again: 1, 2, 3, T to flip to today's version${w.was ? `, P for round ${W[w.was].round}` : ""}, and the left and right arrows.</p>
+  <div class="strip" aria-label="The same screen in the other looks${old.length ? ", then the ones you loved in earlier rounds" : ""}">${same.map(y => card(y, y.id === x.id, W[y.w].name + (y.r === round ? "" : ` (round ${y.r})`))).join("")}</div>`;
   const c = $(".strip [aria-current]"), st = $(".strip"); st.scrollLeft = c.offsetLeft - st.offsetLeft - st.clientWidth / 2 + c.clientWidth / 2;
 }
 function all() {
@@ -99,8 +99,8 @@ function winners() {
   `<button class="act" id="copy">Copy my verdicts as text</button><div id="out">${esc(summary())}</div>`;
 }
 const draw = () => { document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view ? b.dataset.view === view : +b.dataset.round === round)); ({review, all, winners})[view](); progress(); };
-function compare(to) { const st = $(".stage"), now = $("iframe.now", st), same = now?.dataset.of === to; now?.remove(); if (!same) st.insertAdjacentHTML("beforeend", `<iframe class="now" data-of="${to}" title="${to === "now" ? "Today's version" : "Round 1 version"}" src="looks/${to}/index.html#${items[at].s}"></iframe>`);
-  document.querySelectorAll("[data-now]").forEach(b => { const on = !same && b.dataset.now === to; b.textContent = on ? "Show new look" : "Show " + (b.dataset.now === "now" ? "today" : W[b.dataset.now].name); b.setAttribute("aria-pressed", on); }); }
+function compare(to) { const st = $(".stage"), now = $("iframe.now", st), same = now?.dataset.of === to; now?.remove(); if (!same) st.insertAdjacentHTML("beforeend", `<iframe class="now" data-of="${to}" title="${to === "now" ? "Today's version" : "The round before"}" src="looks/${to}/index.html#${items[at].s}"></iframe>`);
+  document.querySelectorAll("[data-now]").forEach(b => { const on = !same && b.dataset.now === to; b.textContent = on ? "Show new look" : "Show " + (b.dataset.now === "now" ? "today" : "round " + W[b.dataset.now].round); b.setAttribute("aria-pressed", on); }); }
 const go = n => { at = (n + items.length) % items.length; view = "review"; draw(); scrollTo(0, 0); };
 function vote(k) { const x = items[at], same = v[x.id]?.vote === k; set(x.id, {vote: same ? "" : k}); document.querySelectorAll(".votes button").forEach(b => b.setAttribute("aria-pressed", !same && b.dataset.v === k)); const c = $(".strip [aria-current]"); c.dataset.v = same ? "" : k; c.lastChild.data = same ? "Not judged" : NAME[k]; }
 document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;

@@ -1,0 +1,41 @@
+{
+ "name": "Day, version 3",
+ "idea": "The day version after your second review: nothing black on the white any more, calmer colours, and four screens rebuilt.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "base": [
+  "day"
+ ],
+ "round": 3,
+ "was": "day",
+ "rework": {
+  "*": [
+   "head"
+  ],
+  "systems": [],
+  "ai": [],
+  "settings": [],
+  "lock": [
+   "ring",
+   "numeral",
+   "panel"
+  ]
+ },
+ "from": {
+  "desktop": "The text at the top left is gone. Everything now moves at one pace: 1.2 seconds, soft start, no bounce, in muted colours. The player has no box around it.",
+  "command": "You loved both. The diagonal dashes on the panels are gone, the light on top stays.",
+  "windows": "You loved Night, so that stays. In Day the cards are white now, and the apps carry the colour: the same one as their book on the shelf.",
+  "systems": "Rebuilt after btop. Switch boxes with 1 to 5, drag the handle to resize, sort, filter, show the tree, change the speed and the graph style, open a process and end it.",
+  "signal": "You loved Night. In Day the red is now a calm blue, and the black player is light.",
+  "routines": "You loved Night, so it only lost the diagonal dashes. In Day the selected row is no longer black.",
+  "ai": "Rebuilt after Claude Code: one running conversation with the prompt at the bottom. Each action asks first. Answer with the arrows or 1, 2, 3. Type / for commands, Shift+Tab switches the mode.",
+  "settings": "A new system. Pick something and see it on a small desktop right away. Every change is listed and can be undone by itself, and all six pages work now.",
+  "lock": "The ring is the background now and fades out. You see the time first. Press a key and the login pops up, like on macOS.",
+  "notices": "You loved Day, so that stays. In Night the coloured glow is gone: the shadow is dark and only the tube has colour."
+ }
+}

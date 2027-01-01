@@ -1,9 +1,11 @@
 /* PRISM, second round: the cut ring, the light it drops on the dial at your workspace, the bookshelf, the gem on the lock screen.
    Nothing moves for nothing: light runs when you act, while music plays and once a second, and then it rests. */
 (() => {
-  const NIGHT = document.documentElement.dataset.look === "night", NS = "http://www.w3.org/2000/svg";
-  const COL = NIGHT ? ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"] : ["#e42d4d", "#f2921a", "#ecc31c", "#10a870", "#1f74ea", "#7a3bd9"];
-  const BRIGHT = ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"]; // for graphs, which sit behind smoked glass in both versions
+  const LOOKID = document.documentElement.dataset.look, NIGHT = LOOKID.startsWith("night"), R3 = LOOKID.endsWith("3"), NS = "http://www.w3.org/2000/svg";
+  /* round 3 (R3) keeps this drawing code but moves longer, all at one pace, and in muted colours */
+  const SOFT = NIGHT ? ["#d9697e", "#d99c5a", "#cbb95f", "#5dbb95", "#7199d8", "#9d85d6"] : ["#bd5568", "#c98a43", "#bda13f", "#4b9578", "#4a7abd", "#7b5bb2"], GLIDE = "cubic-bezier(.3,.1,.2,1)";
+  const COL = R3 ? SOFT : NIGHT ? ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"] : ["#e42d4d", "#f2921a", "#ecc31c", "#10a870", "#1f74ea", "#7a3bd9"];
+  const BRIGHT = R3 ? SOFT : ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"]; // for graphs, which sit behind smoked glass in both versions
   const APP = { code: 4, foot: 3, firefox: 1, files: 2, steam: 5, spotify: 3, krita: 0 };
   const STEP = 5.3 / 64, sparks = [];
   let facets = [], spill = null, ang = null, vel = 0, sec = -1, eq = [], drawn = false, wave = null, energy = 0, phase = 0, gem = null, flash = 0, chosen = new Set(), from = "", lastWs = 0, disc = [], levels = [], peaks = new Float32Array(32), peakT = 0;
@@ -30,7 +32,7 @@
   /* the plate in the ring is cut like the sun: its two bright rays point at your workspace */
   function sun(at) { const A = NIGHT ? "#0f0d1c" : "#d5d1e2", B = NIGHT ? "#2c2850" : "#f8f7fc"; disc.forEach((d, i) => { const k = Math.abs(Math.cos(d.a - at)) ** 5; d.e.style.fill = mix(A, B, Math.min(1, k * .9 + (i % 2) * .09)); }); }
   /* the beam leaves light on every piece of glass it passes, which cools down after it */
-  function trail(api, a, b) { const lo = Math.min(a, b), hi = Math.max(a, b); facets.forEach((f) => { if (f.a < lo || f.a > hi || f.near) return; setTimeout(() => { f.spec.style.transitionDelay = "0s"; f.spec.classList.add("on"); setTimeout(() => f.near || f.spec.classList.remove("on"), 160); }, Math.abs(f.a - a) * 130); }); }
+  function trail(api, a, b) { const lo = Math.min(a, b), hi = Math.max(a, b); facets.forEach((f) => { if (f.a < lo || f.a > hi || f.near) return; setTimeout(() => { f.spec.style.transitionDelay = "0s"; f.spec.classList.add("on"); setTimeout(() => f.near || f.spec.classList.remove("on"), R3 ? 320 : 160); }, Math.abs(f.a - a) * (R3 ? 340 : 130)); }); }
   function light(api) { const s = stationAngle(api); facets.forEach((f) => { f.near = Math.abs(f.a - s) < .18; f.spec.style.transitionDelay = (Math.abs(f.a - s) * .25).toFixed(2) + "s"; f.spec.classList.toggle("on", f.near); }); }
   /* light falls through the glass at your workspace and lies on the dial: six soft colours that fade before they reach the words */
   function fall(api) {
@@ -90,10 +92,10 @@
   const focused = (api) => { const w = api.S.windows.find((x) => x.ws === api.S.ws); api.$$(".reg").forEach((r) => r.classList.toggle("px-active", !!w && r.firstElementChild.textContent === w.title)); };
   const loads = (api) => api.$$(".bars").forEach((b) => api.$$(".core", b).forEach((c, i) => { const v = api.S.cores[i]; c.style.setProperty("--c", (b.closest(".corebus") ? BRIGHT : COL)[v > 60 ? 0 : v > 35 ? 1 : 3]); }));
   function music(api, t) { const b = api.bands(t); eq.forEach((e, i) => (e.style.transform = `scaleY(${Math.max(.1, b[i * 2]).toFixed(2)})`)); }
-  const split = (x, y, n = 1) => sparks.push({ x, y, t: 0, r: n, dir: Math.random() * 6.28 });
+  const split = (x, y, n = 1) => R3 || sparks.push({ x, y, t: 0, r: n, dir: Math.random() * 6.28 });
   function coat(host, cls) { if (getComputedStyle(host).position === "static") host.style.position = "relative"; host.classList.add("px-iso"); const s = document.createElement("s"); s.className = cls; s.setAttribute("aria-hidden", "true"); host.append(s); return s; }
-  function pour(host, dir = 1) { if (!host?.isConnected || window.AERO.reduced || host.querySelector(":scope>.px-pour")) return; const s = coat(host, "px-pour"), i = document.createElement("s"); s.append(i); i.animate([{ transform: `translateX(${-dir * 130}%) skewX(-18deg)` }, { transform: `translateX(${dir * 130}%) skewX(-8deg)` }], { duration: 720, easing: "cubic-bezier(.4,.1,.5,1)" }).onfinish = () => s.remove(); }
-  function cool(host) { if (!host?.isConnected || window.AERO.reduced) return; const s = coat(host, "px-cool"); s.animate([{ opacity: .6 }, { opacity: .22, offset: .35 }, { opacity: 0 }], { duration: 1500, easing: "ease-out" }).onfinish = () => s.remove(); }
+  function pour(host, dir = 1) { if (!host?.isConnected || window.AERO.reduced || host.querySelector(":scope>.px-pour")) return; const s = coat(host, "px-pour"), i = document.createElement("s"); s.append(i); i.animate([{ transform: `translateX(${-dir * 130}%) skewX(-18deg)` }, { transform: `translateX(${dir * 130}%) skewX(-8deg)` }], R3 ? { duration: 1200, easing: GLIDE } : { duration: 720, easing: "cubic-bezier(.4,.1,.5,1)" }).onfinish = () => s.remove(); }
+  function cool(host) { if (!host?.isConnected || window.AERO.reduced) return; const s = coat(host, "px-cool"); s.animate([{ opacity: .6 }, { opacity: .22, offset: .35 }, { opacity: 0 }], { duration: R3 ? 1200 : 1500, easing: "ease-out" }).onfinish = () => s.remove(); }
   const picked = (api) => new Set(api.$$(".station.on,.sector.on,.routine.on,.cat.on,.scope.on,.result.sel"));
   function choose(api, quiet) { const now = picked(api); if (!quiet) { chosen.forEach((x) => now.has(x) || cool(x)); now.forEach((x) => chosen.has(x) || pour(x)); } chosen = now; }
   const specimen = (api, s) => { const e = api.$(".specimen"); if (!e) return; const p = { "--sb": s[2], "--sk": s[6], "--sg2": s[5] }; for (const k in p) e.style.setProperty(k, p[k]); };
@@ -114,7 +116,7 @@
         if (e.type === "workspace") { if (api.S.screen === "windows" && lastWs !== api.S.ws) { cool(api.$(`.sector[data-ws="${lastWs}"]`)); pour(api.$(".sector.on"), api.S.ws > lastWs ? 1 : -1); } if (facets.length && ang !== null && !api.reduced) { light(api); trail(api, ang, stationAngle(api)); sun(stationAngle(api)); } lastWs = api.S.ws; focused(api); stand(api); light(api); st.style.setProperty("--step", api.S.ws - 1); if (api.reduced && spill) { ang = stationAngle(api); turn(api); } st.classList.remove("split"); void st.offsetWidth; st.classList.add("split"); }
         if (e.type === "second") { loads(api); if (gem) shine(api); }
         if (e.type === "scheme") { specimen(api, e.scheme); pour(api.$(".specimen")); pour(api.$(".scheme.on")); }
-        if (e.type === "workspace" || e.type === "select") choose(api); else if (e.type === "press") { if (!e.el.matches(".aperture,.station,.sector,.routine,.cat,.scope,.result,.scheme,.slider")) pour(e.el); } else if (e.type === "results" || e.type === "type") choose(api, true);
+        if (e.type === "workspace" || e.type === "select") choose(api); else if (e.type === "press") { if (!e.el.closest("[data-quiet]") && !e.el.matches(".aperture,.station,.sector,.routine,.cat,.scope,.result,.scheme,.slider")) pour(e.el); } else if (e.type === "results" || e.type === "type") choose(api, true);
         if (e.type === "play") pour(api.$(".playing,.player"), api.S.playing ? 1 : -1); if (e.type === "ask") pour(api.$(".proposal")); if (e.type === "type") pour(e.el?.closest(".ask")); if (e.type === "deny") pour(api.$(".auth .ask"), -1); if (e.type === "step") pour(api.$$(".step,.act")[e.step - (e.of === 3 && api.S.screen === "ai" ? 1 : 0)]);
         if (gem && (e.type === "deny" || e.type === "unlock")) { flash = e.type === "deny" ? -1 : 1; shine(api); if (flash < 0) setTimeout(() => { flash = 0; gem && shine(api); }, 600); }
         const k = st.getBoundingClientRect(), z = 1920 / k.width; if (api.reduced) return;
@@ -128,7 +130,7 @@
     },
     frame(t, dt, api) {
       if (spill) {
-        const goal = stationAngle(api); if (Math.abs(goal - ang) > .001 || Math.abs(vel) > .01) { vel += ((goal - ang) * 70 - vel * 11) * dt; ang += vel * dt; turn(api); }
+        const goal = stationAngle(api); if (Math.abs(goal - ang) > .001 || Math.abs(vel) > .01) { vel += ((goal - ang) * (R3 ? 22 : 70) - vel * (R3 ? 9.4 : 11)) * dt; ang += vel * dt; turn(api); }
         const s = api.now().getSeconds(); if (s !== sec) { sec = s; facets.forEach((f, i) => { const age = (s - i + 64) % 64; f.face.classList.toggle("sec", age === 0); f.face.style.fill = age && age < 13 ? mix(COL[Math.floor((age - 1) / 2)], NIGHT ? "#2b2749" : "#f1f0f7", age / 15) : ""; }); }
         const b = api.bands(t); for (let i = 12; i < 34; i++) { const f = facets[i]; if (!f.near) { const on = api.S.playing && b[i - 12] > .42; if (on !== f.on) { f.on = on; f.spec.style.transitionDelay = "0s"; f.spec.classList.toggle("on", on); } } }
       }
@@ -155,7 +157,7 @@
     },
     spectrum(x, w, h, b, t) {
       const s = w / b.length, n = 20, ch = h / n, dt = Math.min(.05, Math.max(0, t - peakT)); peakT = t; // the white caps stay up for a moment and then fall
-      b.forEach((v, i) => { peaks[i] = Math.max(v, peaks[i] - dt * .42); const on = Math.max(1, Math.round(v * n)), top = Math.max(on, Math.round(peaks[i] * n)), c = BRIGHT[Math.floor(i * 6 / b.length)]; for (let k = 0; k < n; k++) { x.fillStyle = k < on ? c : k === top ? "#fff" : "#ffffff12"; x.beginPath(); x.roundRect(i * s + 2, h - (k + 1) * ch + 2, s - 4, ch - 4, 3); x.fill(); } });
+      b.forEach((v, i) => { peaks[i] = Math.max(v, peaks[i] - dt * .42); const on = Math.max(1, Math.round(v * n)), top = Math.max(on, Math.round(peaks[i] * n)), c = BRIGHT[Math.floor(i * 6 / b.length)]; for (let k = 0; k < n; k++) { x.fillStyle = k < on ? c : k === top ? (R3 && !NIGHT ? "#17142a" : "#fff") : R3 && !NIGHT ? "#17142a12" : "#ffffff12"; x.beginPath(); x.roundRect(i * s + 2, h - (k + 1) * ch + 2, s - 4, ch - 4, 3); x.fill(); } });
     },
   };
 })();
