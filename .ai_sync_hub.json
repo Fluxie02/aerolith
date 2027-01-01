@@ -6700,6 +6700,18 @@
       "notes": "",
       "task_id": "UI-SWARM-07",
       "timestamp": "2027-01-01T22:55:35+00:00"
+    },
+    {
+      "id": "942ffe32-18c5-4c64-aba3-6155b8037b9e",
+      "type": "note",
+      "agent": "Claude",
+      "files": [
+        "tests/scenarios/resilience.sh"
+      ],
+      "summary": "Resilience test retries the volume command until the shell has its output back",
+      "notes": "",
+      "task_id": "CI-RESILIENCE-01",
+      "timestamp": "2027-01-01T23:20:17+00:00"
     }
   ],
   "changed_files_since_last_completion": [
@@ -9360,12 +9372,12 @@
     "agent": "Claude",
     "type": "note",
     "files": [
-      "prototypes/restyle"
+      "tests/scenarios/resilience.sh"
     ],
-    "summary": "Round 5 mockups: giant ring with windows, three ideas each for Personalise and Routines",
+    "summary": "Resilience test retries the volume command until the shell has its output back",
     "notes": "",
-    "task_id": "UI-SWARM-07",
-    "timestamp": "2027-01-01T22:55:35+00:00"
+    "task_id": "CI-RESILIENCE-01",
+    "timestamp": "2027-01-01T23:20:17+00:00"
   },
-  "updated_at": "2027-01-01T22:55:36+00:00"
+  "updated_at": "2027-01-01T23:20:17+00:00"
 }
