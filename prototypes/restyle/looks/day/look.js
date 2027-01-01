@@ -1,12 +1,12 @@
-/* PRISM, second round: the cut ring, the beam that finds your workspace, the wave it breaks into, the gem on the lock screen.
+/* PRISM, second round: the cut ring, the light it drops on the dial at your workspace, the bookshelf, the gem on the lock screen.
    Nothing moves for nothing: light runs when you act, while music plays and once a second, and then it rests. */
 (() => {
   const NIGHT = document.documentElement.dataset.look === "night", NS = "http://www.w3.org/2000/svg";
   const COL = NIGHT ? ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"] : ["#e42d4d", "#f2921a", "#ecc31c", "#10a870", "#1f74ea", "#7a3bd9"];
   const BRIGHT = ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"]; // for graphs, which sit behind smoked glass in both versions
   const APP = { code: 4, foot: 3, firefox: 1, files: 2, steam: 5, spotify: 3, krita: 0 };
-  const STEP = 5.3 / 64, HITA = .1, sparks = [];
-  let facets = [], rays = [], pulses = [], ang = null, vel = 0, sec = -1, eq = [], drawn = false, wave = null, energy = 0, phase = 0, run = 0, gem = null, flash = 0, chosen = new Set(), from = "", lastWs = 0, disc = [], levels = [], peaks = new Float32Array(32), peakT = 0;
+  const STEP = 5.3 / 64, sparks = [];
+  let facets = [], spill = null, ang = null, vel = 0, sec = -1, eq = [], drawn = false, wave = null, energy = 0, phase = 0, gem = null, flash = 0, chosen = new Set(), from = "", lastWs = 0, disc = [], levels = [], peaks = new Float32Array(32), peakT = 0;
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
   const at = (x, y, r, a) => (x + Math.cos(a) * r).toFixed(1) + " " + (y + Math.sin(a) * r).toFixed(1);
   const mix = (a, b, k) => { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), A = p(a), B = p(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k))})`; };
@@ -31,31 +31,27 @@
   function sun(at) { const A = NIGHT ? "#0f0d1c" : "#d5d1e2", B = NIGHT ? "#2c2850" : "#f8f7fc"; disc.forEach((d, i) => { const k = Math.abs(Math.cos(d.a - at)) ** 5; d.e.style.fill = mix(A, B, Math.min(1, k * .9 + (i % 2) * .09)); }); }
   /* the beam leaves light on every piece of glass it passes, which cools down after it */
   function trail(api, a, b) { const lo = Math.min(a, b), hi = Math.max(a, b); facets.forEach((f) => { if (f.a < lo || f.a > hi || f.near) return; setTimeout(() => { f.spec.style.transitionDelay = "0s"; f.spec.classList.add("on"); setTimeout(() => f.near || f.spec.classList.remove("on"), 160); }, Math.abs(f.a - a) * 130); }); }
-  function light(api) { const s = stationAngle(api); facets.forEach((f) => { f.near = Math.abs(f.a - HITA) < .16 || Math.abs(f.a - s) < .14; f.spec.style.transitionDelay = (Math.abs(f.a - s) * .25).toFixed(2) + "s"; f.spec.classList.toggle("on", f.near); }); }
-  function aim(api, a, spread) {
-    const hx = api.CX + Math.cos(HITA) * 350, hy = api.CY + Math.sin(HITA) * 350, tx = api.CX + Math.cos(a) * api.SR, ty = api.CY + Math.sin(a) * api.SR - 2, d = Math.hypot(tx - hx, ty - hy), nx = -(ty - hy) / d, ny = (tx - hx) / d;
-    rays.forEach((r, k) => { const o = (k - 2.5) * spread, path = `M${hx} ${hy}L${(tx + nx * o).toFixed(1)} ${(ty + ny * o).toFixed(1)}`; r.setAttribute("d", path); pulses[k].setAttribute("d", path); });
+  function light(api) { const s = stationAngle(api); facets.forEach((f) => { f.near = Math.abs(f.a - s) < .18; f.spec.style.transitionDelay = (Math.abs(f.a - s) * .25).toFixed(2) + "s"; f.spec.classList.toggle("on", f.near); }); }
+  /* light falls through the glass at your workspace and lies on the dial: six soft colours that fade before they reach the words */
+  function fall(api) {
+    spill = el("g", { class: "px-fall", "aria-hidden": "true" }, api.$(".f-ring")); const cx = api.CX, cy = api.CY;
+    COL.forEach((c, k) => { const g = el("linearGradient", { id: "fall" + k, gradientUnits: "userSpaceOnUse", x1: cx + 318, x2: cx + 128, y1: 0, y2: 0 }, spill); [[0, .95], [.28, .55], [.52, .14], [.68, 0]].forEach(([o, a]) => el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
+      const y = (q, w) => (cy + (q - 3) * w).toFixed(1); el("path", { d: `M${cx + 318} ${y(k, 16)}V${y(k + 1, 16)}L${cx + 128} ${y(k + 1, 30)}V${y(k, 30)}Z`, style: `fill:url(#fall${k});stroke:none` }, spill); });
+    ang = stationAngle(api); vel = 0; turn(api);
   }
-  const ribbon = (g, x0, y0, w, x1, y1) => { el("path", { class: "px-glow", d: `M${x0 - w * 3} ${y0}L${x0 + w * 3} ${y0}L${x1 + 9} ${y1}L${x1 - 9} ${y1}Z` }, g); el("path", { class: "px-ribbon", d: `M${x0 - w} ${y0}L${x0 + w} ${y0}L${x1 + 4} ${y1}L${x1 - 4} ${y1}Z` }, g); };
-  function beam(api) {
-    const g = el("g", { class: "px-beam", "aria-hidden": "true" }, api.$(".field")), hx = api.CX + Math.cos(HITA) * 350, hy = api.CY + Math.sin(HITA) * 350; ribbon(g, 925, 28, 9, hx, hy);
-    rays = COL.map((c) => { const r = el("path", { class: "px-ray" }, g); r.style.stroke = c; return r; }); pulses = COL.map(() => el("path", { class: "px-pulse" }, g)); ang = stationAngle(api); vel = 0; aim(api, ang, 7); still();
-  }
-  const still = () => pulses.forEach((p) => (p.style.opacity = 0));
+  const turn = (api) => { const v = Math.min(1, Math.abs(vel) * .12); spill.setAttribute("transform", `rotate(${(ang * 180 / Math.PI).toFixed(2)} ${api.CX} ${api.CY})`); spill.style.opacity = (1 - v * .45).toFixed(2); };
 
-  /* ---------- the same beam on top of a panel: it breaks and runs off as a wave ---------- */
-  const X0 = 925, Y0 = 28, X1 = 1300, Y1 = 297;
+  /* ---------- the wave along the head of a panel ---------- */
   function crest(api) {
-    const p = api.$(".deck .panel"); if (!p) return; const left = parseFloat(p.style.left), w = parseFloat(p.style.width), cut = X0 + (X1 - X0) * (237 - Y0) / (Y1 - Y0);
-    ribbon(el("g", { class: "px-deck", "aria-hidden": "true" }, api.$(".field")), X0, Y0, 9, X1, Y1);
-    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "px-wave"); svg.setAttribute("viewBox", `0 0 ${w} 110`); svg.setAttribute("aria-hidden", "true"); p.prepend(svg); api.$(".edge", p).after(svg);
-    const x = X1 - left; el("path", { class: "base", d: `M28 60H${x}` }, svg);
-    const bands = COL.map((c) => { const e = el("path", {}, svg); e.style.fill = c; return e; }); ribbon(svg, cut - left, 0, 5.6, x, 60); const pf = api.$(".pf", p); let foot = null; if (pf) { const f = document.createElementNS(NS, "svg"); f.setAttribute("class", "px-foot"); f.setAttribute("viewBox", `0 0 ${w} 16`); f.setAttribute("preserveAspectRatio", "none"); f.setAttribute("aria-hidden", "true"); foot = el("path", {}, f); pf.prepend(f); }
+    const p = api.$(".deck .panel, .auth"); if (!p) return; const w = p.offsetWidth;
+    const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "px-wave"); svg.setAttribute("viewBox", `0 0 ${w} 110`); svg.setAttribute("aria-hidden", "true"); p.prepend(svg);
+    const x = 0;
+    const bands = COL.map((c) => { const e = el("path", {}, svg); e.style.fill = c; return e; }); const pf = api.$(".pf", p); let foot = null; if (pf) { const f = document.createElementNS(NS, "svg"); f.setAttribute("class", "px-foot"); f.setAttribute("viewBox", `0 0 ${w} 16`); f.setAttribute("preserveAspectRatio", "none"); f.setAttribute("aria-hidden", "true"); foot = el("path", {}, f); pf.prepend(f); }
     wave = { bands, x, w: w - 6, full: w, foot }; roll();
   }
   function roll() {
-    const { bands, x, w, full, foot } = wave, n = 44, L = w - x, line = [];
-    for (let k = 0; k < 7; k++) { const pts = []; for (let i = 0; i <= n; i++) { const u = i / n, open = Math.min(1, u * 1.6), env = open * open * (3 - 2 * open); pts.push([x + L * u, 60 + (k - 3) * 3.5 * env + Math.sin(u * L / 62 - phase - k * .17) * (6 + energy * 3) * env]); } line.push(pts); }
+    const { bands, x, w, full, foot } = wave, n = 110, L = w - x, line = [];
+    for (let k = 0; k < 7; k++) { const pts = []; for (let i = 0; i <= n; i++) { const u = i / n, open = Math.min(1, .22 + u * 1.3), env = open * open * (3 - 2 * open); pts.push([x + L * u, 60 + (k - 3) * 3.5 * env + Math.sin(u * L / 62 - phase - k * .17) * (6 + energy * 3) * env]); } line.push(pts); }
     bands.forEach((b, k) => b.setAttribute("d", "M" + line[k].map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "L" + line[k + 1].slice().reverse().map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z"));
     if (foot) { let d = `M0 17`; for (let i = 0; i <= 60; i++) d += `L${(i * full / 60).toFixed(1)} ${(8 + Math.sin(i * full / 60 / 74 + phase * .8) * (3 + energy * 2.4)).toFixed(1)}`; foot.setAttribute("d", d + `L${full} 17Z`); }
   }
@@ -69,8 +65,6 @@
     el("path", { class: "lp-table", d: poly(...Array.from({ length: N }, (_, i) => P(222, (i + .5) * D - Math.PI / 2))) }, g);
     const secs = []; for (let i = 0; i < 60; i++) { const a = (i - .44) * Math.PI / 30 - Math.PI / 2, b = a + .88 * Math.PI / 30, q = (r1, r2) => poly(P(r1, a), P(r1, b), P(r2, b), P(r2, a)); const s = el("g", { class: "lp-s" }, g), f = el("path", { class: "lp-f", d: q(318, 360) }, s); el("path", { class: "lp-top", d: q(351, 360) }, s); el("path", { class: "lp-in", d: q(318, 324) }, s); secs.push({ s, f }); }
     el("circle", { cx: X, cy: Y, r: 366 }, g); el("circle", { cx: X, cy: Y, r: 313 }, g);
-    const hit = -.6, x = X + Math.cos(hit) * 366, y = Y + Math.sin(hit) * 366;
-    COL.forEach((c, k) => (el("path", { class: "px-fan", d: `M${x} ${y}L1037 ${462 + k * 22}V${484 + k * 22}Z` }, svg).style.fill = c)); ribbon(svg, 890, 0, 10, x, y);
     gem = { crown, secs, from: null }; shine(api);
   }
   /* seconds: the newest is white-hot, older ones cool down through the spectrum until the glass is clear again */
@@ -81,13 +75,18 @@
     gem.crown.forEach((c) => { const k = .5 + .5 * Math.cos(c.a - L + c.tilt); c.e.style.fill = mix(dark, lite, k * k * (3 - 2 * k)); });
   }
 
-  /* ---------- hatch ---------- */
-  function hatch(api) {
-    const hues = [["#d8a35a", "#a87328"], ["#68aa90", "#35765e"], ["#9a82c6", "#68509a"], ["#cf7c8a", "#9c4757"]];
-    api.$$(".parked").forEach((r, i) => r.style.setProperty("--c", hues[i][1]));
-    const wins = hues.map(([c, d], i) => `<i class="px-win" style="--c:${c};--d:${d};top:${16 + i * 75}px"></i>`).join("");
-    api.$$(".leaf").forEach((leaf, side) => { const w = 331 / 22; let h = ""; for (let k = 0; k < 11; k++) { const n = k + side * 11, left = n * w, shift = Math.sin(n * .7), mid = left + w / 2; h += `<i class="px-flute" aria-hidden="true" style="left:${(k * 100) / 11}%"><i class="px-behind" style="left:${-left}px;transform-origin:${mid}px 0;transform:translate(${(shift * 7).toFixed(1)}px,${(shift * 6).toFixed(1)}px) scaleX(-1)">${wins}</i></i>`; } leaf.insertAdjacentHTML("afterbegin", h); });
+  /* ---------- the hatch is a bookshelf: open windows stand on it, parked ones lie below, and the case slides apart like a secret door ---------- */
+  function shelf(api) {
+    const hue = (app) => `--c:var(--b-${app})`, name = (t) => t.split(" — ")[0], wins = [...api.S.windows].sort((a, b) => a.ws - b.ws), icon = (app) => api.$(`.socket[data-app="${app}"] .ic`)?.outerHTML || "";
+    api.$$(".leaf").forEach((leaf, side) => {
+      const half = Math.ceil(wins.length / 2), up = wins.slice(side * half, side * half + half), low = api.S.parked.slice(side * 2, side * 2 + 2);
+      leaf.insertAdjacentHTML("afterbegin", `<i class="bs-row" data-extra>${up.map((x, i) => `<i class="bs-book" data-ws="${x.ws}" title="${x.title}, workspace ${x.ws}" style="${hue(x.app)};height:${200 - ((i * 7 + side * 5) % 4) * 7}px;--i:${i + side * half}"><b>${x.ws}</b><span>${name(x.title)}</span>${icon(x.app)}</i>`).join("")}</i><i class="bs-board"></i><i class="bs-pile" data-extra>${low.map((x, i) => `<i class="bs-flat" style="${hue(x[0])};margin-${i ? "right" : "left"}:${6 + side * 4}px">${icon(x[0])}<span>${x[1]}</span></i>`).join("")}</i>`);
+    });
+    /* a click on a book goes to the workspace its window is on; a click anywhere else still opens the scratch space */
+    api.$(".aperture").addEventListener("click", (e) => { const b = e.target.closest(".bs-book"); if (!b || api.$(".hatch-open")) return; e.stopPropagation(); api.$$(".station")[b.dataset.ws - 1].click(); });
+    stand(api);
   }
+  const stand = (api) => api.$$(".bs-book").forEach((b) => b.classList.toggle("now", +b.dataset.ws === api.S.ws));
   const focused = (api) => { const w = api.S.windows.find((x) => x.ws === api.S.ws); api.$$(".reg").forEach((r) => r.classList.toggle("px-active", !!w && r.firstElementChild.textContent === w.title)); };
   const loads = (api) => api.$$(".bars").forEach((b) => api.$$(".core", b).forEach((c, i) => { const v = api.S.cores[i]; c.style.setProperty("--c", (b.closest(".corebus") ? BRIGHT : COL)[v > 60 ? 0 : v > 35 ? 1 : 3]); }));
   function music(api, t) { const b = api.bands(t); eq.forEach((e, i) => (e.style.transform = `scaleY(${Math.max(.1, b[i * 2]).toFixed(2)})`)); }
@@ -102,17 +101,17 @@
   window.LOOK = {
     render(api) {
       const stay = from === api.S.screen; document.getElementById("stage").classList.toggle("same", stay); from = api.S.screen; levels = [];
-      facets = []; rays = []; pulses = []; eq = []; sec = -1; wave = null; gem = null; flash = 0; energy = 1;
-      const svg = api.$(".field"); if (svg) { lens(api, svg); light(api); api.$(".ground") ? beam(api) : crest(api); } else stone(api);
-      hatch(api); loads(api); focused(api); specimen(api, api.S.schemes[api.S.scheme]); api.$$(".socket").forEach((s) => s.style.setProperty("--ac", BRIGHT[APP[s.dataset.app]]));
+      facets = []; spill = null; eq = []; sec = -1; wave = null; gem = null; flash = 0; energy = 1;
+      const svg = api.$(".field"); if (svg) { lens(api, svg); light(api); fall(api); } else stone(api); crest(api);
+      if (api.$(".leaf")) shelf(api); loads(api); focused(api); specimen(api, api.S.schemes[api.S.scheme]); api.$$(".socket").forEach((s) => s.style.setProperty("--ac", BRIGHT[APP[s.dataset.app]]));
       const np = api.$(".playing"); if (np) { const q = document.createElement("div"); q.className = "px-eq"; q.setAttribute("aria-hidden", "true"); q.innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="--c:${BRIGHT[Math.floor(i * 6 / 14)]}"></i>`).join(""); np.appendChild(q); eq = [...q.children]; music(api, 2); }
       api.$$(".sector").forEach((c) => { const hue = { code: 4, foot: 3, firefox: 1, files: 2, steam: 5, krita: 0 }, l = [...new Set(api.$$(".thumb", c).map((x) => Object.keys(hue).find((k) => x.classList.contains(k))))].filter(Boolean); if (l.length) c.style.setProperty("--cap", `linear-gradient(90deg,${l.map((k, i) => `${COL[hue[k]]} ${i * 100 / l.length}% ${(i + 1) * 100 / l.length}%`).join(",")})`); });
       if (api.S.screen === "signal") api.$$(".device").forEach((d) => { const s = api.$(".slider", d); if (s && /^\s*(Built-in speakers|Spotify)/.test(d.textContent)) { const u = document.createElement("u"); u.setAttribute("aria-hidden", "true"); s.append(u); levels.push({ u, s }); } });
       choose(api, true); if (!stay) lastWs = api.S.ws;
       if (drawn) return; drawn = true;
       api.on((e) => {
-        const st = document.getElementById("stage"); if (e.type !== "second" && e.type !== "screen") { energy = Math.min(1.4, energy + .5); run = 1.6; }
-        if (e.type === "workspace") { if (api.S.screen === "windows" && lastWs !== api.S.ws) { cool(api.$(`.sector[data-ws="${lastWs}"]`)); pour(api.$(".sector.on"), api.S.ws > lastWs ? 1 : -1); } if (facets.length && ang !== null && !api.reduced) { light(api); trail(api, ang, stationAngle(api)); sun(stationAngle(api)); } lastWs = api.S.ws; focused(api); light(api); st.style.setProperty("--step", api.S.ws - 1); if (api.reduced && rays.length) aim(api, (ang = stationAngle(api)), 7); st.classList.remove("split"); void st.offsetWidth; st.classList.add("split"); }
+        const st = document.getElementById("stage"); if (e.type !== "second" && e.type !== "screen") { energy = Math.min(1.4, energy + .5); }
+        if (e.type === "workspace") { if (api.S.screen === "windows" && lastWs !== api.S.ws) { cool(api.$(`.sector[data-ws="${lastWs}"]`)); pour(api.$(".sector.on"), api.S.ws > lastWs ? 1 : -1); } if (facets.length && ang !== null && !api.reduced) { light(api); trail(api, ang, stationAngle(api)); sun(stationAngle(api)); } lastWs = api.S.ws; focused(api); stand(api); light(api); st.style.setProperty("--step", api.S.ws - 1); if (api.reduced && spill) { ang = stationAngle(api); turn(api); } st.classList.remove("split"); void st.offsetWidth; st.classList.add("split"); }
         if (e.type === "second") { loads(api); if (gem) shine(api); }
         if (e.type === "scheme") { specimen(api, e.scheme); pour(api.$(".specimen")); pour(api.$(".scheme.on")); }
         if (e.type === "workspace" || e.type === "select") choose(api); else if (e.type === "press") { if (!e.el.matches(".aperture,.station,.sector,.routine,.cat,.scope,.result,.scheme,.slider")) pour(e.el); } else if (e.type === "results" || e.type === "type") choose(api, true);
@@ -128,10 +127,8 @@
       });
     },
     frame(t, dt, api) {
-      if (rays.length) {
-        const goal = stationAngle(api), busy = Math.abs(goal - ang) > .001 || Math.abs(vel) > .01; run = Math.max(0, run - dt);
-        if (busy) { vel += ((goal - ang) * 70 - vel * 11) * dt; ang += vel * dt; aim(api, ang, 7.5 + Math.abs(vel) * 7); }
-        if (run > 0) pulses.forEach((p, k) => { p.style.opacity = Math.min(1, run); p.style.strokeDashoffset = -((t * 150 + k * 11) % 640); }); else if (pulses[0].style.opacity !== "0") still();
+      if (spill) {
+        const goal = stationAngle(api); if (Math.abs(goal - ang) > .001 || Math.abs(vel) > .01) { vel += ((goal - ang) * 70 - vel * 11) * dt; ang += vel * dt; turn(api); }
         const s = api.now().getSeconds(); if (s !== sec) { sec = s; facets.forEach((f, i) => { const age = (s - i + 64) % 64; f.face.classList.toggle("sec", age === 0); f.face.style.fill = age && age < 13 ? mix(COL[Math.floor((age - 1) / 2)], NIGHT ? "#2b2749" : "#f1f0f7", age / 15) : ""; }); }
         const b = api.bands(t); for (let i = 12; i < 34; i++) { const f = facets[i]; if (!f.near) { const on = api.S.playing && b[i - 12] > .42; if (on !== f.on) { f.on = on; f.spec.style.transitionDelay = "0s"; f.spec.classList.toggle("on", on); } } }
       }

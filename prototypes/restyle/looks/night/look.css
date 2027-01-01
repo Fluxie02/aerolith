@@ -4,12 +4,12 @@
 --facet:linear-gradient(115deg,#36315a 0 38%,#272342 38% 64%,#453f70 64% 66%,#211d39 66%);--sheen:linear-gradient(115deg,#ffffff4d 0 38%,#fff0 38% 62%,#ffffff59 62% 66%,#fff0 66%);--shine:linear-gradient(115deg,#ffffff26 0 38%,#fff0 38% 62%,#ffffff40 62% 66%,#fff0 66%);--wsheen:linear-gradient(115deg,#ffffff12 0 38%,#fff0 38% 62%,#ffffff1f 62% 66%,#fff0 66%);--rim:2px;
 --red:#ff5b78;--amb:#ffa63a;--yel:#f4d63e;--grn:#3fdc9c;--blu:#5c9cff;--vio:#ab7dff;
 --job:#6aa5ff;--jobt:#8fbcff;--onjob:#0c0a17;--jobdeep:#2759ad;--wash:#22335c;--nominal:#6be9b4;--caution:#ffbe5c;--critical:#ff8d9f;
---f0:#131022;--f1:#3a355a;--f2:#221f38;--f3:#16132a;--f4:#565080;--glow:.1;--g:#5a5382;--rib:#16132a;--flute:linear-gradient(90deg,#00000080 0 2px,#ffffff73 2px 4px,#ffffff14 4px 8px,transparent 8px 12px,#0000004d 12px 14px,#000000a6 14px)}
+--f0:#131022;--f1:#3a355a;--f2:#221f38;--f3:#16132a;--f4:#565080;--g:#5a5382;--back:#0d0b19}
 .s-windows{--job:#38d4cf;--jobt:#5fe0dc;--jobdeep:#0e7d7a;--wash:#123f45}.s-systems{--job:#3fdc9c;--jobt:#6be9b4;--jobdeep:#0f7f54;--wash:#12402f}.s-signal{--job:#ff66b6;--jobt:#ff8fca;--jobdeep:#a32268;--wash:#4b1a3d}
 .s-routines{--job:#ffb13d;--jobt:#ffc56e;--jobdeep:#a86500;--wash:#48330f}.s-ai{--job:#b18aff;--jobt:#c5a8ff;--jobdeep:#6336b8;--wash:#332458}.s-settings{--job:#ff7089;--jobt:#ff95a7;--jobdeep:#a52840;--wash:#4b1b2a}
 .field,.lfield{--g1:#2b2749;--g2:#1f1b36;--g3:#4d467a;--g4:#0a0813;--g5:#5d5688}
 .lfield{--gl:#8c84c04d;--tb:#12101f}.lfield .lp-top{fill:#ffffff40}.lfield .lp-in{fill:#0000004d}
-.px-win{filter:brightness(1.12)}.parked{--ink:#f4f2fc}
+.parked{--ink:#f4f2fc}
 .metric.cpu{--c:#8fbcff}.metric.mem{--c:#c5a8ff}.metric.net{--c:#6be9b4}.metric.gpu{--c:#ffc56e}
 .trans .pp{color:#0c0a17!important}.tr.sel .meter i{background:#0c0a17}.tr.sel .meter{background:#ffffff80}
 .thumb{--p:#3f7fe6;--q:#fff}.sector.on .thumb{color:var(--q)}.thumb.foot{--p:#128f8c;--q:#fff}.thumb.firefox{--p:#ffad33;--q:#3d2000}.thumb.files{--p:#15895b;--q:#fff}.thumb.krita{--p:#e2476a;--q:#fff}.thumb.steam{--p:#7d4fe0;--q:#fff}
@@ -19,3 +19,4 @@
 #stage{--band:var(--jobdeep);--onband:#fff;--wait:#4d3710;--onwait:#ffcf82;--ok:#12402f;--onok:#7df0bf}
 .lfield{--tb:#12101f}.lclock:before{--clock:#12101f}.ask{--smoke:#0b0915}.s-routines{--jobdeep:#8f5400}
 #stage.s-windows{--band:#0a6562}#stage.s-systems{--band:#0b6643}#stage.s-routines{--band:#865000}.pf{--smoke:#2c2753}.pf kbd{--edge:#7d75ad}
+#stage{--b-code:#2455bb;--b-foot:#08696a;--b-firefox:#9c4a00;--b-files:#0a6943;--b-steam:#6a36c9;--b-krita:#bd2a4a;--b-spotify:#18744a}

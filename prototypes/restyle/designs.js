@@ -61,7 +61,7 @@ window.DESIGNS={
    "was": "prism",
    "screens": {
     "desktop": {
-     "from": "Loves: Prism's ring, beam and lettering, Ferro's dark panels, the cut metal dial of Lume. Maybes: Afterglow's ring and movement (the seconds leave a trail, and the beam lights the glass it passes, which then cools down) and Anodised's wide bold labels."
+     "from": "New, from what you said: the white beam is gone, and light now falls through the glass onto the dial at your workspace. The hatch is a bookshelf with your open windows on it. Kept: Prism's ring and lettering, Lume's metal dial, Ferro's dark panels, Afterglow's trail, Anodised's bold labels."
     },
     "command": {
      "from": "Loves: Prism's mood, and Enamel's movement: light runs through whatever you touch. Maybes: Ferro's wave, which you called great, the dark panels of Anodised, Heat's thick plates for the results and its dark input, and the way Livery's cards snap in."
@@ -101,7 +101,7 @@ window.DESIGNS={
    "was": "prism",
    "screens": {
     "desktop": {
-     "from": "Loves: Prism's ring, beam and lettering, Ferro's dark panels, the cut metal dial of Lume. Maybes: Afterglow's ring and movement (the seconds leave a trail, and the beam lights the glass it passes, which then cools down) and Anodised's wide bold labels."
+     "from": "New, from what you said: the white beam is gone, and light now falls through the glass onto the dial at your workspace. The hatch is a bookshelf with your open windows on it. Kept: Prism's ring and lettering, Lume's metal dial, Ferro's dark panels, Afterglow's trail, Anodised's bold labels."
     },
     "command": {
      "from": "Loves: Prism's mood, and Enamel's movement: light runs through whatever you touch. Maybes: Ferro's wave, which you called great, the dark panels of Anodised, Heat's thick plates for the results and its dark input, and the way Livery's cards snap in."
