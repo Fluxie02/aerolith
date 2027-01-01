@@ -1,0 +1,34 @@
+[package]
+name = "aerolith-wm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "aerolith-wm"
+path = "src/main.rs"
+
+[dependencies]
+aerolith-types.workspace = true
+aerolith-config.workspace = true
+aerolith-layout.workspace = true
+aerolith-services.workspace = true
+aerolith-shell.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+libc = "0.2"
+png = "0.18"
+xcursor = "0.3"
+bytemuck = "1"
+smithay-drm-extras = { git = "https://github.com/Smithay/smithay", rev = "907cdaa774f9d7d62a2767a4de98bd4c6780df12" }
+
+[dependencies.smithay]
+git = "https://github.com/Smithay/smithay"
+rev = "907cdaa774f9d7d62a2767a4de98bd4c6780df12"
+default-features = false
+features = [
+  "use_system_lib", "wayland_frontend", "desktop", "renderer_gl", "backend_egl", "backend_winit",
+  "backend_drm", "backend_gbm", "backend_libinput", "backend_udev", "backend_session_libseat",
+]

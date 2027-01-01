@@ -1,0 +1,15 @@
+[package]
+name = "aerolith-shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+aerolith-types.workspace = true
+aerolith-config.workspace = true
+tracing.workspace = true
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd", "png-format"] }
+cosmic-text = "0.19"
+resvg = { version = "0.51", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

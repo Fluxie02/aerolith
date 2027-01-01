@@ -1,105 +1,72 @@
-# Agent instructions
+# AEROLITH: instructions for Claude Code
 
-This repository is worked on by two AI agents that coordinate through
-`.ai_sync_hub.json` and `tools/agent-sync/agent_sync.py`
-(full docs: `tools/agent-sync/README.md`).
+AEROLITH is a standalone Wayland compositor and desktop for Arch/CachyOS,
+written in Rust on Smithay. One process: window management, bar, desktop,
+launcher, notifications, OSD and lock screen. No Quickshell, no Hyprland.
 
-You are **Claude (Claude Code)**. Use `--agent Claude` in every sync command.
+| Path | What it is |
+|---|---|
+| `wm/` | **The product.** Cargo workspace; map and invariants in `wm/ARCHITECTURE.md` |
+| `shell/`, `installer/`, `ai-bridge/`, `tests/`, `tools/headless/` | The former Quickshell shell for Hyprland. Frozen: fix only what the owner reports. Its docs: `ARCHITECTURE.md`, `ROADMAP.md` |
+| `docs/design/` | Approved visual identity. The images are the reference; do not read the folder wholesale (240 MB) |
 
-- **Astra (Codex)** owns the visual side: design tokens, layout, spacing,
-  typography, colour, effects and animation.
-- **Claude (Claude Code)** owns the systems side: Hyprland/Wayland IPC, async
-  events, process lifecycle, resource safety, build reliability and performance.
+## Goals, in order
 
-## Delegating to Astra
+1. **Performance.** Idle means zero wakeups. Input and frames never wait for
+   shell drawing, D-Bus, disk or a subprocess. A fullscreen game gets direct
+   scanout and the shell frees its buffers.
+2. **A daily-usable window manager.** Predictable keys, sane defaults, X11
+   apps, screen sharing, screenshots, lock, multi-monitor. If a feature does
+   nothing for the user, leave it out.
+3. **Its own look.** Dark instrument panel, square geometry, Spectra schemes.
+   Every label and number on screen must mean something to the user.
 
-Do not do Astra's work yourself. For design tokens, layout, spacing,
-typography, colour, effects or animation, delegate to Astra with the
-`codex_design_task` tool from the `codex-bridge` MCP server, then review
-the result once.
+## Who does what
 
-Astra runs on the Codex CLI. The bridge picks the ChatGPT account per kind of
-work (`CODEX_ACCOUNTS` in `.mcp.json`, details in `codex-mcp-bridge/README.md`):
-design work and `visual_design` reviews use `dad` (up to 80% of its limit, the
-rest is left to its owner); delegate through the bridge rather than the Codex
-plugin, which ignores the caps. The owner wants Astra and Sol always on high
-reasoning effort (`effort=high` in `CODEX_ACCOUNTS`).
+The lead session (Opus 5.6) owns architecture, anything in "Failure-prone"
+below, integration and the final result. Large, well-specified writing goes to
+the `bulk-writer` agent (Sonnet 5.6): a new widget, a service, config keys,
+parsers, tests, docs, ports, renames.
 
-The owner's own account, `mine`, is Sol: a coding buddy on GPT-6.1 Sol that
-never does design work. Route to Sol with `codex_coding_buddy`:
+Failure-prone, so the lead writes it: `wm/crates/aerolith/src/backend/`,
+rendering and frame scheduling, focus and grabs, the lock, explicit sync,
+unsafe code, anything that can lose the user's session.
 
-- **Big, tedious coding tasks go to Sol** (`mode: "edit"`): mechanical changes
-  across many files, ports and migrations, boilerplate, adding tests, renames,
-  long refactors. Keep the parts that need judgement (IPC design, process
-  lifecycle, performance trade-offs) and the final review yourself.
-- **Second opinions** use `mode: "advise"` (read-only). Engineering reviews of
-  your changes use `codex_review_diff` with a non-visual focus.
-- You still own the systems work and its result. Acquire the agent-sync locks
-  for the files you hand Sol (Sol works under your locks), and review its
-  branch before merging.
+Delegating well:
+- Fix the interface first (types in `wm/crates/types`), then hand over one
+  crate or module per agent, with disjoint files. Parallel agents are fine then.
+- Say what to build, the files, the interface, and the command that proves it.
+  Leave out how; Sonnet 5.6 does not need step-by-step instructions.
+- Verification: the writer runs its own tests. The lead reads Sonnet's diff
+  once for wrong assumptions and runs the integration test. Do not add a
+  separate verifier per step, and do not re-review the lead's own code.
 
-Terra is a second coding agent on the same account as Sol (`mine`), also
-reached with `codex_coding_buddy`. Give Sol and Terra disjoint files and
-tasks; run them in parallel only when their files do not overlap, otherwise
-one after the other with a short handoff. Lock the files of each job under
-its own task id. Current work record: `docs/MULTI-MONITOR-OLED.md`.
+Codex (Astra for new visual design, Sol for coding) is optional, through the
+`codex-bridge` MCP server when it is connected and logged in. New visual
+*direction* is Astra's or the owner's to decide; implementing the approved
+identity is not, and never waits for Codex. `.ai_sync_hub.json` is 750 KB of
+history from that workflow: never read it into context, and use
+`tools/agent-sync/agent_sync.py status` if a Codex job is running.
 
-## Running all three at once
-
-Claude, Astra and Sol can work at the same time. `codex_design_task` and
-`codex_coding_buddy` in edit mode return at once and run in the background,
-each in its own Git worktree on a new `codex/<kind>-<id>` branch made from the
-current `HEAD`. So:
-
-1. Commit what the job needs before you start it; uncommitted changes are not
-   in its worktree.
-2. Start Astra's and Sol's jobs, then keep working on your own task.
-3. Collect results with `codex_wait_job` (or `codex_get_job`). The result
-   names the branch and its diffstat; review it and `git merge` it.
-
-Each account runs one job at a time; a second job for the same account waits
-its turn. Give long Sol tasks a `timeout_minutes` (up to 120).
-
-Each account needs a login in each new cloud container. If `codex_status`
-reports one is not logged in, run `CODEX_HOME=~/.codex-accounts/mine codex
-login --device-auth` (for `mine`) or `codex login --device-auth` (for `dad`)
-in the background and give the user the link and one-time code, saying which
-account it is for; never store or ask for Codex tokens. If no account can take
-a design job, tell the user and leave the visual work undone rather than doing
-it yourself.
-
-## Quick commands
+## Commands
 
 ```bash
-python tools/agent-sync/agent_sync.py status
-python tools/agent-sync/agent_sync.py lock --agent Claude --files <paths> --task-id <ID>
-python tools/agent-sync/agent_sync.py check --agent Claude --file <path>
-python tools/agent-sync/agent_sync.py publish --agent Claude --type <event> --files <paths> --summary "..." --task-id <ID>
-python tools/agent-sync/agent_sync.py unlock --agent Claude --task-id <ID>
+tools/wm/deps.sh                       # build dependencies (Arch or Ubuntu)
+cd wm && cargo test --workspace        # unit tests
+cargo clippy --workspace --all-targets -- -D warnings
+wm/tests/headless.sh                   # real clients against the real compositor, no GPU needed
+cargo run --release -p aerolith-wm -- --nested   # in a window on another desktop
 ```
 
-These commands need only plain Python 3.10+. `check` exits with code 2 when
-a file is locked by the other agent.
+## Rules
 
-## Contract
-
-```text
-Before editing:
-1. Read .ai_sync_hub.json, plus DESIGN_BRIEF.md, ARCHITECTURE.md and DECISIONS.md if they exist.
-2. Confirm system_state and workflow.current_owner match the task assignment.
-3. Acquire locks for every file you intend to modify.
-4. Work only within your assigned domain and listed files.
-5. Do not edit files locked by the other agent.
-6. Keep changes focused; do not opportunistically refactor unrelated files.
-
-After editing:
-7. Run the required tests and report exact commands/results.
-8. Publish an explicit completion event with changed files, summary, task ID,
-   and evidence/notes.
-9. Release your locks.
-10. Review the other agent's work once. Give actionable findings, each with
-    severity, evidence, affected file, and minimal proposed correction.
-11. Allow one revision. If still unresolved, record alternatives and escalate.
-12. Never claim a cloud agent has been dispatched unless a supported dispatcher
-    actually started the task.
-```
+- Measure performance claims, and say on what. Software rendering here proves
+  CPU cost and wakeups, not GPU frame pacing or scanout; those need the
+  owner's PC (4K, scale 1.5, NVIDIA).
+- No polling. A timer needs a reason in a comment and must stop when unseen.
+- Nothing from a client (titles, app ids, notifications) is trusted: no markup,
+  no unbounded size, no panic.
+- The lock fails closed.
+- A bad config never prevents login: keep the last good one or the defaults,
+  and show the error on screen.
+- Text the user sees is plain English and says what happens.
