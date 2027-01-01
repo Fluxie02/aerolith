@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>AEROLITH: pick its new look</title>
-<meta name="claude:search" content="Review board for the new look of the AEROLITH desktop shell. Round 4 has four ways to place the ring and the open windows on the desktop, and a theme system that colours the whole shell. Rounds 1 to 3 are still here. Each look shows the same ten live screens, with a switch to compare against today and against the round before. The viewer looks at one design at a time, marks it love, maybe or no, says what they like and leaves notes, then sees the winners per screen. A design gallery and voting board.">
+<meta name="claude:search" content="Review board for the new look of the AEROLITH desktop shell. Round 5 has the giant ring with the open windows in it, three ideas for Personalise and three for Routines; the other screens are settled. Rounds 1 to 4 are still here. Every design is a live screen, with a switch to compare against today and against the round before. The viewer looks at one design at a time, marks it love, maybe or no, says what they like and leaves notes, then sees the winners per screen. A design gallery and voting board.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="fonts/archivo.css">
 <style>
@@ -44,7 +44,7 @@ textarea{flex:1 1 300px;min-height:64px;padding:10px 12px;border-radius:8px;bord
 </style></head><body>
 <header><h1>AEROLITH: pick its new look</h1>
 <nav aria-label="Views"><button data-view="review">One by one</button><button data-view="all">All designs</button><button data-view="winners">Winners</button></nav>
-<nav aria-label="Round"><button data-round="4">Round 4</button><button data-round="3">Round 3</button><button data-round="2">Round 2</button><button data-round="1">Round 1</button></nav>
+<nav aria-label="Round"><button data-round="5">Round 5</button><button data-round="4">Round 4</button><button data-round="3">Round 3</button><button data-round="2">Round 2</button><button data-round="1">Round 1</button></nav>
 <div class="prog"><span id="count"></span><div class="bar" id="bar"></div></div><span id="save" role="status"></span></header>
 <main id="main"></main>
 <script src="designs.js"></script>
@@ -53,13 +53,13 @@ textarea{flex:1 1 300px;min-height:64px;padding:10px 12px;border-radius:8px;bord
 const {worlds: every, screens} = window.DESIGNS, W = Object.fromEntries(every.map(w => [w.id, w])), $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 // Order: every version of one screen, then the next screen. Each screen starts at another world, so no world is always first.
-const rounds = Object.fromEntries([1, 2, 3, 4].map(n => { const l = every.filter(w => w.round === n); return [n, {worlds: l, items: screens.flatMap((s, i) => l.map((_, k) => l[(k + i * 3) % l.length]).filter(w => w.screens[s.id]).map(w => ({id: w.id + "-" + s.id, w: w.id, s: s.id, r: n})))}]; }));
-const ALL = [4, 3, 2, 1].flatMap(n => rounds[n].items); let round = 4, {worlds, items} = rounds[4];
+const rounds = Object.fromEntries([1, 2, 3, 4, 5].map(n => { const l = every.filter(w => w.round === n); return [n, {worlds: l, items: screens.flatMap((s, i) => l.map((_, k) => l[(k + i * 3) % l.length]).filter(w => w.screens[s.id]).map(w => ({id: w.id + "-" + s.id, w: w.id, s: s.id, r: n})))}]; }));
+const ALL = [5, 4, 3, 2, 1].flatMap(n => rounds[n].items); let round = 5, {worlds, items} = rounds[5];
 const pick = n => { round = n; ({worlds, items} = rounds[n]); };
 const LIKES = ["Colour", "Material", "Ring", "Panels", "Movement", "Lettering", "Mood"], KEY = "aerolith-restyle-1", NAME = {love: "Love", maybe: "Maybe", no: "No"};
 let v = {}, view = "review", at = 0, sort = "screen", db = null, only = "";
 try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-try { const p = JSON.parse(localStorage.getItem(KEY + "-at")); const x = ALL.find(x => x.id === p), seen = localStorage.getItem(KEY + "-round4"); if (x && seen) { pick(x.r); at = items.indexOf(x); } localStorage.setItem(KEY + "-round4", "1"); } catch {}
+try { const p = JSON.parse(localStorage.getItem(KEY + "-at")); const x = ALL.find(x => x.id === p), seen = localStorage.getItem(KEY + "-round5"); if (x && seen) { pick(x.r); at = items.indexOf(x); } localStorage.setItem(KEY + "-round5", "1"); } catch {}
 const status = t => { $("#save").textContent = t; };
 const timers = {}, busy = {};
 async function push(id) { // one write at a time per design
@@ -95,7 +95,7 @@ function summary() { return screens.map(s => { const l = items.filter(x => x.s =
 function winners() {
   const score = worlds.map(w => [w, items.filter(x => x.w === w.id).reduce((a, x) => a + ({love: 2, maybe: 1}[v[x.id]?.vote] || 0), 0)]).sort((a, b) => b[1] - a[1]);
   $("#main").innerHTML = `<div class="head"><h2>${score[0][1] ? `${esc(score[0][0].name)} leads with ${score[0][1]} points` : "No favourites yet"}</h2><p>Love counts two points, maybe one. Next: ${score.slice(1, 4).filter(s => s[1]).map(s => `${esc(s[0].name)} ${s[1]}`).join(", ") || "judge a few more designs to see the ranking"}.</p></div>` +
-  screens.map(s => { const l = items.filter(x => x.s === s.id && v[x.id]?.vote === "love"), m = items.filter(x => x.s === s.id && v[x.id]?.vote === "maybe"), p = l.length ? l : m; return `<section class="group"><h3>${esc(s.name)}</h3><p>${l.length ? (l.length > 1 ? l.length + " loved" : "One clear winner") : m.length ? "No love yet, " + m.length + " maybe" : "Nothing picked yet"}</p>${p.length ? `<div class="grid">${p.map(x => card(x, false, W[x.w].name)).join("")}</div>` : ""}</section>`; }).join("") +
+  screens.map(s => { const r = items.some(x => x.s === s.id) ? round : Math.max(0, ...ALL.filter(x => x.r < round && x.s === s.id && v[x.id]).map(x => x.r)), had = ALL.filter(x => x.r === r && x.s === s.id), l = had.filter(x => v[x.id]?.vote === "love"), m = had.filter(x => v[x.id]?.vote === "maybe"), p = l.length ? l : m; return `<section class="group"><h3>${esc(s.name)}</h3><p>${r && r !== round ? "From round " + r + ". " : ""}${l.length ? (l.length > 1 ? l.length + " loved" : "One clear winner") : m.length ? "No love yet, " + m.length + " maybe" : "Nothing picked yet"}</p>${p.length ? `<div class="grid">${p.map(x => card(x, false, W[x.w].name)).join("")}</div>` : ""}</section>`; }).join("") +
   `<button class="act" id="copy">Copy my verdicts as text</button><div id="out">${esc(summary())}</div>`;
 }
 const draw = () => { document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view ? b.dataset.view === view : +b.dataset.round === round)); ({review, all, winners})[view](); progress(); };

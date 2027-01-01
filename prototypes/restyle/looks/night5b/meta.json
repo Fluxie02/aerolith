@@ -1,0 +1,68 @@
+{
+ "name": "Night, the ring does it",
+ "idea": "The ring itself is the tool: the colour wheel, and the steps of a routine.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [
+  "theme"
+ ],
+ "base": [
+  "day",
+  "night",
+  "day3",
+  "night3",
+  "day4",
+  "day5"
+ ],
+ "round": 5,
+ "was": "night4",
+ "rework": {
+  "*": [
+   "head",
+   "ring"
+  ],
+  "desktop": [
+   "head",
+   "ring",
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "settings": [
+   "head",
+   "ring",
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus",
+   "panel",
+   "tabs",
+   "gear",
+   "strip"
+  ],
+  "routines": [
+   "panel",
+   "tabs",
+   "gear"
+  ]
+ },
+ "from": {
+  "desktop": "The same giant ring with your windows in it. Here the titles are not on the edge: only the ones of this workspace are listed, under the number.",
+  "settings": "Idea 2: the ring is the colour wheel. Drag one of the six pieces to change a colour, or drag the ring to turn them all. The small desktop in the middle shows what you get.",
+  "routines": "Idea 2: the steps of a routine are pieces in the giant ring. Run it, and they light up one after another."
+ }
+}

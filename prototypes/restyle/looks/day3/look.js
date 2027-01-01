@@ -1,7 +1,7 @@
 /* Round 3: the verdicts on round 2. This file rebuilds the four screens the owner asked to rework (System, Assistant, Personalise, Lock)
    inside the same panel, and leaves the drawing of the ring, the shelf and the waves to looks/day/look.js, which loads first. */
 (() => {
-  const base = window.LOOK, R4 = document.documentElement.dataset.look.includes("4"); let NIGHT = document.documentElement.dataset.look.startsWith("night");
+  const base = window.LOOK, R4 = /[45]/.test(document.documentElement.dataset.look); let NIGHT = document.documentElement.dataset.look.startsWith("night");
   const HUE = NIGHT ? ["#d9697e", "#d99c5a", "#cbb95f", "#5dbb95", "#7199d8", "#9d85d6"] : ["#bd5568", "#c98a43", "#bda13f", "#4b9578", "#4a7abd", "#7b5bb2"];
   let [RED, AMB, YEL, GRN, BLU, VIO] = HUE; const hook = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), esc = (s) => String(s).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), mix = (a, b, k) => "#" + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * k).toString(16).padStart(2, "0")).join("");
@@ -132,10 +132,10 @@
   function look3() {
     for (const m of A.$$(".mn")) { const c = pal(P.scheme), L = LET[P.letter]; for (const [k, v] of Object.entries({ "--mb": c.bg, "--mp": c.plate, "--mi": c.ink, "--md": c.dim, "--ms": c.sig, "--ml": c.link, "--mf": L[1], "--mg": L[2], "--mz": [.88, 1, 1.18][P.size] * [1, 1.06, 1.12][P.scale], "--mgap": [6, 10, 15][P.space] + "px", "--mr": P.round * .6 + "px", "--mt": ["0s", "1.4s", ".8s", ".4s"][P.speed], "--mw": P.warm / 100 * .34 })) m.style.setProperty(k, v);
     m.className = (R4 ? "mn m4 " : "mn ") + [P.strip === "Bottom" && "low", ...["battery", "network", "seconds", "ring", "shelf", "cores", "music"].filter((k) => !P[k]).map((k) => "no-" + k), P.trail && P.speed && "trail", P.beat && P.speed && "beat"].filter(Boolean).join(" "); }
-    if (!A.$("#diff")) return; const d = dirty(); A.$(".ph .status").textContent = d.length ? `${d.length} CHANGE${d.length > 1 ? "S" : ""} NOT SAVED` : "SAVED"; A.$("#diff").innerHTML = d.length ? d.slice(0, 6).map((k) => `<button data-undo="${k}" title="Undo this change"><b>${NAMES[k][0]}</b><span>${NAMES[k][1](saved[k])} → ${NAMES[k][1](P[k])}</span><i>undo</i></button>`).join("") + (d.length > 6 ? `<span>and ${d.length - 6} more</span>` : "") : `<span>Nothing changed yet. What you pick shows up here, and on the small desktop above.</span>`;
+    if (!A.$("#diff")) return hook.bare?.(); const d = dirty(); A.$(".ph .status").textContent = d.length ? `${d.length} CHANGE${d.length > 1 ? "S" : ""} NOT SAVED` : "SAVED"; A.$("#diff").innerHTML = d.length ? d.slice(0, 6).map((k) => `<button data-undo="${k}" title="Undo this change"><b>${NAMES[k][0]}</b><span>${NAMES[k][1](saved[k])} → ${NAMES[k][1](P[k])}</span><i>undo</i></button>`).join("") + (d.length > 6 ? `<span>and ${d.length - 6} more</span>` : "") : `<span>Nothing changed yet. What you pick shows up here, and on the small desktop above.</span>`;
     A.$$(".cat small").forEach((e, i) => (e.textContent = CATS[i][2]())); A.$(".pf .primary").disabled = !d.length; hook.after?.();
   }
-  const pane = () => { hook.before?.(); const e = A.$("#pane"); if (e) e.innerHTML = `<h2${R4 && !cat ? " data-off" : ""}>${CATS[cat][0]}</h2>` + PANES[cat](); look3(); };
+  const pane = () => { hook.before?.(); if (hook.own?.()) return look3(); const e = A.$("#pane"); if (e) e.innerHTML = `<h2${R4 && !cat ? " data-off" : ""}>${CATS[cat][0]}</h2>` + PANES[cat](); look3(); };
   const persHTML = () => `<div class="p3" data-quiet><div class="cats">${CATS.map((c, i) => `<button class="cat${i === cat ? " on" : ""}" data-cat="${i}">${A.ic(c[1])}<b>${c[0]}</b><small></small></button>`).join("")}</div><div id="pane"></div><aside><span class="k">YOUR DESKTOP WOULD LOOK LIKE THIS</span>${mini()}<div id="diff"></div></aside></div>`;
   const setP = (k, v) => { P[k] = typeof P[k] === "number" ? +v : v; };
 

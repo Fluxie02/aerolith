@@ -53,6 +53,83 @@ window.DESIGNS={
  ],
  "worlds": [
   {
+   "id": "night5",
+   "name": "Night, point and change",
+   "idea": "The giant ring with your windows and their titles, and settings you point at.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 5,
+   "was": "night4",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "You loved the windows in the ring, and you wrote that the giant ring looks great. This is both in one: the giant ring holds your open windows, and every window has its title next to it."
+    },
+    "routines": {
+     "from": "This was a Maybe twice, so here are three different ideas. Idea 1: every routine is one line of glass pieces, one per step, in normal words. Press Run and the light goes through them."
+    },
+    "settings": {
+     "from": "You said no to the last one and I don't know why, so here are three different ideas. Idea 1: there is no settings box. You see your real desktop, you point at the part you want to change, and it changes right there."
+    }
+   }
+  },
+  {
+   "id": "night5b",
+   "name": "Night, the ring does it",
+   "idea": "The ring itself is the tool: the colour wheel, and the steps of a routine.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 5,
+   "was": "night4",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "The same giant ring with your windows in it. Here the titles are not on the edge: only the ones of this workspace are listed, under the number."
+    },
+    "routines": {
+     "from": "Idea 2: the steps of a routine are pieces in the giant ring. Run it, and they light up one after another."
+    },
+    "settings": {
+     "from": "Idea 2: the ring is the colour wheel. Drag one of the six pieces to change a colour, or drag the ring to turn them all. The small desktop in the middle shows what you get."
+    }
+   }
+  },
+  {
+   "id": "night5c",
+   "name": "Night, pick and go",
+   "idea": "As few choices on the screen as possible.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 5,
+   "was": "night4",
+   "said": "",
+   "screens": {
+    "routines": {
+     "from": "Idea 3: five big cards. The steps are on the card, and you start one with a click."
+    },
+    "settings": {
+     "from": "Idea 3: as simple as possible. Big pictures of your desktop, go left or right, and three sliders. Everything else waits behind a word at the bottom."
+    }
+   }
+  },
+  {
+   "id": "day5",
+   "name": "Day, point and change",
+   "idea": "The day version of the giant ring, with settings you point at.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 5,
+   "was": "day4",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "You loved the windows in the ring, and you wrote that the giant ring looks great. This is both in one: the giant ring holds your open windows, and every window has its title next to it."
+    },
+    "routines": {
+     "from": "This was a Maybe twice, so here are three different ideas. Idea 1: every routine is one line of glass pieces, one per step, in normal words. Press Run and the light goes through them."
+    },
+    "settings": {
+     "from": "You said no to the last one and I don't know why, so here are three different ideas. Idea 1: there is no settings box. You see your real desktop, you point at the part you want to change, and it changes right there."
+    }
+   }
+  },
+  {
    "id": "night4",
    "name": "Night, windows in the ring",
    "idea": "The ring holds your open windows. Bigger, and in the space the text left.",

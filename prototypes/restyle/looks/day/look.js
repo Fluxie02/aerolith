@@ -1,7 +1,7 @@
 /* PRISM, second round: the cut ring, the light it drops on the dial at your workspace, the bookshelf, the gem on the lock screen.
    Nothing moves for nothing: light runs when you act, while music plays and once a second, and then it rests. */
 (() => {
-  const LOOKID = document.documentElement.dataset.look, R3 = /[34]/.test(LOOKID), NS = "http://www.w3.org/2000/svg";
+  const LOOKID = document.documentElement.dataset.look, R3 = /[345]/.test(LOOKID), NS = "http://www.w3.org/2000/svg";
   let NIGHT = LOOKID.startsWith("night");
   /* round 3 (R3) keeps this drawing code but moves longer, all at one pace, and in muted colours */
   const SOFT = NIGHT ? ["#d9697e", "#d99c5a", "#cbb95f", "#5dbb95", "#7199d8", "#9d85d6"] : ["#bd5568", "#c98a43", "#bda13f", "#4b9578", "#4a7abd", "#7b5bb2"], GLIDE = "cubic-bezier(.3,.1,.2,1)";

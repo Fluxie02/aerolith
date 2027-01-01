@@ -25,6 +25,20 @@ The place is also a setting in Personalise. Round 4 also has the theme system:
 - `node tools/theme-test.cjs` checks it on the ten themes that come with it and on 1,500 random ones.
 - `looks/day4/look.js` holds the theme page and the four desktops.
 - Themes are kept until the page is reloaded, not longer.
+
+Round 5 is `night5`, `night5b`, `night5c` and `day5`. It only draws the screens that were not
+settled yet; the code is in `looks/day5/`.
+
+- Desktop: the giant ring of `night4c` with the open windows in it. Titles on the edge (`night5`, `day5`)
+  or a list under the number (`night5b`).
+- Personalise, three ideas: point at a part of the real desktop (`night5`, `day5`), the ring is the
+  colour wheel (`night5b`), big pictures and three sliders (`night5c`).
+- Routines, three ideas: one line of steps each (`night5`, `day5`), the steps in the ring (`night5b`),
+  cards (`night5c`).
+
+Settled after round 4, by night and by day: search, windows, system, sound, assistant, lock and
+notices (`night4`, `day4`). The desktop was settled by night, and round 5 tries to go one better.
+
 Asked for on every screen: no text at the top left, no diagonal dashes on panels, longer
 and calmer movement in muted colours. By day: no black on white. Rebuilt:
 system (after btop), assistant (after Claude Code), personalise (a live small desktop,
@@ -47,7 +61,7 @@ single changes can be undone), lock (time first, then a login that pops up).
 
 ## Before one is built
 
-Rounds 2 to 4 move when something happens, while music plays and once a second, and is
+Rounds 2 to 5 move when something happens, while music plays and once a second, and is
 still otherwise. Several round 1 looks move all the time (a sweep hand, sloshing liquid). A shell that
 only redraws on change should run those on events, or leave them out. Frame rates
 were only measured in a headless browser without a GPU.
