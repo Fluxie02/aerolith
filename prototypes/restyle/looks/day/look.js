@@ -1,11 +1,14 @@
 /* PRISM, second round: the cut ring, the light it drops on the dial at your workspace, the bookshelf, the gem on the lock screen.
    Nothing moves for nothing: light runs when you act, while music plays and once a second, and then it rests. */
 (() => {
-  const LOOKID = document.documentElement.dataset.look, NIGHT = LOOKID.startsWith("night"), R3 = LOOKID.endsWith("3"), NS = "http://www.w3.org/2000/svg";
+  const LOOKID = document.documentElement.dataset.look, R3 = /[34]/.test(LOOKID), NS = "http://www.w3.org/2000/svg";
+  let NIGHT = LOOKID.startsWith("night");
   /* round 3 (R3) keeps this drawing code but moves longer, all at one pace, and in muted colours */
   const SOFT = NIGHT ? ["#d9697e", "#d99c5a", "#cbb95f", "#5dbb95", "#7199d8", "#9d85d6"] : ["#bd5568", "#c98a43", "#bda13f", "#4b9578", "#4a7abd", "#7b5bb2"], GLIDE = "cubic-bezier(.3,.1,.2,1)";
-  const COL = R3 ? SOFT : NIGHT ? ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"] : ["#e42d4d", "#f2921a", "#ecc31c", "#10a870", "#1f74ea", "#7a3bd9"];
-  const BRIGHT = R3 ? SOFT : ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"]; // for graphs, which sit behind smoked glass in both versions
+  let COL = R3 ? SOFT : NIGHT ? ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"] : ["#e42d4d", "#f2921a", "#ecc31c", "#10a870", "#1f74ea", "#7a3bd9"];
+  let BRIGHT = R3 ? SOFT : ["#ff5b78", "#ffa63a", "#f4d63e", "#3fdc9c", "#5c9cff", "#ab7dff"]; // for graphs, which sit behind smoked glass in both versions
+  /* the neutral tints that are drawn from here; round 4 replaces them, and the colours above, through LOOK.tint */
+  let N = NIGHT ? { sunA: "#0f0d1c", sunB: "#2c2850", seg: "#2b2749", secA: "#2a2648", secB: "#1d1a33", hot: "#ffffff", gemA: "#0d0b18", gemB: "#4d4780" } : { sunA: "#d5d1e2", sunB: "#f8f7fc", seg: "#f1f0f7", secA: "#eceaf4", secB: "#d9d5e6", hot: "#17142a", gemA: "#c5bfd6", gemB: "#ffffff" };
   const APP = { code: 4, foot: 3, firefox: 1, files: 2, steam: 5, spotify: 3, krita: 0 };
   const STEP = 5.3 / 64, sparks = [];
   let facets = [], spill = null, ang = null, vel = 0, sec = -1, eq = [], drawn = false, wave = null, energy = 0, phase = 0, gem = null, flash = 0, chosen = new Set(), from = "", lastWs = 0, disc = [], levels = [], peaks = new Float32Array(32), peakT = 0;
@@ -30,7 +33,7 @@
     }
   }
   /* the plate in the ring is cut like the sun: its two bright rays point at your workspace */
-  function sun(at) { const A = NIGHT ? "#0f0d1c" : "#d5d1e2", B = NIGHT ? "#2c2850" : "#f8f7fc"; disc.forEach((d, i) => { const k = Math.abs(Math.cos(d.a - at)) ** 5; d.e.style.fill = mix(A, B, Math.min(1, k * .9 + (i % 2) * .09)); }); }
+  function sun(at) { const A = N.sunA, B = N.sunB; disc.forEach((d, i) => { const k = Math.abs(Math.cos(d.a - at)) ** 5; d.e.style.fill = mix(A, B, Math.min(1, k * .9 + (i % 2) * .09)); }); }
   /* the beam leaves light on every piece of glass it passes, which cools down after it */
   function trail(api, a, b) { const lo = Math.min(a, b), hi = Math.max(a, b); facets.forEach((f) => { if (f.a < lo || f.a > hi || f.near) return; setTimeout(() => { f.spec.style.transitionDelay = "0s"; f.spec.classList.add("on"); setTimeout(() => f.near || f.spec.classList.remove("on"), R3 ? 320 : 160); }, Math.abs(f.a - a) * (R3 ? 340 : 130)); }); }
   function light(api) { const s = stationAngle(api); facets.forEach((f) => { f.near = Math.abs(f.a - s) < .18; f.spec.style.transitionDelay = (Math.abs(f.a - s) * .25).toFixed(2) + "s"; f.spec.classList.toggle("on", f.near); }); }
@@ -71,9 +74,9 @@
   }
   /* seconds: the newest is white-hot, older ones cool down through the spectrum until the glass is clear again */
   function shine(api) {
-    const s = api.now().getSeconds(), A = NIGHT ? "#2a2648" : "#eceaf4", B = NIGHT ? "#1d1a33" : "#d9d5e6", hot = NIGHT ? "#ffffff" : "#17142a", L = -2.2 + s * Math.PI / 30;
+    const s = api.now().getSeconds(), A = N.secA, B = N.secB, hot = N.hot, L = -2.2 + s * Math.PI / 30;
     gem.secs.forEach((e, i) => { const age = (s - i + 60) % 60, base = i % 2 ? A : B; e.s.style.transform = age < 7 && !flash ? `scale(${(1.045 - age * .0065).toFixed(4)})` : ""; e.f.style.fill = flash ? (flash < 0 ? COL[0] : COL[Math.floor(i / 10)]) : age === 0 ? hot : age <= 30 ? mix(COL[Math.floor((age - 1) / 5)], base.startsWith("#") ? base : A, Math.max(0, (age - 18) / 16)) : base; });
-    const dark = NIGHT ? "#0d0b18" : "#c5bfd6", lite = NIGHT ? "#4d4780" : "#ffffff";
+    const dark = N.gemA, lite = N.gemB;
     gem.crown.forEach((c) => { const k = .5 + .5 * Math.cos(c.a - L + c.tilt); c.e.style.fill = mix(dark, lite, k * k * (3 - 2 * k)); });
   }
 
@@ -100,7 +103,15 @@
   function choose(api, quiet) { const now = picked(api); if (!quiet) { chosen.forEach((x) => now.has(x) || cool(x)); now.forEach((x) => chosen.has(x) || pour(x)); } chosen = now; }
   const specimen = (api, s) => { const e = api.$(".specimen"); if (!e) return; const p = { "--sb": s[2], "--sk": s[6], "--sg2": s[5] }; for (const k in p) e.style.setProperty(k, p[k]); };
 
+  /* new colours on a running screen: everything that was drawn with the old ones is painted again, without rebuilding the page */
+  function tint(api, night, cols, neutrals) {
+    NIGHT = night; COL = BRIGHT = cols; N = neutrals; if (!api) return;
+    facets.forEach((f) => [...f.spec.children].forEach((p, k) => (p.style.stroke = COL[k]))); sec = -1; if (spill) { spill.querySelectorAll("linearGradient").forEach((g, k) => [...g.children].forEach((s) => s.setAttribute("stop-color", COL[k]))); sun(stationAngle(api)); }
+    wave?.bands.forEach((b, k) => (b.style.fill = COL[k])); eq.forEach((e, i) => e.style.setProperty("--c", BRIGHT[Math.floor(i * 6 / 14)])); loads(api); if (gem) shine(api); api.$$(".socket").forEach((s) => s.style.setProperty("--ac", BRIGHT[APP[s.dataset.app]]));
+  }
+
   window.LOOK = {
+    tint,
     render(api) {
       const stay = from === api.S.screen; document.getElementById("stage").classList.toggle("same", stay); from = api.S.screen; levels = [];
       facets = []; spill = null; eq = []; sec = -1; wave = null; gem = null; flash = 0; energy = 1;
@@ -131,7 +142,7 @@
     frame(t, dt, api) {
       if (spill) {
         const goal = stationAngle(api); if (Math.abs(goal - ang) > .001 || Math.abs(vel) > .01) { vel += ((goal - ang) * (R3 ? 22 : 70) - vel * (R3 ? 9.4 : 11)) * dt; ang += vel * dt; turn(api); }
-        const s = api.now().getSeconds(); if (s !== sec) { sec = s; facets.forEach((f, i) => { const age = (s - i + 64) % 64; f.face.classList.toggle("sec", age === 0); f.face.style.fill = age && age < 13 ? mix(COL[Math.floor((age - 1) / 2)], NIGHT ? "#2b2749" : "#f1f0f7", age / 15) : ""; }); }
+        const s = api.now().getSeconds(); if (s !== sec) { sec = s; facets.forEach((f, i) => { const age = (s - i + 64) % 64; f.face.classList.toggle("sec", age === 0); f.face.style.fill = age && age < 13 ? mix(COL[Math.floor((age - 1) / 2)], N.seg, age / 15) : ""; }); }
         const b = api.bands(t); for (let i = 12; i < 34; i++) { const f = facets[i]; if (!f.near) { const on = api.S.playing && b[i - 12] > .42; if (on !== f.on) { f.on = on; f.spec.style.transitionDelay = "0s"; f.spec.classList.toggle("on", on); } } }
       }
       if (wave && !api.reduced) { const hold = api.S.screen === "signal" && api.S.playing ? .45 : 0; if (energy > hold + .004 || hold) { energy += (hold - energy) * Math.min(1, dt * 1.1); phase += dt * 5.2 * energy; roll(); } }

@@ -3,7 +3,7 @@
 import json, pathlib
 from PIL import Image
 root = pathlib.Path(__file__).resolve().parent.parent
-ORDER = ["night3", "day3", "day", "night", "afterglow", "heat", "horizon", "anodised", "ferro", "livery", "lume", "tactile", "enamel", "prism"]
+ORDER = ["night4", "night4b", "night4c", "night4d", "day4", "night3", "day3", "day", "night", "afterglow", "heat", "horizon", "anodised", "ferro", "livery", "lume", "tactile", "enamel", "prism"]
 SCREENS = [("desktop", "Desktop", "The ring, the hatch, your workspaces and apps."), ("command", "Search", "Find and start anything."), ("windows", "Windows", "Every window on every workspace."), ("systems", "System", "What your PC is doing."), ("signal", "Sound", "Speakers, app volumes and music."),
   ("routines", "Routines", "Several steps with one key."), ("ai", "Assistant", "Ask, then approve each step."), ("settings", "Personalise", "Colour schemes with a live specimen."), ("lock", "Lock screen", "Time and unlock."), ("notices", "Notifications", "Messages over the desktop.")]
 (root / "thumbs").mkdir(exist_ok=True); looks = []

@@ -1,0 +1,60 @@
+{
+ "name": "Night, one long shelf",
+ "idea": "A giant ring that runs off the screen, and one long plank instead of a box.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [
+  "theme"
+ ],
+ "base": [
+  "day",
+  "night",
+  "day3",
+  "night3",
+  "day4"
+ ],
+ "round": 4,
+ "was": "night3",
+ "rework": {
+  "*": [
+   "head",
+   "ring"
+  ],
+  "desktop": [
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "notices": [
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "systems": [],
+  "ai": [],
+  "settings": [],
+  "lock": [
+   "ring",
+   "numeral",
+   "panel"
+  ]
+ },
+ "from": {
+  "desktop": "Another answer to the shelf. It lost its box and became one long plank with a place per workspace. The ring is huge and runs off the screen on the left, and the workspaces stand along its edge."
+ }
+}

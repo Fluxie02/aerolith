@@ -13,6 +13,18 @@ took from which verdict is under `"from"` in `looks/day/meta.json`.
 
 Round 3 is `night3` and `day3`, made from the verdicts on round 2, where the night version
 won. They load the round 2 files and add `looks/day3/look.css` and `look.js`.
+
+Round 4 is `night4` and `day4`, plus `night4b`, `night4c` and `night4d`, which only
+have a desktop. Those four night versions are four answers to one question: where do the
+ring and the open windows go (in the ring, on the dock, on one long shelf, in a pile).
+The place is also a setting in Personalise. Round 4 also has the theme system:
+
+- `lib/theme.js` turns a theme (a short recipe: which colours, how strong, which ground)
+  into every colour the shell uses, by day and by night. It moves text that would be hard
+  to read. It has no DOM, so it can be ported to `shell/lib` later.
+- `node tools/theme-test.cjs` checks it on the ten themes that come with it and on 1,500 random ones.
+- `looks/day4/look.js` holds the theme page and the four desktops.
+- Themes are kept until the page is reloaded, not longer.
 Asked for on every screen: no text at the top left, no diagonal dashes on panels, longer
 and calmer movement in muted colours. By day: no black on white. Rebuilt:
 system (after btop), assistant (after Claude Code), personalise (a live small desktop,
@@ -35,7 +47,7 @@ single changes can be undone), lock (time first, then a login that pops up).
 
 ## Before one is built
 
-Rounds 2 and 3 move when something happens, while music plays and once a second, and is
+Rounds 2 to 4 move when something happens, while music plays and once a second, and is
 still otherwise. Several round 1 looks move all the time (a sweep hand, sloshing liquid). A shell that
 only redraws on change should run those on events, or leave them out. Frame rates
 were only measured in a headless browser without a GPU.

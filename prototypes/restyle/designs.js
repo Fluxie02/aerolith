@@ -53,6 +53,130 @@ window.DESIGNS={
  ],
  "worlds": [
   {
+   "id": "night4",
+   "name": "Night, windows in the ring",
+   "idea": "The ring holds your open windows. Bigger, and in the space the text left.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 4,
+   "was": "night3",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "The ring moved and grew, because the text above it is gone. The shelf is gone as a separate box: your open windows are pieces of glass in the ring itself, at their own workspace. What you put away lies in the opening on the left."
+    },
+    "command": {
+     "from": "Same as round 3, but every colour now comes from the theme you choose in Personalise."
+    },
+    "windows": {
+     "from": "Same as round 3, but every colour now comes from the theme, also the panes of the apps."
+    },
+    "systems": {
+     "from": "Same as round 3, but the graphs and boxes now follow the theme."
+    },
+    "signal": {
+     "from": "Same as round 3, but now in the colours of the theme."
+    },
+    "routines": {
+     "from": "Same as round 3, but now in the colours of the theme."
+    },
+    "ai": {
+     "from": "The top bar and the explanation are gone. Only AEROLITH Assistant is left, and the conversation has the whole panel."
+    },
+    "settings": {
+     "from": "The theme page is a real system now. A theme is a set of rules that makes every colour in the shell, by day and by night. Pick one, pull the wheel, give each screen its own place, fix a single part, or read a theme from a picture. The whole desktop changes while you do it, so go and look with View desktop."
+    },
+    "lock": {
+     "from": "Same as round 3, but the stone and the seconds now follow the theme."
+    },
+    "notices": {
+     "from": "On the new desktop there is room at the top right, so notifications cover less."
+    }
+   }
+  },
+  {
+   "id": "night4b",
+   "name": "Night, windows on the dock",
+   "idea": "The dock is the shelf: every open window lies on top of its own app.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 4,
+   "was": "night3",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "Another answer to the shelf. The dock is the shelf: every open window lies as a book on its own app, with a title you can read. The ring moved up to make room."
+    }
+   }
+  },
+  {
+   "id": "night4c",
+   "name": "Night, one long shelf",
+   "idea": "A giant ring that runs off the screen, and one long plank instead of a box.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 4,
+   "was": "night3",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "Another answer to the shelf. It lost its box and became one long plank with a place per workspace. The ring is huge and runs off the screen on the left, and the workspaces stand along its edge."
+    }
+   }
+  },
+  {
+   "id": "night4d",
+   "name": "Night, ring in the middle",
+   "idea": "The ring in the middle, windows in a pile on the left, music and processor on the right.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 4,
+   "was": "night3",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "Another answer to the shelf. The ring is in the middle of the screen. Your windows lie in a pile on the left, sorted by workspace, and the rest stands on the right."
+    }
+   }
+  },
+  {
+   "id": "day4",
+   "name": "Day, windows in the ring",
+   "idea": "The day version with the new ring, the theme system and a calmer assistant.",
+   "feel": "Light moves when you do something and then comes to rest.",
+   "round": 4,
+   "was": "day3",
+   "said": "",
+   "screens": {
+    "desktop": {
+     "from": "The ring moved and grew, because the text above it is gone. The shelf is gone as a separate box: your open windows are pieces of glass in the ring itself, at their own workspace. What you put away lies in the opening on the left."
+    },
+    "command": {
+     "from": "Same as round 3, but every colour now comes from the theme you choose in Personalise."
+    },
+    "windows": {
+     "from": "Same as round 3, but every colour now comes from the theme, also the panes of the apps."
+    },
+    "systems": {
+     "from": "Same as round 3, but the graphs and boxes now follow the theme."
+    },
+    "signal": {
+     "from": "Same as round 3, but now in the colours of the theme."
+    },
+    "routines": {
+     "from": "Same as round 3, but now in the colours of the theme."
+    },
+    "ai": {
+     "from": "The top bar and the explanation are gone. Only AEROLITH Assistant is left, and the conversation has the whole panel."
+    },
+    "settings": {
+     "from": "The theme page is a real system now. A theme is a set of rules that makes every colour in the shell, by day and by night. Pick one, pull the wheel, give each screen its own place, fix a single part, or read a theme from a picture. The whole desktop changes while you do it, so go and look with View desktop."
+    },
+    "lock": {
+     "from": "Same as round 3, but the stone and the seconds now follow the theme."
+    },
+    "notices": {
+     "from": "On the new desktop there is room at the top right, so notifications cover less."
+    }
+   }
+  },
+  {
    "id": "night3",
    "name": "Night, version 3",
    "idea": "The version you liked best, after your second review: four screens rebuilt and everything else calmer.",

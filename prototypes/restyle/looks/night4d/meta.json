@@ -1,0 +1,60 @@
+{
+ "name": "Night, ring in the middle",
+ "idea": "The ring in the middle, windows in a pile on the left, music and processor on the right.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [
+  "theme"
+ ],
+ "base": [
+  "day",
+  "night",
+  "day3",
+  "night3",
+  "day4"
+ ],
+ "round": 4,
+ "was": "night3",
+ "rework": {
+  "*": [
+   "head",
+   "ring"
+  ],
+  "desktop": [
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "notices": [
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "systems": [],
+  "ai": [],
+  "settings": [],
+  "lock": [
+   "ring",
+   "numeral",
+   "panel"
+  ]
+ },
+ "from": {
+  "desktop": "Another answer to the shelf. The ring is in the middle of the screen. Your windows lie in a pile on the left, sorted by workspace, and the rest stands on the right."
+ }
+}

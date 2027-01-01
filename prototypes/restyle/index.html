@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>AEROLITH: pick its new look</title>
-<meta name="claude:search" content="Review board for the new look of the AEROLITH desktop shell. Round 3 has a night and a day version, changed after the verdicts on round 2, with four rebuilt screens. Rounds 1 and 2 are still here. Each look shows the same ten live screens, with a switch to compare against today and against the round before. The viewer looks at one design at a time, marks it love, maybe or no, says what they like and leaves notes, then sees the winners per screen. A design gallery and voting board.">
+<meta name="claude:search" content="Review board for the new look of the AEROLITH desktop shell. Round 4 has four ways to place the ring and the open windows on the desktop, and a theme system that colours the whole shell. Rounds 1 to 3 are still here. Each look shows the same ten live screens, with a switch to compare against today and against the round before. The viewer looks at one design at a time, marks it love, maybe or no, says what they like and leaves notes, then sees the winners per screen. A design gallery and voting board.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="fonts/archivo.css">
 <style>
@@ -44,7 +44,7 @@ textarea{flex:1 1 300px;min-height:64px;padding:10px 12px;border-radius:8px;bord
 </style></head><body>
 <header><h1>AEROLITH: pick its new look</h1>
 <nav aria-label="Views"><button data-view="review">One by one</button><button data-view="all">All designs</button><button data-view="winners">Winners</button></nav>
-<nav aria-label="Round"><button data-round="3">Round 3</button><button data-round="2">Round 2</button><button data-round="1">Round 1</button></nav>
+<nav aria-label="Round"><button data-round="4">Round 4</button><button data-round="3">Round 3</button><button data-round="2">Round 2</button><button data-round="1">Round 1</button></nav>
 <div class="prog"><span id="count"></span><div class="bar" id="bar"></div></div><span id="save" role="status"></span></header>
 <main id="main"></main>
 <script src="designs.js"></script>
@@ -53,13 +53,13 @@ textarea{flex:1 1 300px;min-height:64px;padding:10px 12px;border-radius:8px;bord
 const {worlds: every, screens} = window.DESIGNS, W = Object.fromEntries(every.map(w => [w.id, w])), $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 // Order: every version of one screen, then the next screen. Each screen starts at another world, so no world is always first.
-const rounds = Object.fromEntries([1, 2, 3].map(n => { const l = every.filter(w => w.round === n); return [n, {worlds: l, items: screens.flatMap((s, i) => l.map((_, k) => l[(k + i * 3) % l.length]).filter(w => w.screens[s.id]).map(w => ({id: w.id + "-" + s.id, w: w.id, s: s.id, r: n})))}]; }));
-const ALL = [3, 2, 1].flatMap(n => rounds[n].items); let round = 3, {worlds, items} = rounds[3];
+const rounds = Object.fromEntries([1, 2, 3, 4].map(n => { const l = every.filter(w => w.round === n); return [n, {worlds: l, items: screens.flatMap((s, i) => l.map((_, k) => l[(k + i * 3) % l.length]).filter(w => w.screens[s.id]).map(w => ({id: w.id + "-" + s.id, w: w.id, s: s.id, r: n})))}]; }));
+const ALL = [4, 3, 2, 1].flatMap(n => rounds[n].items); let round = 4, {worlds, items} = rounds[4];
 const pick = n => { round = n; ({worlds, items} = rounds[n]); };
 const LIKES = ["Colour", "Material", "Ring", "Panels", "Movement", "Lettering", "Mood"], KEY = "aerolith-restyle-1", NAME = {love: "Love", maybe: "Maybe", no: "No"};
 let v = {}, view = "review", at = 0, sort = "screen", db = null, only = "";
 try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-try { const p = JSON.parse(localStorage.getItem(KEY + "-at")); const x = ALL.find(x => x.id === p), seen = localStorage.getItem(KEY + "-round3"); if (x && seen) { pick(x.r); at = items.indexOf(x); } localStorage.setItem(KEY + "-round3", "1"); } catch {}
+try { const p = JSON.parse(localStorage.getItem(KEY + "-at")); const x = ALL.find(x => x.id === p), seen = localStorage.getItem(KEY + "-round4"); if (x && seen) { pick(x.r); at = items.indexOf(x); } localStorage.setItem(KEY + "-round4", "1"); } catch {}
 const status = t => { $("#save").textContent = t; };
 const timers = {}, busy = {};
 async function push(id) { // one write at a time per design
@@ -76,7 +76,7 @@ const sname = id => screens.find(s => s.id === id).name;
 function review() {
   const x = items[at], w = W[x.w], d = w.screens[x.s], my = v[x.id] || {}, old = ALL.filter(y => y.r < round && y.s === x.s && v[y.id]?.vote === "love"), prev = w.was && v[w.was + "-" + x.s]?.note?.trim(), same = [...items.filter(y => y.s === x.s), ...old];
   try { localStorage.setItem(KEY + "-at", JSON.stringify(x.id)); } catch {}
-  $("#main").innerHTML = `<div class="head"><h2>${esc(sname(x.s))}: ${esc(w.name)}</h2><p class="from">${d.from ? `<b>${round === 3 ? "What changed after your review" : "The parts you ticked"}</b>${round === 3 && prev ? `<q>${esc(prev)}</q> ` : ""}${esc(d.from)}` : esc(w.idea)}</p></div>
+  $("#main").innerHTML = `<div class="head"><h2>${esc(sname(x.s))}: ${esc(w.name)}</h2><p class="from">${d.from ? `<b>${round >= 3 ? "What changed after your review" : "The parts you ticked"}</b>${round >= 3 && prev ? `<q>${esc(prev)}</q> ` : ""}${esc(d.from)}` : esc(w.idea)}</p></div>
   <div class="stage" style="${pic(x)}"><iframe title="${esc(sname(x.s))}, ${esc(w.name)}, live" src="looks/${x.w}/index.html#${x.s}"></iframe></div>
   <div class="bench"><div class="votes">${Object.keys(NAME).map((k, i) => `<button data-v="${k}" aria-pressed="${my.vote === k}">${NAME[k]}<small>key ${i + 1}</small></button>`).join("")}</div>
   <div class="likes"><span>What do you like about it?</span>${LIKES.map(l => `<button data-like="${l}" aria-pressed="${!!my.likes?.includes(l)}">${l}</button>`).join("")}</div>
