@@ -76,7 +76,7 @@ const sname = id => screens.find(s => s.id === id).name;
 function review() {
   const x = items[at], w = W[x.w], d = w.screens[x.s], my = v[x.id] || {}, old = round === 2 ? rounds[1].items.filter(y => y.s === x.s && v[y.id]?.vote === "love") : [], same = [...items.filter(y => y.s === x.s), ...old];
   try { localStorage.setItem(KEY + "-at", JSON.stringify(x.id)); } catch {}
-  $("#main").innerHTML = `<div class="head"><h2>${esc(sname(x.s))}: ${esc(w.name)}</h2><p class="from">${d.from ? `<b>From your reviews</b>${esc(d.from)}` : esc(w.idea)}</p></div>
+  $("#main").innerHTML = `<div class="head"><h2>${esc(sname(x.s))}: ${esc(w.name)}</h2><p class="from">${d.from ? `<b>The parts you ticked</b>${esc(d.from)}` : esc(w.idea)}</p></div>
   <div class="stage" style="${pic(x)}"><iframe title="${esc(sname(x.s))}, ${esc(w.name)}, live" src="looks/${x.w}/index.html#${x.s}"></iframe></div>
   <div class="bench"><div class="votes">${Object.keys(NAME).map((k, i) => `<button data-v="${k}" aria-pressed="${my.vote === k}">${NAME[k]}<small>key ${i + 1}</small></button>`).join("")}</div>
   <div class="likes"><span>What do you like about it?</span>${LIKES.map(l => `<button data-like="${l}" aria-pressed="${!!my.likes?.includes(l)}">${l}</button>`).join("")}</div>

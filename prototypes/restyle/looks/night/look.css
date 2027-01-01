@@ -16,3 +16,6 @@
 .sector.on .win{border-color:#0c0a1759}.sector.on header span{background:#0c0a17;color:var(--jobt)}
 .notice{border-color:var(--ink)}.notice .x:hover{color:#0c0a17}
 .find{--smoke:#1b172f}
+#stage{--band:var(--jobdeep);--onband:#fff;--wait:#4d3710;--onwait:#ffcf82;--ok:#12402f;--onok:#7df0bf}
+.lfield{--tb:#12101f}.lclock:before{--clock:#12101f}.ask{--smoke:#0b0915}.s-routines{--jobdeep:#8f5400}
+#stage.s-windows{--band:#0a6562}#stage.s-systems{--band:#0b6643}#stage.s-routines{--band:#865000}.pf{--smoke:#2c2753}.pf kbd{--edge:#7d75ad}

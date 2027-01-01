@@ -6,7 +6,7 @@ lock, notices) with today's layout, words and functions; only colour, material,
 lettering, shape and movement change. Nothing in `shell/` uses these files.
 
 Round 1 was ten looks. Round 2 is `day` and `night`: one design in a light and a
-dark version, built from the owner's verdicts on round 1. `night` loads the files
+dark version, built from the parts the owner ticked in round 1, on Maybes as well as Loves. `night` loads the files
 of `day` (`"base"` in its `meta.json`) and mostly changes colours. What each screen
 took from which verdict is under `"from"` in `looks/day/meta.json`.
 

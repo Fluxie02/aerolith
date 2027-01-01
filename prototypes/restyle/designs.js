@@ -55,40 +55,40 @@ window.DESIGNS={
   {
    "id": "day",
    "name": "Prism Day",
-   "idea": "The glass you picked, with the parts you loved from the other looks cut into it: one beam comes in, breaks into a wave, and every screen gets its own colour.",
+   "idea": "Prism's glass, with the better parts of the other nine looks cut into it: what you ticked on the Maybes as well as on the Loves.",
    "feel": "Light moves when you do something and then comes to rest.",
    "round": 2,
    "was": "prism",
    "screens": {
     "desktop": {
-     "from": "Prism's ring, beam and lettering stay. The music card and the app bar are now dark glass, for the panels you liked in Ferro. The beam ends under the workspace you are on."
+     "from": "Loves: Prism's ring, beam and lettering, Ferro's dark panels, the cut metal dial of Lume. Maybes: Afterglow's ring and movement (the seconds leave a trail, and the beam lights the glass it passes, which then cools down) and Anodised's wide bold labels."
     },
     "command": {
-     "from": "You wrote that Ferro's wave is great and the rest is not, so only the wave came along: the beam breaks into it on top of every panel. The dark FIND card comes from the looks you loved here, and buttons press in like Tactile."
+     "from": "Loves: Prism's mood, and Enamel's movement: light runs through whatever you touch. Maybes: Ferro's wave, which you called great, the dark panels of Anodised, Heat's thick plates for the results and its dark input, and the way Livery's cards snap in."
     },
     "windows": {
-     "from": "Every app is a pane of its own coloured glass, from Enamel. The workspace you are on is one deep colour, from Anodised and Heat."
+     "from": "Loves: Enamel's coloured panes, Heat's big lettering, Tactile's thick cards, Anodised's one deep colour for where you are. Maybes: Livery's snap, Lume's rounder cards, and Afterglow's movement: the workspace you leave cools down slowly."
     },
     "systems": {
-     "from": "Graphs glow behind dark glass like Afterglow's, and every meter has its own colour like Anodised. The rest is Prism."
+     "from": "Loves: Prism's glass, Anodised's colour per meter, Afterglow's dark graphs. Maybes: Livery's coloured band on top and its solid graphs, and a warm and a blue accent, after Lume."
     },
     "signal": {
-     "from": "You loved Prism and Anodised here. This is Prism's rack with Anodised's rule: sound is always pink."
+     "from": "You ticked Movement on five looks here, so this screen moves the most. White caps jump up with the music and fall back, the music runs through the tracks that carry it, and the waves move along. Sound is always pink, after Anodised."
     },
     "routines": {
-     "from": "Prism was your only Love here, so it stays close: bigger steps, one amber colour and a line of light that runs along the step being done."
+     "from": "Loves: Prism's panels. Maybes: Ferro's dark foot with a wave and its round numbers, Heat's plates, Lume's dark selected row with a warm accent, and Enamel's light that runs through each step as it is done."
     },
     "ai": {
-     "from": "Prism's glass with one violet colour for everything the assistant says or does, after Anodised."
+     "from": "Loves: Prism's glass and colour, Anodised's mood. Maybes: the dark input of Heat and Tactile and Tactile's pressed-in note, the framed panels of Livery and Afterglow, and Horizon's amber labels, which turn green when a step is done."
     },
     "settings": {
-     "from": "Scheme names get lettering like Ferro's. The specimen changes to the scheme you click, for the movement you liked in Livery."
+     "from": "Loves: Ferro's lettering for the scheme names, Livery's movement as the cards snap in. Maybes: Horizon's and Anodised's tall buttons that fill the side, and Enamel's light that runs through the scheme you pick."
     },
     "lock": {
-     "from": "You said something was off about Prism's ring: old lines ran behind the glass and did not line up. They are gone. Now 60 pieces of glass are the seconds, with Heat's colours trailing behind the newest one and light that moves round, from Lume."
+     "from": "You said something was off about Prism's ring: old lines ran behind the glass. They are gone. Loves: Heat's colours and Lume's moving light. Maybes: Enamel's deep blue face, and the newest seconds standing up out of the ring, after Ferro."
     },
     "notices": {
-     "from": "Prism was a No here, so this is new: Ferro's tube shows how much is left, Livery's hard shadow has the colour of the message, and the card presses in like Tactile."
+     "from": "Loves: Ferro's tube that shows how much is left, and Tactile's card that presses in. Maybes: Livery's hard shadow, which you loved, Afterglow's wide buttons, and Horizon's way of sliding in from the side."
     }
    }
   },
@@ -101,34 +101,34 @@ window.DESIGNS={
    "was": "prism",
    "screens": {
     "desktop": {
-     "from": "Prism's ring, beam and lettering stay. The music card and the app bar are now dark glass, for the panels you liked in Ferro. The beam ends under the workspace you are on."
+     "from": "Loves: Prism's ring, beam and lettering, Ferro's dark panels, the cut metal dial of Lume. Maybes: Afterglow's ring and movement (the seconds leave a trail, and the beam lights the glass it passes, which then cools down) and Anodised's wide bold labels."
     },
     "command": {
-     "from": "You wrote that Ferro's wave is great and the rest is not, so only the wave came along: the beam breaks into it on top of every panel. The dark FIND card comes from the looks you loved here, and buttons press in like Tactile."
+     "from": "Loves: Prism's mood, and Enamel's movement: light runs through whatever you touch. Maybes: Ferro's wave, which you called great, the dark panels of Anodised, Heat's thick plates for the results and its dark input, and the way Livery's cards snap in."
     },
     "windows": {
-     "from": "Every app is a pane of its own coloured glass, from Enamel. The workspace you are on is one deep colour, from Anodised and Heat."
+     "from": "Loves: Enamel's coloured panes, Heat's big lettering, Tactile's thick cards, Anodised's one deep colour for where you are. Maybes: Livery's snap, Lume's rounder cards, and Afterglow's movement: the workspace you leave cools down slowly."
     },
     "systems": {
-     "from": "Graphs glow behind dark glass like Afterglow's, and every meter has its own colour like Anodised. The rest is Prism."
+     "from": "Loves: Prism's glass, Anodised's colour per meter, Afterglow's dark graphs. Maybes: Livery's coloured band on top and its solid graphs, and a warm and a blue accent, after Lume."
     },
     "signal": {
-     "from": "You loved Prism and Anodised here. This is Prism's rack with Anodised's rule: sound is always pink."
+     "from": "You ticked Movement on five looks here, so this screen moves the most. White caps jump up with the music and fall back, the music runs through the tracks that carry it, and the waves move along. Sound is always pink, after Anodised."
     },
     "routines": {
-     "from": "Prism was your only Love here, so it stays close: bigger steps, one amber colour and a line of light that runs along the step being done."
+     "from": "Loves: Prism's panels. Maybes: Ferro's dark foot with a wave and its round numbers, Heat's plates, Lume's dark selected row with a warm accent, and Enamel's light that runs through each step as it is done."
     },
     "ai": {
-     "from": "Prism's glass with one violet colour for everything the assistant says or does, after Anodised."
+     "from": "Loves: Prism's glass and colour, Anodised's mood. Maybes: the dark input of Heat and Tactile and Tactile's pressed-in note, the framed panels of Livery and Afterglow, and Horizon's amber labels, which turn green when a step is done."
     },
     "settings": {
-     "from": "Scheme names get lettering like Ferro's. The specimen changes to the scheme you click, for the movement you liked in Livery."
+     "from": "Loves: Ferro's lettering for the scheme names, Livery's movement as the cards snap in. Maybes: Horizon's and Anodised's tall buttons that fill the side, and Enamel's light that runs through the scheme you pick."
     },
     "lock": {
-     "from": "You said something was off about Prism's ring: old lines ran behind the glass and did not line up. They are gone. Now 60 pieces of glass are the seconds, with Heat's colours trailing behind the newest one and light that moves round, from Lume."
+     "from": "You said something was off about Prism's ring: old lines ran behind the glass. They are gone. Loves: Heat's colours and Lume's moving light. Maybes: Enamel's deep blue face, and the newest seconds standing up out of the ring, after Ferro."
     },
     "notices": {
-     "from": "Prism was a No here, so this is new: Ferro's tube shows how much is left, Livery's hard shadow has the colour of the message, and the card presses in like Tactile."
+     "from": "Loves: Ferro's tube that shows how much is left, and Tactile's card that presses in. Maybes: Livery's hard shadow, which you loved, Afterglow's wide buttons, and Horizon's way of sliding in from the side."
     }
    }
   },

@@ -108,3 +108,36 @@
 .notice:before{content:"";position:absolute;left:13px;top:13px;bottom:15px;width:13px;border-radius:13px;box-shadow:inset 0 0 0 2px var(--ink);background:linear-gradient(90deg,#fff0 0 4px,#ffffff8c 4px 6px,#fff0 6px),linear-gradient(var(--c),var(--c)) 0 100%/100% var(--f) no-repeat var(--lift)}
 .notice.caution{--c:var(--amb);--f:22%}.notice.nominal{--c:var(--grn)}.notice.critical{--c:var(--red);--f:83%}.notice .code{font-weight:700;font-size:12px;color:var(--ink)}.notice b{font:600 18px var(--display)}.notice p{font-size:14px}.notice .row{gap:10px}.notice .btn{height:32px}.notice .x{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;right:11px;top:11px;color:var(--ink);background:var(--facet);box-shadow:var(--bevel)}.notice .x:hover{background:var(--c);color:#fff}
 .px-fan{transition:opacity .35s}.unlocking .px-fan{opacity:0}
+/* ---------- the better parts: what was ticked on the Maybes as well as on the Loves ---------- */
+#stage{--band:var(--job);--onband:var(--onjob);--js:#6aa5ff;--snap:cubic-bezier(.2,1.5,.4,1)}#stage.s-windows{--js:#38d4cf}#stage.s-systems{--js:#3fdc9c}#stage.s-signal{--js:#ff66b6}#stage.s-routines{--js:#ffb13d}#stage.s-ai{--js:#b18aff}#stage.s-settings{--js:#ff8aa0}
+/* panels: a band of coloured glass on top, a dark foot with the same wave below */
+.ph{margin:0 -28px;padding:0 28px;background:linear-gradient(115deg,#ffffff14 0 30%,#fff0 30% 46%,#ffffff1f 46% 48%,#fff0 48%) var(--band);color:var(--onband);box-shadow:inset 0 4px #ffffff66}.ph h1{font-size:27px;color:inherit}.ph .status{color:inherit;font-weight:600}.ph .code{background:var(--panel);color:var(--jobt)}
+.px-wave{z-index:2}.px-wave .base{display:none}
+.pf{margin:0 -28px;padding:8px 28px 0;height:58px;border:0;position:relative;isolation:isolate;color:var(--smokedim);background:linear-gradient(#0000 14px,var(--smoke) 14px)}.pf em{color:var(--smokedim)}.pf .btn{height:34px}.pf .btn.primary{color:var(--onjob)}.px-foot{position:absolute;left:0;top:0;width:100%;height:16px;z-index:-1}.px-foot path{fill:var(--smoke)}
+/* plates instead of lines, and dark wells you type in */
+.ask{background:linear-gradient(115deg,#ffffff12 0 38%,#fff0 38%) var(--smoke);color:var(--onsmoke);box-shadow:inset 0 5px #00000059,0 0 0 1px var(--smokeline),0 2px 0 1px var(--hi)}.ask input{color:inherit}.ask input::placeholder{color:var(--smokedim);opacity:1}.ask>span{color:var(--js)}.ask:after{height:5px}
+.results{gap:7px}.result{height:56px;background:var(--facet);box-shadow:var(--bevel)}.result:hover{transform:translateX(8px)}.sent{background:var(--well);box-shadow:inset 0 3px #00000024,inset 0 0 0 1px var(--edge)}
+/* light runs through whatever you touch; what you leave cools down */
+.px-pour,.px-cool{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}.px-pour s{position:absolute;inset:0 -30%;background:linear-gradient(100deg,#fff0 0 8%,var(--red) 8% 20%,var(--amb) 0 32%,var(--yel) 0 44%,var(--grn) 0 56%,var(--blu) 0 68%,var(--vio) 0 80%,#fff 0 86%,#fff0 0);opacity:.75}.px-cool{background:linear-gradient(var(--js),var(--job))}.px-iso{isolation:isolate}
+.px-spec{transition:opacity 1.5s}.px-spec.on{transition:opacity .12s}.find{animation:snap .45s var(--snap)}@keyframes snap{from{transform:translateX(70px) skewX(-7deg);opacity:0}}.same :is(.panel,.sector,.thumb,.find){animation:none}
+/* desktop: a sun-cut plate inside the ring */
+.field .px-ray0{stroke:none;transition:fill .8s}.head b,.active .k,.hatch>.k,.register .k,.section{font-family:var(--display);font-weight:800;letter-spacing:.1em}.numeral{font-weight:700}.core i{transition:transform .6s var(--ease)}
+/* windows */
+.sector{border-radius:16px;padding-top:16px;animation:snap .5s var(--snap) backwards;animation-delay:calc(var(--n)*55ms + 110ms);transition:transform .25s var(--snap);box-shadow:inset 0 1px var(--hi),inset 0 -7px var(--soft),0 0 0 1px var(--edge)}.sector.on{box-shadow:inset 0 1px #ffffff80,inset 0 -7px var(--jobdeep),0 0 0 1px var(--jobdeep),0 0 0 5px var(--wash)}.sector:after{content:"";position:absolute;left:0;right:0;top:0;height:7px;border-radius:16px 16px 0 0;background:var(--cap,var(--soft))}.sector header b{font-size:31px;font-weight:800;letter-spacing:-.02em}
+/* system */
+.disk .meter{height:14px}.disk .meter i{background:linear-gradient(#ffffff70 0 2px,#fff0 2px 10px,#00000030 10px) var(--blu)}.disk:last-child .meter i{background:linear-gradient(#ffffff70 0 2px,#fff0 2px 10px,#00000030 10px) var(--amb)}
+/* sound: the music runs through the tracks that carry it */
+.slider u{position:absolute;left:0;top:7px;height:8px;width:100%;border-radius:8px;background:#fff;opacity:.6;transform-origin:0 50%;transform:scaleX(0);z-index:1;pointer-events:none}.slider b{z-index:2}
+/* routines: a dark row with a lit number, round lamps */
+.routine i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--well);color:var(--ink);font-size:13px;margin-left:-8px}.routine.on,.routine.on:hover{background:linear-gradient(115deg,#ffffff14 0 38%,#fff0 38% 64%,#ffffff24 64% 66%,#fff0 66%) var(--smoke);color:var(--onsmoke);box-shadow:inset 0 1px #6a6296,inset 0 -5px var(--js),0 0 0 1px var(--smokeline)}.routine.on i{background:var(--js);color:#17142a}.routine.on span{color:var(--smokedim)}
+.step .box{border-radius:50%;box-shadow:inset 0 3px #00000024}.step.run .box{background:var(--js)}
+/* assistant: chips that say how far each step is */
+.proposal{box-shadow:inset 0 1px var(--hi),inset 0 -5px var(--job),0 0 0 2px var(--job)}.act i{min-width:92px;text-align:center;padding:4px 10px;border-radius:7px;background:var(--wait,#ffdb94);color:var(--onwait,#4a2c00);font-weight:700;font-size:13px}.act.done i{background:var(--ok,#a9ecca);color:var(--onok,#043d26)}
+/* personalise */
+.cats{grid-auto-rows:1fr;height:100%}.scheme{animation:snap .5s var(--snap) backwards}.scheme:nth-child(n+3){animation-delay:60ms}.scheme:nth-child(n+5){animation-delay:120ms}.scheme:nth-child(n+7){animation-delay:180ms}.scheme:hover{transform:translate(6px,-3px)}
+/* lock: a dark table, and the seconds stand up as they pass */
+.lfield{--tb:#211b57}.lclock{isolation:isolate}.lclock:before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:300px;height:220px;transform:translate(-50%,-50%);border-radius:60px;background:var(--clock,#211b57)}.lclock strong{color:#fff}.lclock span{color:#cfc8f5}.lp-s{transform-origin:538px 529px;transition:transform .7s var(--snap)}
+/* notices come in from the side and settle */
+.notice{animation:slide .6s var(--snap) backwards;animation-delay:calc(var(--i)*90ms)}@keyframes slide{from{transform:translateX(115%)}}.notice .row .btn{flex:1}
+.sector header{align-items:center}.sector.on header span{align-self:center}
+.ask .px-pour{opacity:.3}
