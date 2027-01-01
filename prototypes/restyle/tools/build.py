@@ -7,4 +7,6 @@ for d in sorted((root / "looks").iterdir()):
     m = json.loads((d / "meta.json").read_text())
     links = "".join(f'<link rel="stylesheet" href="../../fonts/{f}.css">' for f in ["inter", "jetbrains-mono", *m.get("fonts", [])])
     libs = "".join(f'<script src="../../lib/{l}.js"></script>' for l in m.get("libs", []))
-    (d / "index.html").write_text(f'<!DOCTYPE html><html lang="en" data-look="{d.name}"><head><meta charset="utf-8"><title>AEROLITH, {m["name"]}</title>{links}<link rel="stylesheet" href="../../core.css"><link rel="stylesheet" href="look.css"></head><body><main id="stage"></main><script src="../../icons.js"></script>{libs}<script src="look.js"></script><script src="../../core.js"></script></body></html>\n')
+    base = f"../{m['base']}/" if m.get("base") else ""   # a variant loads its base look first and only adds to it
+    sheets = (f'<link rel="stylesheet" href="{base}look.css">' if base else "") + '<link rel="stylesheet" href="look.css">'
+    (d / "index.html").write_text(f'<!DOCTYPE html><html lang="en" data-look="{d.name}"><head><meta charset="utf-8"><title>AEROLITH, {m["name"]}</title>{links}<link rel="stylesheet" href="../../core.css">{sheets}</head><body><main id="stage"></main><script src="../../icons.js"></script>{libs}<script src="{base}look.js"></script><script src="../../core.js"></script></body></html>\n')

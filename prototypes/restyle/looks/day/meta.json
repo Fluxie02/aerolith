@@ -1,0 +1,26 @@
+{
+ "name": "Prism Day",
+ "round": 2,
+ "idea": "The glass you picked, with the parts you loved from the other looks cut into it: one beam comes in, breaks into a wave, and every screen gets its own colour.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [],
+ "feel": "Light moves when you do something and then comes to rest.",
+ "from": {
+  "desktop": "Prism's ring, beam and lettering stay. The music card and the app bar are now dark glass, for the panels you liked in Ferro. The beam ends under the workspace you are on.",
+  "command": "You wrote that Ferro's wave is great and the rest is not, so only the wave came along: the beam breaks into it on top of every panel. The dark FIND card comes from the looks you loved here, and buttons press in like Tactile.",
+  "windows": "Every app is a pane of its own coloured glass, from Enamel. The workspace you are on is one deep colour, from Anodised and Heat.",
+  "systems": "Graphs glow behind dark glass like Afterglow's, and every meter has its own colour like Anodised. The rest is Prism.",
+  "signal": "You loved Prism and Anodised here. This is Prism's rack with Anodised's rule: sound is always pink.",
+  "routines": "Prism was your only Love here, so it stays close: bigger steps, one amber colour and a line of light that runs along the step being done.",
+  "ai": "Prism's glass with one violet colour for everything the assistant says or does, after Anodised.",
+  "settings": "Scheme names get lettering like Ferro's. The specimen changes to the scheme you click, for the movement you liked in Livery.",
+  "lock": "You said something was off about Prism's ring: old lines ran behind the glass and did not line up. They are gone. Now 60 pieces of glass are the seconds, with Heat's colours trailing behind the newest one and light that moves round, from Lume.",
+  "notices": "Prism was a No here, so this is new: Ferro's tube shows how much is left, Livery's hard shadow has the colour of the message, and the card presses in like Tactile."
+ },
+ "was": "prism"
+}
