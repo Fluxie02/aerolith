@@ -1,0 +1,50 @@
+name: WM
+
+on:
+  push:
+    paths: ['wm/**', 'tools/wm/**', '.github/workflows/wm.yml']
+  pull_request:
+    paths: ['wm/**', 'tools/wm/**', '.github/workflows/wm.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: wm
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build dependencies
+        run: ../tools/wm/deps.sh
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wm
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Unit tests
+        run: cargo test --workspace --locked
+      - name: Headless integration test
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/runtime"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          cargo build --locked -p aerolith-wm
+          tests/headless.sh
+      - name: Packaging scripts
+        run: shellcheck packaging/aerolith-session packaging/install.sh packaging/uninstall.sh packaging/PKGBUILD

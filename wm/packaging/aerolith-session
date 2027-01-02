@@ -1,0 +1,69 @@
+#!/bin/sh
+# Starts AEROLITH from a login screen or a virtual terminal.
+# Nothing here may stop a login: every optional step is skipped when it fails.
+# No `set -e` for that reason.
+
+self=$0
+case $self in
+    */*) ;;
+    *) self=$(command -v -- "$self") ;;
+esac
+bindir=$(dirname -- "$self")
+bindir=$(CDPATH='' cd -- "$bindir" && pwd)
+self=$bindir/${self##*/}
+
+# Tells the outer copy of this script (below) that the login shell got here.
+if [ -n "${AEROLITH_LOGIN_MARKER:-}" ]; then
+    : >"$AEROLITH_LOGIN_MARKER"
+    unset AEROLITH_LOGIN_MARKER
+fi
+
+if [ -t 0 ] && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+    echo "A desktop is already running here. To try AEROLITH in a window: aerolith-wm --nested" >&2
+    exit 1
+fi
+
+# Read the user's login environment (~/.profile and the like), once. A login
+# screen gives no terminal; from a virtual terminal it is loaded already.
+# If the shell never gets back to this script, carry on without it.
+if [ -z "${AEROLITH_LOGIN:-}" ] && [ ! -t 0 ] && [ "$#" -eq 0 ] && [ -w "${XDG_RUNTIME_DIR:-/nonexistent}" ]; then
+    case ${SHELL##*/} in
+        sh | bash | dash | zsh | ksh | fish)
+            marker=$XDG_RUNTIME_DIR/aerolith-login.$$
+            rm -f "$marker"
+            AEROLITH_LOGIN=1 AEROLITH_LOGIN_MARKER=$marker "$SHELL" -l -c "exec '$self'"
+            status=$?
+            if [ -e "$marker" ]; then
+                rm -f "$marker"
+                exit "$status"
+            fi
+            echo "AEROLITH: your login shell did not start the session; starting without it." >&2
+            ;;
+    esac
+fi
+export AEROLITH_LOGIN=1
+
+# Left over from a greeter or a session that crashed: with these set, the
+# compositor would try to open a window instead of using the screen.
+unset WAYLAND_DISPLAY DISPLAY
+export XDG_CURRENT_DESKTOP=aerolith
+export XDG_SESSION_DESKTOP=aerolith
+export XDG_SESSION_TYPE=wayland
+
+# After a crash the session target is still up, with the old display in it.
+if command -v systemctl >/dev/null 2>&1 && command -v pgrep >/dev/null 2>&1 &&
+    ! pgrep -u "$(id -u)" -x aerolith-wm >/dev/null 2>&1; then
+    systemctl --user stop aerolith-session.target >/dev/null 2>&1
+    systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY AEROLITH_SOCKET >/dev/null 2>&1
+fi
+
+wm=$bindir/aerolith-wm
+[ -x "$wm" ] || wm=aerolith-wm
+
+if [ -S /run/systemd/journal/stdout ] && command -v systemd-cat >/dev/null 2>&1; then
+    if [ -t 2 ]; then
+        echo "AEROLITH: the log is in the journal: journalctl -t aerolith -b" >&2
+    fi
+    exec systemd-cat --identifier=aerolith "$wm" "$@"
+fi
+exec "$wm" "$@"

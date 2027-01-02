@@ -1,107 +1,154 @@
 # aerolith
 
-AEROLITH is a desktop shell for Hyprland on Arch Linux, built with
-Quickshell: top bar, desktop, command overlay, window overview, system
-monitor, notifications, lock screen and app theming in one design.
+AEROLITH is a Wayland compositor with its desktop built in, written in Rust on
+[Smithay](https://github.com/Smithay/smithay), for Arch Linux and CachyOS.
+Window management, bar, desktop, launcher, notifications, volume and brightness
+display, and lock screen are one program, `aerolith-wm`. It needs neither
+Hyprland nor Quickshell.
 
-**Status: 0.1.0 alpha 1.** Usable day to day, with known gaps; the design is
-still being reworked. Start with **[docs/ALPHA.md](docs/ALPHA.md)**:
-requirements, install, update, known issues and how to report problems.
+## Status
 
-```bash
-git clone https://github.com/Fluxie02/aerolith.git ~/aerolith
-cd ~/aerolith && ./install.sh
+Early (0.2.0). It has been tested with software rendering and **not yet on real
+NVIDIA hardware**. Frame pacing, direct scanout, variable refresh and
+multi-monitor behaviour on real displays have not been measured. Keep another
+desktop or a text console available while you try it.
+
+## Install
+
+On Arch or CachyOS, as a package:
+
+```sh
+git clone https://github.com/Fluxie02/aerolith.git
+cd aerolith/wm/packaging
+makepkg -si
 ```
 
-## Installer
+The package builds from the repository's default branch on GitHub, not from
+your local changes.
 
-Run `./install.sh` interactively, or choose the integrations explicitly:
+Without a package, from your checkout (needs the build dependencies, see
+`tools/wm/deps.sh`):
 
-```bash
-./install.sh --yes --ai none --startup manual --direction piyti --intensity insane --scheme iris
-aerolith install --yes --ai none --startup manual --direction thears --dry-run
-aerolith status --json
-aerolith doctor --json
+```sh
+wm/packaging/install.sh                 # to /usr/local; sudo only to copy
+wm/packaging/uninstall.sh
 ```
 
-`--startup systemd` installs, reloads and enables the user service for the
-next graphical session, without starting it immediately. Switching startup
-modes removes the previous managed path; a reachable user bus is required
-when changing systemd startup or uninstalling it. Status reports the installed
-version and Git identity, with an offline “different local source” notice
-when commits differ. Doctor JSON includes partial failures and bounded checks;
-see [the alpha guide](docs/ALPHA.md).
+Then log out and choose **AEROLITH** on the login screen, or run
+`aerolith-session` on a virtual terminal.
 
-The installer asks for the application direction once: **PIYTI** (default,
-app windows become part of the shell instrument; the forward design) or
-**THEARS** (apps take on SHEAR's look; maintained). Non-interactive installs
-default to PIYTI. Reinstall/upgrade keeps the existing choice unless you pass
-`--direction piyti|thears`; restart the shell to apply an intentional change.
-There is no direction control in Settings.
+Optional programs: `xwayland-satellite` (X11 programs), `foot` (the default
+terminal), `xdg-desktop-portal-gtk` (file dialogs), `xdg-desktop-portal-wlr`
+0.8.0 or newer with `grim` and `slurp` (screen sharing and screenshots from
+applications).
 
-Fresh interactive installs also offer **Saturated** (default, standard
-information density) or **Insane** (even denser), then the 12 Spectra scheme
-names from the generated catalog, with **Limb** as default. Use
-`--intensity saturated|insane` and `--scheme <id>` to choose explicitly.
-Reinstalls, non-interactive installs and `--yes` keep existing values; absent
-values use the schema defaults, Saturated/Limb. These are ordinary live
-`theme.intensity` and `theme.scheme` settings in `config.json`, separate from
-installation metadata. Writes preserve other keys and refuse malformed JSON.
-Settings and the CLI can change them while the shell runs:
+## Try it in a window
 
-```bash
-aerolith intensity                 # show current value
-aerolith intensity insane --dry-run
-aerolith intensity insane
-aerolith scheme                    # show current ID
-aerolith scheme iris --dry-run
-aerolith scheme iris
+From another desktop, without installing anything:
+
+```sh
+cd wm
+cargo run --release -p aerolith-wm -- --nested
 ```
 
-The installation-owned `$XDG_CONFIG_HOME/aerolith/installation.json` (normally
-`~/.config/aerolith/installation.json`) holds `{"direction":"piyti"}` separately
-from the live Settings schema. Writes preserve unrelated keys and refuse broken
-JSON. `aerolith status` and `status --json` show the stored direction; shell IPC
-status shows the running direction. Missing/invalid values fall back to PIYTI
-in the shell, with a warning for invalid metadata. Uninstall keeps configuration
-for a later reinstall by default; `aerolith uninstall --remove-config` also
-removes this file, with the same modified-file protection as other owned files
-(`--force` removes modified owned files).
+The outer desktop may take the Super key before the nested window sees it.
+`aerolith-wm msg` with the nested session's `AEROLITH_SOCKET` works either way;
+terminals opened inside it have it set.
 
-Application themes are a separate opt-in. The interactive installer starts
-with nothing selected; non-interactive installs and `--yes` apply none unless
-you pass `--themes kitty,foot,hyprland`. `--no-themes` skips the prompt and
-keeps previously deployed themes. No third-party modification system is installed.
+## First keys
 
-```bash
-aerolith themes list
-aerolith themes apply kitty foot hyprland --scheme bathyal --dry-run
-aerolith themes apply kitty foot hyprland
-aerolith themes status --json
-aerolith themes remove kitty foot hyprland
+| Keys | What it does |
+|---|---|
+| Super (press and release), or Super+Space | Launcher |
+| Super+Return | Terminal |
+| Super+Q | Close the window |
+| Super+arrows or H J K L | Focus; add Shift to move the window |
+| Super+1 to 0 | Workspace; add Shift to send the window, Ctrl to go with it |
+| Super+Tab | All workspaces |
+| Super+F / M / V | Fullscreen / maximize / float |
+| Super+S, Super+Shift+S | Open the hatch / park a window in it |
+| Super+A, N, I | Controls, notifications, settings |
+| Print, Shift+Print, Alt+Print | Screenshot of screen, region, window |
+| Super+Shift+X | Lock |
+| Super+Escape | Lock, suspend, log out, power |
+| Super+F1 | All key bindings |
+
+## Settings
+
+`~/.config/aerolith/aerolith.toml`, all optional, read again when saved. Every
+key is described in [wm/docs/CONFIG.md](wm/docs/CONFIG.md).
+
+```sh
+aerolith-wm --check-config
 ```
 
-Exports use the installed direction and `config.json`'s `theme.scheme`
-(default `limb`); `themes apply --scheme` affects only that deployment.
-The installer's selected scheme is saved before exports deploy.
-`aerolith scheme` refreshes previously opted-in app themes through C06;
-Settings changes use the existing shell refresh service. Only opted-in apps
-are refreshed, and modified payloads are kept and reported. If refresh fails,
-the live shell scheme stays saved; resolve the reported app conflict and retry
-`aerolith themes refresh`. Includes are backed up and
-tracked separately in the ownership manifest. Removing themes, or a full
-uninstall, removes their blocks while retaining other user edits and modified
-theme files. btop and Qt exports need manual selection in the application.
-See [per-app mechanisms and limits](themes/README.md#installer-deployment-c05).
+## Control from a script
 
-## Claude Code + Codex sync
-
-Claude Code and Codex coordinate their work in this repository through a shared
-state file, `.ai_sync_hub.json`, and the helper in
-[`tools/agent-sync`](tools/agent-sync/README.md). The rules each agent follows
-are in [`AGENTS.md`](AGENTS.md) (Codex) and [`CLAUDE.md`](CLAUDE.md) (Claude Code).
-
-```bash
-python tools/agent-sync/agent_sync.py status   # show the current state
-python tools/agent-sync/agent_sync.py watch    # run the watcher (needs watchdog)
+```sh
+aerolith-wm msg --help
+aerolith-wm msg workspace 3          # any action from a key binding
+aerolith-wm msg windows              # also: outputs, workspaces, stats, version
+aerolith-wm msg capture shot.png
+aerolith-wm msg subscribe            # one line per change
 ```
+
+The socket is `$XDG_RUNTIME_DIR/aerolith-wm.$WAYLAND_DISPLAY.sock`: one JSON
+request per line, one JSON answer per line.
+
+## Troubleshooting
+
+**Log.** A login session writes to the journal:
+
+```sh
+journalctl -t aerolith -b
+```
+
+For more detail set `AEROLITH_LOG=debug` in `~/.profile`.
+
+**Black screen or frozen session.** Press Ctrl+Alt+F3 to go to a text console,
+log in, and run `pkill -x aerolith-wm`. Ctrl+Alt+F1 to F12 switch consoles as
+long as AEROLITH is still handling input. If it is not, log in from another
+machine over SSH, if you have set that up.
+
+**Wrong graphics card.** AEROLITH uses the first card with a monitor on it,
+trying the boot card first. To choose one, add this to `~/.profile`
+(`ls -l /dev/dri/by-path` shows which is which):
+
+```sh
+export AEROLITH_GPU=/dev/dri/card1
+```
+
+**"no seat".** Start it from a login screen or a virtual terminal, not from
+inside another desktop or over SSH.
+
+**The old shell starts too.** If you installed the Hyprland shell with
+`--startup systemd`, its service also starts here:
+`systemctl --user disable aerolith.service`.
+
+**Screen sharing does not work.** It needs PipeWire and
+`xdg-desktop-portal-wlr` 0.8.0 or newer. Ubuntu 24.04 ships an older version.
+
+## For developers
+
+The map of the code and its rules are in
+[wm/ARCHITECTURE.md](wm/ARCHITECTURE.md).
+
+```sh
+tools/wm/deps.sh
+cd wm
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+tests/headless.sh                    # real clients, no GPU needed
+```
+
+## The Hyprland version
+
+The earlier AEROLITH, a Quickshell shell for Hyprland, is still in this
+repository (`shell/`, `installer/`, `./install.sh`). It only gets fixes for
+reported problems. See [docs/ALPHA.md](docs/ALPHA.md) to install it,
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md) for its settings and
+[ARCHITECTURE.md](ARCHITECTURE.md) for its design.
+
+## Licence
+
+GPL-3.0, see [LICENSE](LICENSE).

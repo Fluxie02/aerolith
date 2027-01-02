@@ -1,0 +1,320 @@
+# AEROLITH settings
+#
+# This file lives at ~/.config/aerolith/aerolith.toml. Everything in it is
+# optional: AEROLITH works with an empty file.
+#
+# A line that starts with `#` and no space is a setting showing its default.
+# Remove the `#` to change it. Lines that start with `# ` are explanations.
+# The [section] headers are already active, so a setting you uncomment is in
+# the right place. Reload with Super+Shift+R.
+#
+# A mistake never stops the desktop: the wrong value is reported with its line
+# number and the default is used instead.
+
+# Command lines started once when you log in.
+# Example:  autostart = ["nm-applet", "swaybg -c 000000"]
+#autostart = []
+
+[general]
+# How new windows are arranged: "dwindle" or "master".
+#layout = "dwindle"
+# Space between windows, in pixels.
+#inner-gap = 8
+# Space between windows and the edge of the screen.
+#outer-gap = 8
+# Drop the gaps when a workspace shows only one window.
+#smart-gaps = true
+# Width of the line around windows. 0 removes it.
+#border = 2
+# The window under the mouse gets the keyboard.
+#focus-follows-mouse = true
+# How many workspaces always exist (1 to 100).
+#workspaces = 5
+# The terminal that Super+Return opens.
+#terminal = "foot"
+# Ask before quitting, restarting or shutting down from a key.
+#confirm-exit = true
+# Run X11 programs too.
+#xwayland = true
+# Where screenshots are saved. `~` is your home folder.
+#screenshot-dir = "~/Pictures/Screenshots"
+
+[input]
+# Keyboard, mouse and touchpad.
+# Keyboard layout, for example "us" or "de,us". Empty: the system's choice.
+#kb-layout = ""
+# Layout variant, for example "nodeadkeys".
+#kb-variant = ""
+# XKB options, for example "caps:escape".
+#kb-options = ""
+# Keyboard model. Rarely needed.
+#kb-model = ""
+# Key repeats per second when a key is held.
+#repeat-rate = 30
+# Milliseconds before a held key starts repeating.
+#repeat-delay = 400
+# Turn Num Lock on at login.
+#numlock = true
+# Mouse speed from -1.0 (slow) to 1.0 (fast).
+#pointer-speed = 0.0
+# "flat" (no acceleration) or "adaptive". Empty: the device's own choice.
+#accel-profile = ""
+# Scroll the content, not the view, with a mouse wheel.
+#natural-scroll = false
+# Multiplies scrolling distance (0.01 to 20).
+#scroll-factor = 1.0
+# Tap the touchpad to click.
+#touchpad-tap = true
+# Natural scrolling on the touchpad.
+#touchpad-natural-scroll = true
+# Ignore the touchpad while you type.
+#touchpad-disable-while-typing = true
+# Cursor theme name.
+#cursor-theme = "default"
+# Cursor size in pixels (8 to 256).
+#cursor-size = 24
+
+# One section per screen, by connector name ("DP-1") or by description.
+# `aerolith-wm msg outputs` lists them. Every key is optional:
+#
+#   [output."DP-1"]
+#   enabled = true            # false turns the screen off
+#   mode = "3840x2160@144"    # size and refresh in Hz; default: the best one
+#   scale = 1.5               # default: chosen from the screen's pixel density
+#   position = "2560,0"       # default: to the right of the previous screen
+#   rotate = 0                # 0, 90, 180 or 270
+#   flipped = false           # mirror the picture
+#   vrr = "fullscreen"        # variable refresh: "off", "fullscreen" or "on"
+#   oled = false              # true black behind the desktop
+#   bar = true                # show the bar on this screen
+#   workspaces = []           # workspace numbers that live here, like [1, 2, 3]
+
+[theme]
+# Colour scheme id.
+#scheme = "limb"
+# Animations: "full", "reduced" or "off".
+#motion = "full"
+# Spacing: "compact", "standard" or "comfortable".
+#density = "standard"
+# Text size in percent: 100, 112, 125 or 150.
+#text-size = 100
+# Fonts: one for text, one for numbers and code.
+#font-sans = "Inter"
+#font-mono = "JetBrains Mono"
+
+[theme.palette]
+# Replace single colours of the scheme, by role, as "#rrggbb".
+# Example:  signal = "#ff8800"
+
+[bar]
+# Show the bar at all.
+#enabled = true
+# "top" or "bottom".
+#edge = "top"
+# What the bar shows.
+#window-title = true
+#media = true
+#audio = true
+#network = true
+#bluetooth = true
+#battery = true
+# CPU and memory use. Off by default because it has to wake up regularly.
+#telemetry = false
+# 24-hour clock.
+#clock-24h = true
+# Show seconds in the clock (wakes up every second).
+#seconds = false
+
+[desktop]
+# Draw the AEROLITH desktop behind your windows.
+#enabled = true
+# A PNG or JPEG picture, for example "~/Pictures/earth.png". Empty: plain field.
+#wallpaper = ""
+# Pinned app ids, like ["org.mozilla.firefox"]. Empty: your most used apps.
+#apps = []
+
+[gaming]
+# Hand fullscreen pictures straight to the screen.
+#direct-scanout = true
+# Hold back notifications while something is fullscreen.
+#quiet-fullscreen = true
+
+[idle]
+# Times are in seconds without input. 0 turns a step off.
+# Lock the screen.
+#lock-after = 600
+# Turn the displays off.
+#displays-off-after = 660
+# Suspend the computer.
+#suspend-after = 0
+# Lock before the computer sleeps, whatever caused it.
+#lock-before-sleep = true
+
+[notifications]
+# Run the built-in notification server.
+#enabled = true
+# How long a popup stays, in milliseconds.
+#timeout-ms = 6000
+
+[env]
+# Variables set for every program AEROLITH starts.
+# Example:  MOZ_ENABLE_WAYLAND = "1"
+
+[workspace-names]
+# Names shown instead of numbers.
+# Example:  1 = "web"
+
+# Window rules. Each needs an `app-id` or a `title`; `*` matches anything and
+# upper and lower case are the same. All matching rules apply, later ones win.
+#
+#   [[rule]]
+#   app-id = "steam_app_*"
+#   title = "*"
+#   workspace = 5             # open there
+#   floating = false
+#   size = "1200x800"         # for floating windows
+#   fullscreen = true
+#   parked = false            # open hidden in the hatch
+#   no-focus = false          # do not take the keyboard
+
+[binds]
+# Keys to actions. Modifiers are Super, Ctrl, Alt and Shift; the key is an XKB
+# name, a digit, MouseLeft/Right/Middle/Back/Forward, WheelUp/WheelDown, or
+# VolumeUp, VolumeDown, Mute, MicMute, BrightnessUp, BrightnessDown, Play, Next,
+# Previous, Print. "Super" alone means pressing and releasing it.
+#
+# Write  "keys" = "action"  or, to repeat while held or to work on the lock
+# screen:  "keys" = { do = "volume +5", repeat = true, locked = true }
+# Your line replaces the default for the same keys, including repeat and locked.
+# "none" removes a default:  "Super+C" = "none"
+#
+# Actions include: spawn <command>, launch-app <id>, close-window, focus left,
+# move right, resize-width +5, workspace 3, move-to-workspace 3, panel launcher,
+# volume -5, screenshot, lock, set-config theme.motion off, reload-config, quit.
+# Super+F1 shows everything that is bound.
+#
+# Super+L moves focus right, so locking is Super+Shift+X.
+# Super+Return follows general.terminal until you bind it yourself.
+#
+# Programs and windows
+#"Super+Return" = "spawn foot"
+#"Super+Q" = "close-window"
+#"Super+Space" = "panel launcher"
+#"Super" = "panel launcher"
+#"Super+Tab" = "panel overview"
+#"Alt+Tab" = "focus-last"
+#"Super+F" = "toggle-fullscreen"
+#"Super+M" = "toggle-maximize"
+#"Super+V" = "toggle-floating"
+#"Super+T" = "toggle-split"
+#"Super+Y" = "cycle-layout"
+#
+# Focus and move (arrows or H J K L)
+#"Super+Left" = "focus left"
+#"Super+Shift+Left" = "move left"
+#"Super+H" = "focus left"
+#"Super+Shift+H" = "move left"
+#"Super+Down" = "focus down"
+#"Super+Shift+Down" = "move down"
+#"Super+J" = "focus down"
+#"Super+Shift+J" = "move down"
+#"Super+Up" = "focus up"
+#"Super+Shift+Up" = "move up"
+#"Super+K" = "focus up"
+#"Super+Shift+K" = "move up"
+#"Super+Right" = "focus right"
+#"Super+Shift+Right" = "move right"
+#"Super+L" = "focus right"
+#"Super+Shift+L" = "move right"
+#
+# Resize
+#"Super+Ctrl+Left" = { do = "resize-width -5", repeat = true }
+#"Super+Ctrl+Right" = { do = "resize-width +5", repeat = true }
+#"Super+Ctrl+Up" = { do = "resize-height -5", repeat = true }
+#"Super+Ctrl+Down" = { do = "resize-height +5", repeat = true }
+#
+# Workspaces: show, send a window (Shift), go along with it (Ctrl)
+#"Super+1" = "workspace 1"
+#"Super+Shift+1" = "move-to-workspace 1"
+#"Super+Ctrl+1" = "take-to-workspace 1"
+#"Super+2" = "workspace 2"
+#"Super+Shift+2" = "move-to-workspace 2"
+#"Super+Ctrl+2" = "take-to-workspace 2"
+#"Super+3" = "workspace 3"
+#"Super+Shift+3" = "move-to-workspace 3"
+#"Super+Ctrl+3" = "take-to-workspace 3"
+#"Super+4" = "workspace 4"
+#"Super+Shift+4" = "move-to-workspace 4"
+#"Super+Ctrl+4" = "take-to-workspace 4"
+#"Super+5" = "workspace 5"
+#"Super+Shift+5" = "move-to-workspace 5"
+#"Super+Ctrl+5" = "take-to-workspace 5"
+#"Super+6" = "workspace 6"
+#"Super+Shift+6" = "move-to-workspace 6"
+#"Super+Ctrl+6" = "take-to-workspace 6"
+#"Super+7" = "workspace 7"
+#"Super+Shift+7" = "move-to-workspace 7"
+#"Super+Ctrl+7" = "take-to-workspace 7"
+#"Super+8" = "workspace 8"
+#"Super+Shift+8" = "move-to-workspace 8"
+#"Super+Ctrl+8" = "take-to-workspace 8"
+#"Super+9" = "workspace 9"
+#"Super+Shift+9" = "move-to-workspace 9"
+#"Super+Ctrl+9" = "take-to-workspace 9"
+#"Super+0" = "workspace 10"
+#"Super+Shift+0" = "move-to-workspace 10"
+#"Super+Ctrl+0" = "take-to-workspace 10"
+#"Super+PageUp" = "workspace-previous"
+#"Super+PageDown" = "workspace-next"
+#"Super+WheelUp" = "workspace-previous"
+#"Super+WheelDown" = "workspace-next"
+#"Super+grave" = "workspace-last"
+#
+# Screens
+#"Super+comma" = "focus-output left"
+#"Super+period" = "focus-output right"
+#"Super+Shift+comma" = "move-to-output left"
+#"Super+Shift+period" = "move-to-output right"
+#
+# The hatch and the panels
+#"Super+S" = "toggle-hatch"
+#"Super+Shift+S" = "park-window"
+#"Super+N" = "panel notifications"
+#"Super+A" = "panel controls"
+#"Super+I" = "panel settings"
+#"Super+Escape" = "panel session"
+#"Ctrl+Shift+Escape" = "panel system"
+#"Super+F1" = "panel help"
+#
+# Session and screenshots
+#"Super+Shift+X" = "lock"
+#"Print" = "screenshot"
+#"Shift+Print" = "screenshot-region"
+#"Alt+Print" = "screenshot-window"
+#"Super+Shift+R" = "reload-config"
+#"Super+Shift+E" = "quit"
+#
+# Media keys
+#"VolumeUp" = { do = "volume +5", repeat = true, locked = true }
+#"VolumeDown" = { do = "volume -5", repeat = true, locked = true }
+#"Mute" = { do = "toggle-mute", locked = true }
+#"MicMute" = { do = "toggle-mic-mute", locked = true }
+#"BrightnessUp" = { do = "brightness +5", repeat = true, locked = true }
+#"BrightnessDown" = { do = "brightness -5", repeat = true, locked = true }
+#"Play" = { do = "media-play-pause", locked = true }
+#"Next" = { do = "media-next", locked = true }
+#"Previous" = { do = "media-previous", locked = true }
+#
+# Virtual terminals
+#"Ctrl+Alt+F1" = { do = "switch-vt 1", locked = true }
+#"Ctrl+Alt+F2" = { do = "switch-vt 2", locked = true }
+#"Ctrl+Alt+F3" = { do = "switch-vt 3", locked = true }
+#"Ctrl+Alt+F4" = { do = "switch-vt 4", locked = true }
+#"Ctrl+Alt+F5" = { do = "switch-vt 5", locked = true }
+#"Ctrl+Alt+F6" = { do = "switch-vt 6", locked = true }
+#"Ctrl+Alt+F7" = { do = "switch-vt 7", locked = true }
+#"Ctrl+Alt+F8" = { do = "switch-vt 8", locked = true }
+#"Ctrl+Alt+F9" = { do = "switch-vt 9", locked = true }
+#"Ctrl+Alt+F10" = { do = "switch-vt 10", locked = true }
+#"Ctrl+Alt+F11" = { do = "switch-vt 11", locked = true }
+#"Ctrl+Alt+F12" = { do = "switch-vt 12", locked = true }
