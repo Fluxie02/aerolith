@@ -264,9 +264,6 @@ impl Aerolith {
     }
 
     fn cursor_for(&mut self, i: usize) -> Option<(Point<f64, Logical>, CursorShown)> {
-        if self.input.hide_cursor {
-            return None;
-        }
         let o = &self.outputs[i];
         let pos = self.pointer_pos;
         let rect = o.rect();
@@ -296,7 +293,7 @@ impl Aerolith {
         let o = &self.outputs[i];
         let area = o.rect();
         let scale = o.scale();
-        let colors = aerolith_shell::colors(&self.config, o.config.oled);
+        let colors = o.colors;
         let whole = px_rect(Point::default(), area.w, area.h, scale);
         let mut p = Painter {
             renderer,
@@ -487,9 +484,28 @@ impl Aerolith {
         match &mut self.outputs[i].redraw {
             r @ Redraw::Idle => *r = Redraw::Queued,
             Redraw::Queued => {}
+            Redraw::WaitingForTimer {
+                token,
+                pointer: true,
+                ..
+            } => {
+                self.handle.remove(*token);
+                self.outputs[i].redraw = Redraw::Queued;
+            }
             Redraw::WaitingForVblank { again } | Redraw::WaitingForTimer { again, .. } => {
                 *again = true
             }
+        }
+    }
+
+    /// Only the pointer moved. If it waits for a window to draw, that is enough.
+    pub fn queue_pointer(&mut self, i: usize) {
+        let waits = matches!(
+            self.outputs[i].redraw,
+            Redraw::WaitingForTimer { pointer: true, .. }
+        );
+        if !waits {
+            self.queue_redraw(i);
         }
     }
 
@@ -531,7 +547,7 @@ impl Aerolith {
             if matches!(self.outputs[i].redraw, Redraw::Queued) {
                 let now = self.clock.now().into();
                 if let Some(wait) = self.outputs[i].pacer.wait(now) {
-                    self.wait(i, wait, true);
+                    self.wait(i, wait, true, false);
                 }
             }
         }
@@ -559,16 +575,20 @@ impl Aerolith {
         let Some((submitted, states, animating)) = result else {
             // Not possible now (paused, no GPU); whoever changes that redraws.
             self.outputs[i].redraw = Redraw::Idle;
+            self.outputs[i].pacer.not_shown();
             return;
         };
-        self.outputs[i].pacer.drawn(start, self.clock.now().into());
+        let pacer = &mut self.outputs[i].pacer;
+        pacer.drawn(start, self.clock.now().into());
+        if !matches!(submitted, Submitted::Queued { .. }) {
+            pacer.not_shown();
+        }
 
-        self.outputs[i].animating = animating;
         let on_screen = match submitted {
             Submitted::Shown | Submitted::Unchanged => true,
             // A display tells when. A window has no such moment.
             Submitted::Queued { .. } => !self.backend.has_vblanks(),
-            Submitted::Again | Submitted::Failed => false,
+            Submitted::PointerWaits | Submitted::Again | Submitted::Failed => false,
         };
         if on_screen && self.lock.is_locked() {
             self.outputs[i].locked_frame = true;
@@ -587,6 +607,11 @@ impl Aerolith {
                 self.stats.frames_empty += 1;
                 self.wait_one_refresh(i, animating);
             }
+            // No frame callbacks: nothing was shown, and they would make a
+            // window that draws nothing new ask again and again.
+            Submitted::PointerWaits => {
+                return self.wait(i, self.outputs[i].refresh_interval(), true, true);
+            }
             Submitted::Again => self.wait_one_refresh(i, true),
             Submitted::Failed => self.wait_one_refresh(i, animating),
         }
@@ -596,10 +621,10 @@ impl Aerolith {
 
     /// Without a vblank to wait for, this keeps clients at the refresh rate.
     fn wait_one_refresh(&mut self, i: usize, again: bool) {
-        self.wait(i, self.outputs[i].refresh_interval(), again);
+        self.wait(i, self.outputs[i].refresh_interval(), again, false);
     }
 
-    fn wait(&mut self, i: usize, time: Duration, again: bool) {
+    fn wait(&mut self, i: usize, time: Duration, again: bool, pointer: bool) {
         let name = self.outputs[i].name.clone();
         let timer = Timer::from_duration(time);
         let token = self.handle.insert_source(timer, move |_, _, state| {
@@ -609,7 +634,11 @@ impl Aerolith {
             TimeoutAction::Drop
         });
         self.outputs[i].redraw = match token {
-            Ok(token) => Redraw::WaitingForTimer { token, again },
+            Ok(token) => Redraw::WaitingForTimer {
+                token,
+                again,
+                pointer,
+            },
             Err(_) => Redraw::Idle,
         };
     }
@@ -666,7 +695,9 @@ impl Aerolith {
                 }
             }
             for layer in layer_map_for_output(&o.output).layers() {
-                with_popups(layer.wl_surface());
+                if o.shows_layer(layer.layer()) {
+                    with_popups(layer.wl_surface());
+                }
             }
         }
         let pos = self.pointer_pos;
@@ -732,8 +763,14 @@ impl Aerolith {
         }
     }
 
+    /// The displays show no windows, wherever those are.
+    pub fn windows_covered(&self) -> bool {
+        self.lock.is_locked() || self.idle.displays_off
+    }
+
     /// Windows out of view get one frame per second, and only if they ask:
-    /// enough for a browser or a call not to hang.
+    /// enough for a browser or a call not to hang. To call when windows go out
+    /// of view, because they may have asked already.
     pub fn arm_hidden_frames(&mut self) {
         if self.hidden_timer {
             return;
@@ -743,8 +780,10 @@ impl Aerolith {
             state.hidden_timer = false;
             let time: Duration = state.clock.now().into();
             let mut waiting = Vec::new();
+            let covered = state.windows_covered();
+            let hidden = |w: &&Mapped| covered || w.output.is_none();
             if let Some(output) = state.outputs.first().map(|o| o.output.clone()) {
-                for w in state.windows.values().filter(|w| w.output.is_none()) {
+                for w in state.windows.values().filter(hidden) {
                     send_frames_surface_tree(w.surface(), &output, time, None, |_, _| {
                         Some(output.clone())
                     });

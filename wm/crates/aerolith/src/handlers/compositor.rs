@@ -2,6 +2,7 @@
 
 use std::cell::Cell;
 
+use smithay::backend::renderer::sync::Fence;
 use smithay::backend::renderer::utils::{
     import_surface, on_commit_buffer_handler, with_renderer_surface_state,
 };
@@ -83,6 +84,9 @@ impl CompositorHandler for Aerolith {
                 };
             }
             if let Some(acquire) = acquire {
+                if acquire.is_signaled() {
+                    return; // The GPU is done already.
+                }
                 wait_for!(acquire.generate_blocker());
             }
             wait_for!(dmabuf.generate_blocker(Interest::READ));
@@ -233,11 +237,11 @@ impl Aerolith {
             .clone()
             .and_then(|n| self.output_index(&n))
         {
-            Some(i) => {
+            Some(i) if !self.windows_covered() => {
                 self.import_early(surface);
                 self.queue_redraw(i);
             }
-            None => self.arm_hidden_frames(),
+            _ => self.arm_hidden_frames(),
         }
     }
 
@@ -278,13 +282,14 @@ impl Aerolith {
                 self.mapped_layers.retain(|s| s != root);
             }
         }
-        if zone_changed {
-            self.outputs_changed();
-        } else if newly {
-            self.update_focus();
-            self.refresh_pointer();
+        if zone_changed || newly {
+            self.layer_changed(i, zone_changed);
+        } else {
+            self.update_focus(); // It may want the keyboard now.
+            if self.outputs[i].shows_layer(layer.layer()) {
+                self.queue_redraw(i);
+            }
         }
-        self.queue_redraw(i);
         true
     }
 }

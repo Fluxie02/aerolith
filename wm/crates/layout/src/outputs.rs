@@ -56,13 +56,12 @@ impl Layout {
             .outputs
             .iter()
             .position(|o| o.name != name && o.active == ws);
-        if let Some(o) = self.outputs.iter_mut().find(|o| o.name == name) {
+        if let Some(o) = self.output_mut(name) {
             o.active = ws;
         }
         self.ws_mut(ws).output = Some(name.to_string());
         if let Some(i) = other {
             let loser = self.outputs[i].name.clone();
-            self.outputs[i].active = 0;
             let free = self.free_workspace(&loser);
             self.outputs[i].active = free;
             self.ws_mut(free).output = Some(loser);
@@ -90,7 +89,7 @@ impl Layout {
                 Some(on) if on != name => {
                     // Swap it away from the wrong screen.
                     let free = self.free_workspace(&on);
-                    if let Some(o) = self.outputs.iter_mut().find(|o| o.name == on) {
+                    if let Some(o) = self.output_mut(&on) {
                         o.active = free;
                     }
                     self.ws_mut(free).output = Some(on);
@@ -107,7 +106,7 @@ impl Layout {
     }
 
     pub fn set_output_area(&mut self, name: &str, area: Rect, usable: Rect) {
-        if let Some(o) = self.outputs.iter_mut().find(|o| o.name == name) {
+        if let Some(o) = self.output_mut(name) {
             o.area = sane(area);
             o.usable = sane(usable);
             self.sync();
@@ -120,7 +119,6 @@ impl Layout {
         let Some(at) = self.outputs.iter().position(|o| o.name == name) else {
             return;
         };
-        self.current = self.current_ws();
         let gone = self.outputs.remove(at);
         self.unplugged.insert(gone.name.clone(), gone.active);
         let heir = self.outputs.first().map(|o| o.name.clone());

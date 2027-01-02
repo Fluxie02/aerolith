@@ -67,9 +67,12 @@ impl<T: Clone + PartialEq> Changed<T> {
     }
     pub(crate) fn send(&mut self, sink: &Sink, value: T, event: impl FnOnce(T) -> ServiceEvent) {
         if self.0.as_ref() != Some(&value) {
-            self.0 = Some(value.clone());
-            sink.emit(event(value));
+            sink.emit(event(value.clone()));
+            self.0 = Some(value);
         }
+    }
+    pub(crate) fn last(&self) -> Option<&T> {
+        self.0.as_ref()
     }
 }
 
@@ -143,11 +146,8 @@ impl Services {
         send: impl Fn(ServiceEvent) + Send + Sync + 'static,
     ) -> Services {
         let sink = Sink::new(send);
-        let sysfs = options
-            .sysfs
-            .clone()
-            .unwrap_or_else(|| PathBuf::from("/sys"));
         let fake = options.sysfs.is_some();
+        let sysfs = options.sysfs.unwrap_or_else(|| PathBuf::from("/sys"));
 
         let (audio, rx) = sys::mailbox();
         spawn("audio", &sink, move |s| audio::run(rx, s));
@@ -159,7 +159,7 @@ impl Services {
         });
 
         let (apps, rx) = sys::mailbox();
-        let theme = options.icon_theme.clone();
+        let theme = options.icon_theme;
         spawn("apps", &sink, move |s| apps::run(theme, rx, s));
 
         let (telemetry, rx) = sys::mailbox();

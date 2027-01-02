@@ -11,10 +11,9 @@ node_modules/
 .qmlls.ini
 
 # Packaging artefacts
-/packaging/arch/src/
-/packaging/arch/pkg/
-/packaging/arch/*.pkg.tar.*
-/packaging/arch/*.tar.gz
+/wm/packaging/src/
+/wm/packaging/pkg/
+/wm/packaging/*.pkg.tar.*
 
 # Never commit local configuration, logs or credentials
 *.log

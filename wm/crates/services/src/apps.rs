@@ -22,8 +22,8 @@ pub(crate) struct Env {
     pub(crate) data: Vec<PathBuf>,
     pub(crate) home: Option<PathBuf>,
     pub(crate) path: Vec<PathBuf>,
-    /// Locale such as `de_DE.UTF-8@euro`.
-    pub(crate) locale: String,
+    /// Keys tried for a localised value, best first.
+    pub(crate) locales: Vec<String>,
     pub(crate) desktops: Vec<String>,
 }
 
@@ -41,10 +41,12 @@ impl Env {
                 .chain(std::env::split_paths(&dirs).filter(|p| p.is_absolute()))
                 .collect(),
             path: std::env::split_paths(&var("PATH").unwrap_or_default()).collect(),
-            locale: var("LC_ALL")
-                .or_else(|| var("LC_MESSAGES"))
-                .or_else(|| var("LANG"))
-                .unwrap_or_default(),
+            locales: locale_keys(
+                &var("LC_ALL")
+                    .or_else(|| var("LC_MESSAGES"))
+                    .or_else(|| var("LANG"))
+                    .unwrap_or_default(),
+            ),
             desktops: var("XDG_CURRENT_DESKTOP")
                 .unwrap_or_else(|| "AEROLITH".into())
                 .split(':')
@@ -55,7 +57,7 @@ impl Env {
     }
 }
 
-/// Keys tried for a localised value, best first.
+/// The keys for a locale such as `de_DE.UTF-8@euro`.
 fn locale_keys(locale: &str) -> Vec<String> {
     let (rest, modifier) = match locale.split_once('@') {
         Some((r, m)) => (r, Some(m)),
@@ -185,9 +187,8 @@ pub(crate) fn parse_entry(text: &str, id: &str, file: &Path, env: &Env) -> Optio
     }
     let get = |key: &str| keys.get(key).copied();
     let flag = |key: &str| get(key) == Some("true");
-    let locales = locale_keys(&env.locale);
     let localised = |key: &str| {
-        locales
+        env.locales
             .iter()
             .find_map(|l| get(&format!("{key}[{l}]")))
             .or_else(|| get(key))
@@ -253,14 +254,14 @@ fn walk(
     }
 }
 
-/// All visible applications sorted by name, and the directories read.
-pub(crate) fn scan(env: &Env, theme: Option<&str>) -> (Vec<App>, Vec<PathBuf>) {
+/// All visible applications sorted by name.
+pub(crate) fn scan(env: &Env, theme: Option<&str>) -> Vec<App> {
     let mut found = Vec::new();
     let mut seen = HashSet::new();
-    let mut dirs = Vec::new();
     for data in &env.data {
         let mut files = Vec::new();
-        walk(&data.join("applications"), "", 0, &mut files, &mut dirs);
+        let apps = data.join("applications");
+        walk(&apps, "", 0, &mut files, &mut Vec::new());
         for (id, path) in files {
             // The first directory wins, even when its entry hides the app.
             if !seen.insert(id.clone()) {
@@ -288,7 +289,7 @@ pub(crate) fn scan(env: &Env, theme: Option<&str>) -> (Vec<App>, Vec<PathBuf>) {
         })
         .collect();
     apps.sort_by_cached_key(|a| (a.name.to_lowercase(), a.id.clone()));
-    (apps, dirs)
+    apps
 }
 
 /// Inotify watches for one scan.
@@ -341,7 +342,7 @@ pub(crate) fn run(theme: Option<String>, inbox: Inbox, sink: Sink) {
     let mut state = Changed::new();
     loop {
         let watches = Watches::new(&env);
-        let apps = scan(&env, theme.as_deref()).0;
+        let apps = scan(&env, theme.as_deref());
         state.send(&sink, Arc::new(apps), ServiceEvent::Apps);
         let fd = watches.as_ref().map_or(-1, |w| w.inotify.fd());
         let mut first: Option<Instant> = None;
@@ -355,16 +356,13 @@ pub(crate) fn run(theme: Option<String>, inbox: Inbox, sink: Sink) {
             if wait == Some(Duration::ZERO) {
                 break;
             }
-            let ready = sys::poll(&[inbox.fd(), fd], wait);
+            let ready = sys::poll([inbox.fd(), fd], wait);
             if ready[1] && watches.as_ref().is_some_and(Watches::changed) {
                 last = Instant::now();
                 first.get_or_insert(last);
             }
-            inbox.clear();
-            while let Ok(input) = inbox.rx.try_recv() {
-                if matches!(input, Input::Stop) {
-                    return;
-                }
+            if inbox.take().any(|input| matches!(input, Input::Stop)) {
+                return;
             }
         }
     }
@@ -380,7 +378,7 @@ mod tests {
             data,
             home: None,
             path: vec!["/bin".into(), "/usr/bin".into()],
-            locale: "de_DE.UTF-8".into(),
+            locales: locale_keys("de_DE.UTF-8"),
             desktops: vec!["AEROLITH".into()],
         }
     }
@@ -419,7 +417,7 @@ mod tests {
         entry(&low, "gnome.desktop", "OnlyShowIn=GNOME;");
         entry(&low, "not.desktop", "NotShowIn=AEROLITH;");
         entry(&low, "missing.desktop", "TryExec=/no/such/program");
-        let (apps, _) = scan(&env(vec![high, low]), None);
+        let apps = scan(&env(vec![high, low]), None);
         let ids: Vec<_> = apps.iter().map(|a| a.id.as_str()).collect();
         assert_eq!(ids, ["shown", "sub-inner"]);
         assert_eq!(apps[0].name, "Gezeigt");

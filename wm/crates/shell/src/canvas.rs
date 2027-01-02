@@ -213,12 +213,38 @@ fn paint_for(c: Rgba) -> Paint<'static> {
     p
 }
 
+/// The line through `points`, not closed.
+fn through(points: impl Iterator<Item = (f32, f32)>) -> PathBuilder {
+    let mut pb = PathBuilder::new();
+    for (i, (x, y)) in points.enumerate() {
+        if i == 0 {
+            pb.move_to(x, y);
+        } else {
+            pb.line_to(x, y);
+        }
+    }
+    pb
+}
+
+fn float((x, y): (i32, i32)) -> (f32, f32) {
+    (x as f32, y as f32)
+}
+
 /// Draws what touches `area` into `target`, whose origin is `area`'s. Glyphs
 /// must have been prepared (`Fonts::prepare`), so that threads can share them.
 pub fn replay(list: &List, fonts: &Fonts, target: &mut Pixmap, area: Rect) {
     let (ox, oy) = (area.x, area.y);
     let shift = Transform::from_translate(-ox as f32, -oy as f32);
     let (w, h) = (target.width() as i32, target.height() as i32);
+    // A line wider than a pixel.
+    let stroke = |target: &mut Pixmap, pb: PathBuilder, width: i32, c: Rgba| {
+        let Some(path) = pb.finish() else { return };
+        let stroke = Stroke {
+            width: width as f32,
+            ..Stroke::default()
+        };
+        target.stroke_path(&path, &paint_for(c), &stroke, shift, None);
+    };
     for op in list.touching(area) {
         match op {
             Op::Fill { r, c } => {
@@ -262,53 +288,28 @@ pub fn replay(list: &List, fonts: &Fonts, target: &mut Pixmap, area: Rect) {
                     thin_line(points, target, area, *c);
                     continue;
                 }
-                let mut pb = PathBuilder::new();
-                if sweep >= 3600 {
+                let pb = if sweep >= 3600 {
+                    let mut pb = PathBuilder::new();
                     pb.push_circle(*cx as f32, *cy as f32, *radius as f32);
+                    pb
                 } else {
-                    for (i, (x, y)) in points.enumerate() {
-                        if i == 0 {
-                            pb.move_to(x, y);
-                        } else {
-                            pb.line_to(x, y);
-                        }
-                    }
-                }
-                let Some(path) = pb.finish() else { continue };
-                let stroke = Stroke {
-                    width: *width as f32,
-                    ..Stroke::default()
+                    through(points)
                 };
-                target.stroke_path(&path, &paint_for(*c), &stroke, shift, None);
+                stroke(target, pb, *width, *c);
             }
             Op::Poly { points, c } => {
-                let mut pb = PathBuilder::new();
-                for (i, p) in points.iter().enumerate() {
-                    if i == 0 {
-                        pb.move_to(p.0 as f32, p.1 as f32);
-                    } else {
-                        pb.line_to(p.0 as f32, p.1 as f32);
-                    }
-                }
+                let mut pb = through(points.iter().copied().map(float));
                 pb.close();
                 let Some(path) = pb.finish() else { continue };
                 target.fill_path(&path, &paint_for(*c), FillRule::Winding, shift, None);
             }
             Op::Line { a, b, width, c } => {
+                let points = [*a, *b].map(float).into_iter();
                 if *width <= 1 {
-                    let points = [*a, *b].map(|p| (p.0 as f32, p.1 as f32));
-                    thin_line(points.into_iter(), target, area, *c);
-                    continue;
+                    thin_line(points, target, area, *c);
+                } else {
+                    stroke(target, through(points), *width, *c);
                 }
-                let mut pb = PathBuilder::new();
-                pb.move_to(a.0 as f32, a.1 as f32);
-                pb.line_to(b.0 as f32, b.1 as f32);
-                let Some(path) = pb.finish() else { continue };
-                let stroke = Stroke {
-                    width: *width as f32,
-                    ..Stroke::default()
-                };
-                target.stroke_path(&path, &paint_for(*c), &stroke, shift, None);
             }
             Op::Text { t, x, y, c } => {
                 fonts.draw(target.data_mut(), w, h, t, x - ox, y - oy, *c);

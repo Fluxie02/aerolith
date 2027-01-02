@@ -61,20 +61,35 @@ impl WlrLayerShellHandler for Aerolith {
 
     fn layer_destroyed(&mut self, surface: WlrLayerSurface) {
         self.mapped_layers.retain(|s| s != surface.wl_surface());
-        for o in &self.outputs {
-            let mut map = layer_map_for_output(&o.output);
+        for i in 0..self.outputs.len() {
+            let mut map = layer_map_for_output(&self.outputs[i].output);
             let layer = map
                 .layers()
                 .find(|l| l.layer_surface() == &surface)
                 .cloned();
             if let Some(layer) = layer {
+                let before = map.non_exclusive_zone();
                 map.unmap_layer(&layer);
+                let zone_changed = before != map.non_exclusive_zone();
                 drop(map);
-                self.outputs_changed();
-                self.refresh_pointer();
+                self.layer_changed(i, zone_changed);
                 return;
             }
         }
+    }
+}
+
+impl Aerolith {
+    /// A layer surface came, went, or wants the keyboard differently.
+    pub fn layer_changed(&mut self, i: usize, zone_changed: bool) {
+        if zone_changed {
+            self.outputs_changed();
+        } else {
+            self.update_focus();
+            self.update_idle_inhibit();
+            self.queue_redraw(i);
+        }
+        self.refresh_pointer();
     }
 }
 

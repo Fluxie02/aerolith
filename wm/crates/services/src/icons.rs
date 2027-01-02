@@ -113,20 +113,13 @@ impl Icons {
         let pixmaps = data.iter().map(|d| d.join("pixmaps")).collect();
         let mut themes: Vec<Theme> = Vec::new();
         let mut seen = HashSet::new();
-        // Depth first through Inherits, with hicolor always last.
-        let mut queue: Vec<String> = theme.into_iter().map(str::to_string).collect();
-        let mut hicolor_done = false;
-        loop {
-            let name = match queue.pop() {
-                Some(n) if n != "hicolor" => n,
-                Some(_) => continue,
-                None if !hicolor_done => {
-                    hicolor_done = true;
-                    "hicolor".to_string()
-                }
-                None => break,
-            };
-            if name.contains('/') || !seen.insert(name.clone()) {
+        // Depth first through Inherits. hicolor waits at the bottom of the stack,
+        // so that it is always last.
+        let mut queue = vec!["hicolor".to_string()];
+        queue.extend(theme.map(str::to_string));
+        while let Some(name) = queue.pop() {
+            let early = name == "hicolor" && !queue.is_empty();
+            if early || name.contains('/') || !seen.insert(name.clone()) {
                 continue;
             }
             let text = bases
@@ -151,13 +144,14 @@ impl Icons {
 
     fn index(
         bases: &[PathBuf],
-        theme: &Theme,
+        theme: &str,
+        dirs: &[ThemeDir],
         wanted: &HashSet<String>,
     ) -> HashMap<String, (Score, PathBuf)> {
         let mut index: HashMap<String, (Score, PathBuf)> = HashMap::new();
         for base in bases {
-            let root = base.join(&theme.name);
-            for dir in &theme.dirs {
+            let root = base.join(theme);
+            for dir in dirs {
                 let Ok(entries) = std::fs::read_dir(root.join(&dir.path)) else {
                     continue;
                 };
@@ -200,17 +194,11 @@ impl Icons {
         }
         let name = stem(icon);
         for theme in &mut self.themes {
-            let index = theme
-                .index
-                .take()
-                .unwrap_or_else(|| Icons::index(&self.bases, theme, &self.wanted));
-            let found = index
-                .get(name)
-                .map(|(_, p)| p.clone())
-                .filter(|p| p.is_file());
-            theme.index = Some(index);
-            if found.is_some() {
-                return found;
+            let index = theme.index.get_or_insert_with(|| {
+                Icons::index(&self.bases, &theme.name, &theme.dirs, &self.wanted)
+            });
+            if let Some((_, path)) = index.get(name).filter(|(_, p)| p.is_file()) {
+                return Some(path.clone());
             }
         }
         // Unthemed icons directly in a base or pixmaps directory.

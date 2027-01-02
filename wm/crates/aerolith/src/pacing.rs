@@ -80,6 +80,11 @@ impl Pacer {
         self.cost = took.max(self.cost - self.cost / 16);
     }
 
+    /// There was nothing new to show, or it could not be shown.
+    pub fn not_shown(&mut self) {
+        self.target = None;
+    }
+
     /// The display took a picture. `None` if it did not say when, or if it
     /// does not do so at fixed moments. Returns whether the picture was late.
     pub fn shown(&mut self, at: Option<At>, interval: Duration) -> bool {
@@ -87,10 +92,11 @@ impl Pacer {
             *self = Pacer::new(interval);
         }
         self.vblank = at;
+        let target = self.target.take();
         let Some(at) = at else {
             return false;
         };
-        let target = match self.target.take() {
+        let target = match target {
             Some(target) => target,
             // Try again some time after it became too little to wait for.
             None if self.needed().is_none() => at,
@@ -166,6 +172,21 @@ mod tests {
         assert!(p.wait(START).is_some());
         p.forget();
         assert_eq!(p.wait(START), None);
+    }
+
+    /// Redraws that turn out empty say nothing about being late.
+    #[test]
+    fn empty_redraws_do_not_count() {
+        let mut p = Pacer::new(HZ240);
+        let mut at = START;
+        for _ in 0..50 {
+            assert!(!p.shown(Some(at), HZ240));
+            assert!(p.wait(at + us(100)).is_some());
+            draw(&mut p, us(300));
+            p.not_shown();
+            at += HZ240 * 200; // The next picture comes after a pause.
+        }
+        assert_eq!(p.margin, MARGIN_FIRST);
     }
 
     /// A display that needs 1.6 ms: misses get rare, and the wait stays long.

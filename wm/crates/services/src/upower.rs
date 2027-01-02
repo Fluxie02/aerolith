@@ -14,16 +14,16 @@ pub(crate) fn run(inbox: Inbox, sink: Sink) {
 
 fn battery(p: &Props) -> Option<Battery> {
     // Type 2 is a battery.
-    if bus::b(p, "IsPresent") != Some(true) || bus::u(p, "Type") != Some(2) {
+    if bus::get(p, "IsPresent") != Some(true) || bus::get(p, "Type") != Some(2u32) {
         return None;
     }
-    let percent = bus::d(p, "Percentage")?.clamp(0.0, 100.0).round() as u32;
-    let state = bus::u(p, "State").unwrap_or(0);
+    let percent = bus::get::<f64>(p, "Percentage")?.clamp(0.0, 100.0).round() as u32;
+    let state = bus::get::<u32>(p, "State").unwrap_or(0);
     // 1 charging, 4 full, 5 pending charge: on external power.
     let charging = matches!(state, 1 | 4 | 5);
     let seconds = match state {
-        1 => bus::x(p, "TimeToFull"),
-        2 => bus::x(p, "TimeToEmpty"),
+        1 => bus::get::<i64>(p, "TimeToFull"),
+        2 => bus::get(p, "TimeToEmpty"),
         _ => None,
     };
     Some(Battery {
@@ -39,28 +39,15 @@ async fn serve(inbox: Inbox, sink: Sink) {
         "type='signal',sender='org.freedesktop.UPower',interface='org.freedesktop.DBus.Properties',path='/org/freedesktop/UPower/devices/DisplayDevice'",
         "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.UPower'",
     ];
-    let conn = loop {
-        match bus::connect(Kind::System, None, Duration::from_secs(10), &rules, &inbox).await {
-            Ok(conn) => break conn,
-            Err(error) => {
-                tracing::debug!(%error, "no system bus for UPower");
-                state.send(&sink, None, ServiceEvent::Battery);
-                if !bus::unreachable(&inbox, "The battery service", &sink).await {
-                    return;
-                }
-            }
-        }
+    let timeout = Duration::from_secs(10);
+    let what = "The battery service";
+    let offline = || state.send(&sink, None, ServiceEvent::Battery);
+    let Some(conn) = bus::reach(Kind::System, timeout, &rules, &inbox, &sink, what, offline).await
+    else {
+        return;
     };
     // UPower is activatable; ask once. Errors just mean it is not installed.
-    let _ = bus::call(
-        &conn,
-        "org.freedesktop.DBus",
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
-        "StartServiceByName",
-        &(NAME, 0u32),
-    )
-    .await;
+    let _ = bus::daemon(&conn, "StartServiceByName", &(NAME, 0u32)).await;
     loop {
         let value = if bus::has_owner(&conn, NAME).await {
             bus::get_all(&conn, NAME, DEVICE, "org.freedesktop.UPower.Device")

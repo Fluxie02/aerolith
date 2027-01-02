@@ -14,7 +14,7 @@ license=('GPL-3.0-only')
 depends=(
   'glibc' 'gcc-libs'
   'wayland' 'libxkbcommon' 'libinput' 'systemd-libs' 'seatd' 'libpulse' 'pam'
-  'mesa' 'libglvnd' 'libdrm' 'libdisplay-info'
+  'mesa' 'libglvnd' 'libdrm' 'libdisplay-info' 'pixman'
   'sh' 'systemd' 'dbus' 'procps-ng'
   'inter-font' 'ttf-jetbrains-mono'
 )
@@ -37,24 +37,24 @@ provides=('aerolith-wm')
 conflicts=('aerolith-wm')
 backup=('etc/pam.d/aerolith')
 options=('!lto')
-source=('aerolith::git+https://github.com/Fluxie02/aerolith.git')
-sha256sums=('SKIP')
+# No source: it builds the checkout that this file is in. Downloading the
+# repository again would be 1 GB, nearly all of it design pictures.
 
 pkgver() {
-  cd aerolith
+  cd "$startdir/.."
   local version
-  version=$(sed -n 's/^version = "\(.*\)"/\1/p' wm/Cargo.toml | head -n 1)
+  version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
   printf '%s.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
 }
 
 prepare() {
-  cd aerolith/wm
+  cd "$startdir/.."
   export RUSTUP_TOOLCHAIN=stable
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
 }
 
 build() {
-  cd aerolith/wm
+  cd "$startdir/.."
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR="$srcdir/target"
   # Takes longer to build and runs a little faster.
@@ -64,5 +64,5 @@ build() {
 
 package() {
   CARGO_TARGET_DIR="$srcdir/target" DESTDIR="$pkgdir" \
-    sh aerolith/wm/packaging/install.sh --prefix /usr --no-build
+    sh "$startdir/install.sh" --prefix /usr --no-build
 }

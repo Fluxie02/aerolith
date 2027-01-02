@@ -10,7 +10,7 @@ use aerolith_types::{Event, OutputInfo, Request, Response, TestInput, WindowInfo
 use smithay::backend::input::InputTime;
 use smithay::reexports::calloop::generic::Generic;
 use smithay::reexports::calloop::{Interest, LoopHandle, Mode, PostAction};
-use tracing::{debug, warn};
+use tracing::debug;
 
 use crate::state::Aerolith;
 
@@ -134,10 +134,15 @@ impl Connection {
             }
         }
         while let Some(end) = self.input.iter().position(|b| *b == b'\n') {
-            let line: Vec<u8> = self.input.drain(..=end).collect();
-            let answer = match serde_json::from_slice::<Request>(&line) {
+            let request = serde_json::from_slice::<Request>(&self.input[..=end]);
+            self.input.drain(..=end);
+            let answer = match request {
                 Ok(Request::Subscribe) => {
                     if let Ok(stream) = self.stream.try_clone() {
+                        if state.ipc.subscribers.is_empty() {
+                            // Not kept while nobody listens.
+                            state.ipc.last = (state.window_infos(), state.workspace_infos());
+                        }
                         state.ipc.subscribers.push(stream);
                     }
                     Response::Ok
@@ -341,6 +346,5 @@ pub fn client(args: &[String]) -> Result<(), String> {
     if request == Request::Subscribe {
         return Ok(());
     }
-    warn!("no answer");
     Err("AEROLITH closed the connection without an answer.".into())
 }

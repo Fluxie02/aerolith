@@ -153,7 +153,8 @@
 [notifications]
 # Run the built-in notification server.
 #enabled = true
-# How long a popup stays, in milliseconds.
+# How long AEROLITH's own messages stay, in milliseconds (at least 8000).
+# Applications choose the time for their own popups.
 #timeout-ms = 6000
 
 [env]

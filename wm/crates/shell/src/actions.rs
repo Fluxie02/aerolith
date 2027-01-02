@@ -1,11 +1,6 @@
-//! Plain-English names of actions, and which of them the launcher offers.
+//! Search words and help topics of actions, and which of them the launcher offers.
 
 use aerolith_types::{Action, Panel};
-
-/// The only place that names an action.
-pub fn action_name(action: &Action) -> String {
-    aerolith_config::describe_action(action)
-}
 
 /// Other words a user may type for an action.
 pub fn keywords(action: &Action) -> String {

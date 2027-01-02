@@ -1,8 +1,11 @@
+# The former Quickshell shell. The compositor has its own checks in wm.yml.
 name: CI
 
 on:
   push:
+    paths-ignore: ['wm/**', 'tools/wm/**', '.github/workflows/wm.yml']
   pull_request:
+    paths-ignore: ['wm/**', 'tools/wm/**', '.github/workflows/wm.yml']
   workflow_dispatch:
     inputs:
       fullscreen_matrix:

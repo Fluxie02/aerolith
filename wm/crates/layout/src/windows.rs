@@ -12,8 +12,10 @@ impl Layout {
         if self.windows.contains_key(&id) {
             return;
         }
-        let parent = insert.parent.filter(|p| self.windows.contains_key(p));
-        let parent_loc = parent.and_then(|p| self.windows.get(&p)).map(|w| w.loc);
+        let found = insert
+            .parent
+            .and_then(|p| Some((p, self.windows.get(&p)?.loc)));
+        let (parent, parent_loc) = (found.map(|f| f.0), found.map(|f| f.1));
         let explicit = insert.workspace.filter(|w| *w > 0);
         let loc = if insert.parked {
             Loc::Hatch
@@ -87,13 +89,11 @@ impl Layout {
         };
         w.loc = loc;
         if w.floating {
-            let space = self.space_mut(loc);
-            space.floating.push(id);
-            space.history.insert(0, id);
+            self.space_mut(loc).floating.push(id);
         } else {
             self.tile(id, loc);
-            self.space_mut(loc).history.insert(0, id);
         }
+        self.space_mut(loc).history.insert(0, id);
     }
 
     /// Puts a window into the tree of a space.
@@ -104,33 +104,30 @@ impl Layout {
             .areas(loc)
             .map_or(Rect::new(0, 0, 1920, 1080), |(_, u)| u);
         let space = self.space_mut(loc);
-        let tiled = space.tiled();
-        let recent = space.history.iter().rev().find(|h| tiled.contains(h));
-        let target = match kind {
-            LayoutKind::Dwindle => recent.or(tiled.last()),
-            // The stack grows at the bottom.
-            LayoutKind::Master => tiled.last(),
-        };
-        let Some(&target) = target else {
+        let Some(tree) = &mut space.tree else {
             space.tree = Some(Node::Leaf(id));
             return;
         };
-        if let Some(tree) = &mut space.tree {
-            let mut rects = Vec::new();
-            tree.rects(area, gap.max(0), &mut rects);
-            let horizontal = rects
-                .iter()
-                .find(|(l, _)| *l == target)
-                .is_none_or(|(_, r)| r.w >= r.h);
-            tree.split_leaf(target, id, horizontal);
-        }
+        let target = match kind {
+            LayoutKind::Dwindle => space.history.iter().rev().find(|h| tree.contains(**h)),
+            // The stack grows at the bottom.
+            LayoutKind::Master => None,
+        };
+        let target = target.copied().unwrap_or_else(|| tree.last());
+        let mut horizontal = true;
+        tree.rects(area, gap.max(0), &mut |leaf, r| {
+            if leaf == target {
+                horizontal = r.w >= r.h;
+            }
+        });
+        tree.split_leaf(target, id, horizontal);
     }
 
     pub(crate) fn detach(&mut self, id: WindowId, loc: Loc) {
         let space = self.space_mut(loc);
         space.history.retain(|h| *h != id);
         space.floating.retain(|h| *h != id);
-        space.tree = space.tree.take().and_then(|t| t.without(id));
+        space.untile(id);
     }
 
     pub fn toggle_floating(&mut self, id: WindowId) {
@@ -161,7 +158,7 @@ impl Layout {
                 w.float = Some((geom::centred(size, t, usable), usable));
             }
             let space = self.space_mut(loc);
-            space.tree = space.tree.take().and_then(|t| t.without(id));
+            space.untile(id);
             space.floating.push(id);
         }
         self.sync();
@@ -174,11 +171,7 @@ impl Layout {
         };
         let (loc, old) = (w.loc, w.fullscreen);
         if kind.is_some() && old.is_none() {
-            if let Some(other) = self.fullscreen_in(loc)
-                && let Some(o) = self.windows.get_mut(&other)
-            {
-                o.fullscreen = None;
-            }
+            self.end_fullscreen(loc, id);
             self.touch(id);
         }
         if let Some(w) = self.windows.get_mut(&id) {
@@ -342,7 +335,7 @@ impl Layout {
                 }
                 LayoutKind::Master => {
                     let space = self.space_mut(loc);
-                    let master = space.tiled().first() == Some(&id);
+                    let master = space.tree.as_ref().is_some_and(|t| t.first() == id);
                     let change = f64::from(width.clamp(-100, 100)) / 100.0;
                     let change = if master { change } else { -change };
                     space.master_ratio = (space.master_ratio + change).clamp(MIN_RATIO, MAX_RATIO);
@@ -441,25 +434,21 @@ impl Layout {
         } else {
             Loc::Ws(output.active)
         };
-        let tiles = self.tile_rects(to);
-        let under = tiles
-            .iter()
-            .find(|(t, r)| *t != id && r.contains(x, y))
-            .map(|(t, _)| *t);
-        if from == to {
-            if let Some(other) = under
-                && let Some(tree) = &mut self.space_mut(to).tree
-            {
-                tree.swap(id, other);
+        // Looked up before a transfer changes the tiles.
+        let mut under = None;
+        self.each_tile(to, |t, r| {
+            if under.is_none() && t != id && r.contains(x, y) {
+                under = Some(t);
             }
-        } else {
+        });
+        if from != to {
             self.transfer_to(id, to, true);
-            // Take the place of the tile under the pointer.
-            if let Some(other) = under
-                && let Some(tree) = &mut self.space_mut(to).tree
-            {
-                tree.swap(id, other);
-            }
+        }
+        // Take the place of the tile under the pointer.
+        if let Some(other) = under
+            && let Some(tree) = &mut self.space_mut(to).tree
+        {
+            tree.swap(id, other);
         }
         self.sync();
     }

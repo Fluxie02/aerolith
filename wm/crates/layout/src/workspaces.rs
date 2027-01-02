@@ -3,7 +3,7 @@
 use aerolith_types::{Direction, WindowId, WorkspaceId};
 
 use crate::Workspace;
-use crate::state::{Layout, Loc};
+use crate::state::{Layout, Loc, move_to_end};
 
 impl Layout {
     /// Makes `id` the focused workspace, without the housekeeping.
@@ -32,7 +32,7 @@ impl Layout {
             .or(owner)
             .or_else(|| self.focused_output.clone());
         let Some(target) = target else { return };
-        if let Some(o) = self.outputs.iter_mut().find(|o| o.name == target) {
+        if let Some(o) = self.output_mut(&target) {
             o.active = id;
         }
         self.ws_mut(id).output = Some(target.clone());
@@ -56,12 +56,11 @@ impl Layout {
     pub fn show_workspace_step(&mut self, forward: bool) {
         let current = self.current_ws();
         let here = self.focused_output.clone();
-        let ids: Vec<WorkspaceId> = self
-            .workspaces()
-            .into_iter()
-            .filter(|w| here.as_deref().is_none_or(|h| w.output == h))
-            .map(|w| w.id)
-            .collect();
+        let mut ids = self.workspace_ids();
+        ids.retain(|id| {
+            here.as_deref()
+                .is_none_or(|h| self.output_for(*id) == Some(h))
+        });
         let next = if forward {
             ids.iter().copied().find(|i| *i > current)
         } else {
@@ -100,34 +99,23 @@ impl Layout {
         let Some(w) = self.windows.get(&id) else {
             return;
         };
-        let (from, full) = (w.loc, w.fullscreen);
+        let (from, full, floating) = (w.loc, w.fullscreen, w.floating);
         if from != to {
             self.detach(id, from);
-            if full.is_some()
-                && let Some(other) = self.fullscreen_in(to)
-                && let Some(o) = self.windows.get_mut(&other)
-            {
-                o.fullscreen = None;
+            if full.is_some() {
+                self.end_fullscreen(to, id);
             }
-            let hidden = full.is_none()
-                && !self.windows.get(&id).is_some_and(|w| w.floating)
-                && self.fullscreen_in(to).is_some();
+            let hidden = full.is_none() && !floating && self.fullscreen_in(to).is_some();
             self.attach(id, to);
             if !hidden {
                 // Newest there, so it is focused when that space is next seen.
-                let history = &mut self.space_mut(to).history;
-                history.retain(|h| *h != id);
-                history.push(id);
+                move_to_end(&mut self.space_mut(to).history, id);
             }
             self.close_emptied_hatch(from);
         }
         if follow {
-            if !self.windows.get(&id).is_some_and(|w| w.floating)
-                && let Some(other) = self.fullscreen_in(to)
-                && other != id
-                && let Some(o) = self.windows.get_mut(&other)
-            {
-                o.fullscreen = None;
+            if !floating {
+                self.end_fullscreen(to, id);
             }
             self.reveal(id);
             self.touch(id);
@@ -146,12 +134,9 @@ impl Layout {
         let Some(Loc::Ws(ws)) = self.windows.get(&id).map(|w| w.loc) else {
             return;
         };
-        let from = self
-            .output_showing(ws)
-            .map(|o| o.name.clone())
-            .or_else(|| self.workspaces.get(&ws).and_then(|w| w.output.clone()));
-        let target = from
-            .and_then(|f| self.output_from(&f, dir))
+        let target = self
+            .output_of(ws)
+            .and_then(|f| self.output_from(f, dir))
             .and_then(|n| self.output(&n).map(|o| o.active));
         let Some(target) = target else { return };
         let follow = self.focused() == Some(id);
@@ -179,9 +164,7 @@ impl Layout {
     }
 
     pub fn parked(&self) -> Vec<WindowId> {
-        let mut out = self.hatch.tiled();
-        out.extend(&self.hatch.floating);
-        out
+        self.hatch.ordered()
     }
 
     /// Into the hatch, or out of it onto the focused workspace.
@@ -201,7 +184,8 @@ impl Layout {
         self.sync();
     }
 
-    pub fn workspaces(&self) -> Vec<Workspace> {
+    /// The workspaces that exist, ascending.
+    fn workspace_ids(&self) -> Vec<WorkspaceId> {
         let mut ids: Vec<WorkspaceId> = self
             .workspaces
             .iter()
@@ -211,28 +195,22 @@ impl Layout {
             .collect();
         ids.sort_unstable();
         ids.dedup();
-        ids.into_iter()
-            .map(|id| {
-                let ws = self.workspaces.get(&id);
-                let mut windows = Vec::new();
-                if let Some(w) = ws {
-                    windows = w.space.tiled();
-                    windows.extend(&w.space.floating);
-                }
-                let output = self
-                    .output_showing(id)
-                    .map(|o| o.name.clone())
-                    .or_else(|| ws.and_then(|w| w.output.clone()))
-                    .or_else(|| self.pinned_to(id).map(str::to_string))
-                    .or_else(|| self.focused_output.clone())
-                    .unwrap_or_default();
-                Workspace {
-                    id,
-                    output,
-                    windows,
-                    visible: self.output_showing(id).is_some(),
-                    focused: self.front_output().is_some_and(|o| o.active == id),
-                }
+        ids
+    }
+
+    pub fn workspaces(&self) -> Vec<Workspace> {
+        let current = self.front_output().map(|o| o.active);
+        self.workspace_ids()
+            .into_iter()
+            .map(|id| Workspace {
+                id,
+                output: self.output_for(id).unwrap_or_default().to_string(),
+                windows: self
+                    .workspaces
+                    .get(&id)
+                    .map_or_else(Vec::new, |w| w.space.ordered()),
+                visible: self.output_showing(id).is_some(),
+                focused: current == Some(id),
             })
             .collect()
     }

@@ -15,19 +15,23 @@ desktop or a text console available while you try it.
 
 ## Install
 
-On Arch or CachyOS, as a package:
+Download only the compositor. This is about 2 MB; the whole repository, with
+its design pictures, is 1 GB.
 
 ```sh
-git clone https://github.com/Fluxie02/aerolith.git
-cd aerolith/wm/packaging
+git clone --filter=blob:none --sparse https://github.com/Fluxie02/aerolith.git
+cd aerolith
+git sparse-checkout set wm tools/wm
+```
+
+On Arch or CachyOS, build and install it as a package:
+
+```sh
+cd wm/packaging
 makepkg -si
 ```
 
-The package builds from the repository's default branch on GitHub, not from
-your local changes.
-
-Without a package, from your checkout (needs the build dependencies, see
-`tools/wm/deps.sh`):
+Without a package (needs the build dependencies, see `tools/wm/deps.sh`):
 
 ```sh
 wm/packaging/install.sh                 # to /usr/local; sudo only to copy

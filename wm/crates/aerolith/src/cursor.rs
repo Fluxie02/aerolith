@@ -8,7 +8,7 @@ use smithay::backend::renderer::element::memory::MemoryRenderBuffer;
 use smithay::input::pointer::CursorIcon;
 use smithay::utils::{Physical, Point, Transform};
 use xcursor::CursorTheme;
-use xcursor::parser::{Image, parse_xcursor};
+use xcursor::parser::parse_xcursor;
 
 #[derive(Clone)]
 pub struct CursorImage {
@@ -26,7 +26,6 @@ pub struct Cursors {
 
 impl Cursors {
     pub fn new(theme: &str, size: u32) -> Self {
-        // Applications started from here use the same cursor.
         Cursors {
             theme: CursorTheme::load(theme),
             size,
@@ -37,51 +36,37 @@ impl Cursors {
     /// Reads the file once per icon and scale.
     pub fn get(&mut self, icon: CursorIcon, scale: f64) -> CursorImage {
         let pixels = (self.size as f64 * scale).round().clamp(8.0, 512.0) as u32;
-        if let Some(image) = self.cache.get(&(icon, pixels)) {
-            return image.clone();
-        }
-        let image = self.load(icon, pixels).unwrap_or_else(|| arrow(pixels));
-        self.cache.insert((icon, pixels), image.clone());
-        image
-    }
-
-    fn load(&self, icon: CursorIcon, pixels: u32) -> Option<CursorImage> {
-        let names = std::iter::once(icon.name())
-            .chain(icon.alt_names().iter().copied())
-            .chain(["default", "left_ptr"]);
-        for name in names {
-            let images = self
-                .theme
-                .load_icon(name)
-                .and_then(|path| std::fs::read(path).ok())
-                .and_then(|data| parse_xcursor(&data));
-            let best = images
-                .into_iter()
-                .flatten()
-                .filter(|i| i.width > 0 && i.height > 0)
-                .min_by_key(|i| (i.size as i32 - pixels as i32).abs());
-            if let Some(image) = best {
-                return Some(from_xcursor(&image));
-            }
-        }
-        None
+        let theme = &self.theme;
+        self.cache
+            .entry((icon, pixels))
+            .or_insert_with(|| load(theme, icon, pixels).unwrap_or_else(|| arrow(pixels)))
+            .clone()
     }
 }
 
-fn from_xcursor(image: &Image) -> CursorImage {
-    let size = (image.width as i32, image.height as i32);
-    CursorImage {
+fn load(theme: &CursorTheme, icon: CursorIcon, pixels: u32) -> Option<CursorImage> {
+    let mut names = std::iter::once(icon.name())
+        .chain(icon.alt_names().iter().copied())
+        .chain(["default", "left_ptr"]);
+    names.find_map(|name| {
+        let data = std::fs::read(theme.load_icon(name)?).ok()?;
+        let i = parse_xcursor(&data)?
+            .into_iter()
+            .filter(|i| i.width > 0 && i.height > 0)
+            .min_by_key(|i| (i.size as i32 - pixels as i32).abs())?;
         // The file has premultiplied ARGB in little endian; `pixels_rgba` is
         // exactly those bytes.
-        buffer: MemoryRenderBuffer::from_slice(
-            &image.pixels_rgba,
-            Fourcc::Argb8888,
-            size,
-            1,
-            Transform::Normal,
-            None,
-        ),
-        hotspot: (image.xhot as i32, image.yhot as i32).into(),
+        let size = (i.width as i32, i.height as i32);
+        let hotspot = (i.xhot as i32, i.yhot as i32);
+        Some(cursor(&i.pixels_rgba, size, hotspot))
+    })
+}
+
+fn cursor(argb: &[u8], size: (i32, i32), hotspot: (i32, i32)) -> CursorImage {
+    let format = Fourcc::Argb8888;
+    CursorImage {
+        buffer: MemoryRenderBuffer::from_slice(argb, format, size, 1, Transform::Normal, None),
+        hotspot: hotspot.into(),
         size,
     }
 }
@@ -103,16 +88,5 @@ fn arrow(size: u32) -> CursorImage {
             }
         }
     }
-    CursorImage {
-        buffer: MemoryRenderBuffer::from_slice(
-            &pixels,
-            Fourcc::Argb8888,
-            (n, n),
-            1,
-            Transform::Normal,
-            None,
-        ),
-        hotspot: (0, 0).into(),
-        size: (n, n),
-    }
+    cursor(&pixels, (n, n), (0, 0))
 }

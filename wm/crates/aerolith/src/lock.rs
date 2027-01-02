@@ -90,7 +90,7 @@ impl Aerolith {
             caps_lock,
             ..Default::default()
         };
-        self.drag = None;
+        self.finish_drag();
         self.region = None;
         self.dnd_icon = None;
         if let Some((_, mut grab)) = self.popup_grab.take() {
@@ -105,7 +105,9 @@ impl Aerolith {
             o.locked_frame = false;
         }
         self.update_focus();
-        self.refresh_pointer();
+        self.arm_hidden_frames();
+        // Now, not later: events that are already waiting are not for the window.
+        self.refresh_pointer_now();
         self.shell_dirty_all();
         self.queue_redraw_all();
         self.check_locked_frames();
@@ -128,11 +130,9 @@ impl Aerolith {
     }
 
     pub fn lock_by_client(&mut self, confirmation: SessionLocker) {
-        if self.lock.kind == Kind::Client {
-            return; // Dropping the confirmation refuses the second locker.
-        }
-        // Taking over from the built-in screen would let any program unlock it.
-        if self.lock.kind == Kind::Builtin {
+        // Dropping the confirmation refuses a second locker. Taking over from the
+        // built-in screen would let any program unlock it.
+        if self.lock.is_locked() {
             return;
         }
         self.engage(Kind::Client);
@@ -199,10 +199,7 @@ impl Aerolith {
     pub fn before_sleep(&mut self) {
         if self.config.idle.lock_before_sleep {
             self.lock.sleep_waits = true;
-            if !self.lock.is_locked() {
-                self.engage(Kind::Builtin);
-                self.lock.sleep_waits = true;
-            }
+            self.lock_session();
             self.check_locked_frames();
         } else {
             self.services.send(ServiceCommand::LockReady);

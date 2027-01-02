@@ -421,3 +421,44 @@ fn damage_gives_the_same_picture_as_a_full_paint() {
         assert!(before.pixels != picture.pixels, "{surface:?}");
     }
 }
+
+#[test]
+fn an_unreadable_wallpaper_looks_like_none() {
+    let picture = |wallpaper: Option<&str>| {
+        let mut ui = ui();
+        let mut config = (*ui.model.config).clone();
+        config.desktop.wallpaper = wallpaper.map(Into::into);
+        ui.model.config = Arc::new(config);
+        let painted = paint(&mut Painter::new(), &ui, Surface::Ground, 1.0).expect("desktop");
+        let mut picture = common::Picture::default();
+        picture.apply(&painted);
+        picture.pixels
+    };
+    assert!(picture(None) == picture(Some("/does/not/exist.png")));
+}
+
+#[test]
+fn the_wheel_switches_workspaces_only_over_the_workspaces() {
+    let mut ui = ui();
+    ui.model.workspaces = Arc::new(
+        (1..=60)
+            .map(|id| WorkspaceInfo {
+                id,
+                name: id.to_string(),
+                output: "DP-1".into(),
+                windows: 0,
+                visible: id == 1,
+                focused: id == 1,
+                urgent: false,
+            })
+            .collect(),
+    );
+    let bar = paint(&mut Painter::new(), &ui, Surface::Bar, 1.0).expect("bar");
+    let right = |wanted: fn(&Target) -> bool| {
+        let hits = bar.hits.iter().filter(|h| wanted(&h.target));
+        hits.map(|h| h.rect.right()).max().expect("a target")
+    };
+    let wheel = right(|t| matches!(t, Target::Scroll(Action::WorkspacePrevious, _)));
+    let boxes = right(|t| matches!(t, Target::Action(Action::Workspace(_))));
+    assert!((boxes..=boxes + 3).contains(&wheel), "{boxes} {wheel}");
+}

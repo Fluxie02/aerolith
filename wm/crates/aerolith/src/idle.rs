@@ -1,6 +1,6 @@
 //! Lock, displays off and suspend after a time without input.
 //!
-//! Input only writes a timestamp. One timer wakes up at the next step and
+//! Input hardly does more than write a timestamp. One timer wakes up at the next step and
 //! goes back to sleep if there was input in the meantime.
 
 use std::collections::HashSet;
@@ -15,9 +15,14 @@ use smithay::wayland::compositor::get_parent;
 
 use crate::state::Aerolith;
 
+/// How much too early an idle program may act.
+const TELL_EVERY: Duration = Duration::from_millis(100);
+
 pub struct Idle {
     handle: LoopHandle<'static, Aerolith>,
     last_input: Instant,
+    /// When other programs were last told of it.
+    told: Option<Instant>,
     timer: Option<RegistrationToken>,
     /// Steps already taken since the last input.
     done: [bool; 3],
@@ -31,6 +36,7 @@ impl Idle {
         Idle {
             handle: handle.clone(),
             last_input: Instant::now(),
+            told: None,
             timer: None,
             done: [false; 3],
             inhibitors: HashSet::new(),
@@ -101,8 +107,14 @@ impl Aerolith {
     /// Any input from the user.
     pub fn activity(&mut self) {
         self.idle.last_input = Instant::now();
-        let seat = self.seat.clone();
-        self.proto.idle_notifier.notify_activity(&seat);
+        // Walks all clients and restarts their timers: too much for each of the
+        // thousands of events per second that a mouse sends.
+        let now = self.idle.last_input;
+        if self.idle.told.is_none_or(|t| now - t >= TELL_EVERY) {
+            self.idle.told = Some(now);
+            let seat = self.seat.clone();
+            self.proto.idle_notifier.notify_activity(&seat);
+        }
         if self.idle.done != [false; 3] {
             self.idle.done = [false; 3];
             if let Some(token) = self.idle.timer.take() {
@@ -125,6 +137,7 @@ impl Aerolith {
             self.clock_tick();
             self.redraw_from_scratch();
         } else {
+            self.arm_hidden_frames();
             // A locked frame that was on its way will not arrive any more.
             self.check_locked_frames();
         }

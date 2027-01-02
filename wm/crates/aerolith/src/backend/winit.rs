@@ -10,7 +10,7 @@ use smithay::output::{Mode, Output, Scale};
 use smithay::reexports::calloop::LoopHandle;
 use smithay::reexports::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use smithay::reexports::winit::window::Window;
-use smithay::utils::{Physical, Rectangle, Size};
+use smithay::utils::{Physical, Size};
 use tracing::warn;
 
 use super::{Backend, Submitted};
@@ -157,13 +157,12 @@ impl Winit {
                 .render_output(renderer, &mut target, age, elements, clear)
                 .inspect_err(|e| warn!("drawing failed: {e}"))
                 .ok()?;
-            (result.damage.cloned(), result.states)
+            (result.damage, result.states)
         };
         let Some(damage) = damage else {
             return Some((Submitted::Unchanged, states));
         };
-        let damage: Vec<Rectangle<i32, Physical>> = damage;
-        if let Err(err) = self.backend.submit(Some(&damage)) {
+        if let Err(err) = self.backend.submit(Some(damage)) {
             warn!("window: {err}");
             return None;
         }

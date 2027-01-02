@@ -10,11 +10,11 @@ use smithay::backend::egl::{EGLContext, EGLDisplay};
 use smithay::backend::renderer::damage::OutputDamageTracker;
 use smithay::backend::renderer::element::RenderElementStates;
 use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};
-use smithay::backend::renderer::{Bind, Offscreen};
+use smithay::backend::renderer::{Bind, Offscreen, Texture};
 use smithay::output::{Mode, Output};
 use smithay::reexports::calloop::LoopHandle;
 use smithay::reexports::calloop::timer::{TimeoutAction, Timer};
-use smithay::utils::{Buffer, Clock, Monotonic, Physical, Size};
+use smithay::utils::{Buffer, Clock, Monotonic, Size};
 use tracing::warn;
 
 use super::{Backend, InFlight, Shown, Submitted};
@@ -35,7 +35,6 @@ struct Target {
     vblank: Option<Duration>,
     sequence: u64,
     in_flight: Option<InFlight>,
-    size: Size<i32, Physical>,
     texture: GlesTexture,
     damage: OutputDamageTracker,
     drawn: bool,
@@ -86,8 +85,9 @@ impl Headless {
         in_flight: impl FnOnce(&RenderElementStates) -> InFlight,
     ) -> Option<(Submitted, RenderElementStates)> {
         let size = o.output.current_mode()?.size;
-        if self.targets.get(&o.name).is_none_or(|t| t.size != size) {
-            let buffer: Size<i32, Buffer> = (size.w, size.h).into();
+        let buffer: Size<i32, Buffer> = (size.w, size.h).into();
+        let target = self.targets.get(&o.name);
+        if target.is_none_or(|t| t.texture.size() != buffer) {
             let texture = self
                 .renderer
                 .create_buffer(Fourcc::Abgr8888, buffer)
@@ -100,7 +100,6 @@ impl Headless {
                     vblank: None,
                     sequence: 0,
                     in_flight: None,
-                    size,
                     texture,
                     damage,
                     drawn: false,

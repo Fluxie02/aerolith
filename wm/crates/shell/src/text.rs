@@ -162,34 +162,25 @@ impl Fonts {
         let size = key.size as f32 / 8.0;
         let line = (size * 1.3).round();
         let mut buffer = Buffer::new(&mut self.system, Metrics::new(size, line));
-        let attrs = match key.face {
-            Face::Sans => Attrs::new().family(Family::Name(&self.sans)),
-            Face::Strong => Attrs::new()
-                .family(Family::Name(&self.sans))
-                .weight(Weight::SEMIBOLD),
-            Face::Display => Attrs::new()
-                .family(Family::Name(&self.sans))
-                .weight(Weight::LIGHT),
-            Face::Thin => Attrs::new()
-                .family(Family::Name(&self.sans))
-                .weight(Weight::EXTRA_LIGHT),
-            Face::Mono => Attrs::new().family(Family::Name(&self.mono)),
+        let (family, weight) = match key.face {
+            Face::Sans => (&self.sans, Weight::NORMAL),
+            Face::Strong => (&self.sans, Weight::SEMIBOLD),
+            Face::Display => (&self.sans, Weight::LIGHT),
+            Face::Thin => (&self.sans, Weight::EXTRA_LIGHT),
+            Face::Mono => (&self.mono, Weight::NORMAL),
         };
-        let attrs = if key.tracking > 0 {
-            attrs.letter_spacing(key.tracking as f32 / 1000.0)
+        let mut attrs = Attrs::new().family(Family::Name(family)).weight(weight);
+        if key.tracking > 0 {
+            attrs = attrs.letter_spacing(key.tracking as f32 / 1000.0);
+        }
+        buffer.set_wrap(if key.width > 0 && key.lines > 1 {
+            Wrap::WordOrGlyph
         } else {
-            attrs
-        };
-        if key.width > 0 && key.lines > 1 {
-            buffer.set_wrap(Wrap::WordOrGlyph);
-            buffer.set_ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(
-                key.lines as usize,
-            )));
-        } else if key.width > 0 {
-            buffer.set_wrap(Wrap::None);
-            buffer.set_ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)));
-        } else {
-            buffer.set_wrap(Wrap::None);
+            Wrap::None
+        });
+        if key.width > 0 {
+            let lines = EllipsizeHeightLimit::Lines(key.lines as usize);
+            buffer.set_ellipsize(Ellipsize::End(lines));
         }
         buffer.set_size((key.width > 0).then_some(key.width as f32), None);
         buffer.set_text(&key.text, &attrs, Shaping::Advanced, None);

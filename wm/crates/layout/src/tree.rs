@@ -52,13 +52,28 @@ pub(crate) fn split_rect(area: Rect, horizontal: bool, ratio: f64, gap: i32) -> 
 }
 
 impl Node {
-    pub fn leaves(&self, out: &mut Vec<WindowId>) {
+    /// Calls `f` for every window, in layout order.
+    pub fn leaves(&self, f: &mut impl FnMut(WindowId)) {
         match self {
-            Node::Leaf(id) => out.push(*id),
+            Node::Leaf(id) => f(*id),
             Node::Split(s) => {
-                s.a.leaves(out);
-                s.b.leaves(out);
+                s.a.leaves(f);
+                s.b.leaves(f);
             }
+        }
+    }
+
+    pub fn first(&self) -> WindowId {
+        match self {
+            Node::Leaf(id) => *id,
+            Node::Split(s) => s.a.first(),
+        }
+    }
+
+    pub fn last(&self) -> WindowId {
+        match self {
+            Node::Leaf(id) => *id,
+            Node::Split(s) => s.b.last(),
         }
     }
 
@@ -69,13 +84,14 @@ impl Node {
         }
     }
 
-    pub fn rects(&self, area: Rect, gap: i32, out: &mut Vec<(WindowId, Rect)>) {
+    /// Calls `f` with every window and the part of `area` it gets.
+    pub fn rects(&self, area: Rect, gap: i32, f: &mut impl FnMut(WindowId, Rect)) {
         match self {
-            Node::Leaf(id) => out.push((*id, area)),
+            Node::Leaf(id) => f(*id, area),
             Node::Split(s) => {
                 let (a, b) = split_rect(area, s.horizontal, s.ratio, gap);
-                s.a.rects(a, gap, out);
-                s.b.rects(b, gap, out);
+                s.a.rects(a, gap, f);
+                s.b.rects(b, gap, f);
             }
         }
     }

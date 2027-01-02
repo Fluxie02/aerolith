@@ -2,7 +2,7 @@
 
 use aerolith_config::Config;
 use aerolith_types::{Action, Panel, ServiceCommand};
-use smithay::input::pointer::{CursorIcon, CursorImageStatus};
+use smithay::input::pointer::CursorIcon;
 use smithay::utils::Point;
 
 use crate::state::Aerolith;
@@ -25,7 +25,6 @@ impl Aerolith {
         }
         self.expect_osd(&action);
         let focused = self.layout.focused();
-        let workspace_before = self.focused_output().map(|i| self.outputs[i].workspace);
         let output_before = self.focused_output();
         match action {
             Action::None => return,
@@ -139,7 +138,8 @@ impl Aerolith {
             Action::ScreenshotRegion => {
                 self.close_panel();
                 self.region = Some(Default::default());
-                self.cursor_status = CursorImageStatus::Named(CursorIcon::Crosshair);
+                // The window under the pointer no longer decides the cursor.
+                self.begin_drag(CursorIcon::Crosshair);
                 return self.queue_redraw_all();
             }
 
@@ -162,18 +162,16 @@ impl Aerolith {
         self.close_panel();
         self.layer_focus = None;
         self.apply_layout();
-        self.follow_with_pointer(output_before, workspace_before);
+        self.follow_with_pointer(output_before);
         self.refresh_pointer();
     }
 
     /// The pointer goes along to another output, so that the next mouse
     /// movement does not take the focus back.
-    fn follow_with_pointer(&mut self, output: Option<usize>, _workspace: Option<u32>) {
-        let now = self.focused_output();
-        if now == output || !self.config.general.focus_follows_mouse {
-            return;
-        }
-        if let Some(i) = now
+    fn follow_with_pointer(&mut self, before: Option<usize>) {
+        if let Some(i) = self.focused_output()
+            && Some(i) != before
+            && self.config.general.focus_follows_mouse
             && self.output_at(self.pointer_pos) != Some(i)
         {
             let (x, y) = self.outputs[i].rect().center();

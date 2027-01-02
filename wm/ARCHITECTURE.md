@@ -44,6 +44,13 @@ frame is late and is carefully reduced again. Input and client pictures that
 arrive in the meantime are still in it. A frame is drawn at once after a pause,
 with variable refresh, in a window, and when drawing takes most of a refresh.
 
+With variable refresh the pointer alone causes no frames while a window draws:
+it waits for the window's next one, and that one waits for nothing.
+
+Windows out of view, or under the lock or dark displays, get a frame callback
+once per second if they ask. Whatever takes windows out of view calls
+`arm_hidden_frames`, because they may have asked before.
+
 Client pictures are given to the GPU when they arrive, so that little is left
 to do at that moment. `AEROLITH_PACING=off` draws at once always, to measure
 the difference; `aerolith-wm msg stats` has `frames_late` and `frame_lead_us`.

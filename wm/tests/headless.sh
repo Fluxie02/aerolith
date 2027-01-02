@@ -195,6 +195,25 @@ start weston-simple-shm
 check "frames are drawn just before the display takes them" stats '.frame_lead_us > 0'
 kill "${pids[-1]}"
 
+# A window that waits for its next frame while its workspace or the whole
+# session is covered still gets one each second.
+WAYLAND_DEBUG=1 weston-simple-shm >/dev/null 2>"$tmp/frames" & pids+=($!)
+sleep 0.5
+frames() { grep -c 'wl_callback.*done' "$tmp/frames"; }
+slow_frames() { # name: between 1 and 5 frames in 2.2 seconds
+    sleep 0.3
+    local before after
+    before=$(frames)
+    sleep 2.2
+    after=$(($(frames) - before))
+    if [ "$after" -ge 1 ] && [ "$after" -le 5 ]; then ok "$1"; else bad "$1" "$after frames"; fi
+}
+back=$(msg workspaces | jq '[.[] | select(.focused)][0].id')
+msg workspace 9
+slow_frames "a hidden window still gets a frame now and then"
+msg workspace "$back"
+animated=${pids[-1]}
+
 # --- hostile clients
 start foot --title "$(printf 'x%.0s' $(seq 5000))" sleep 1000
 sleep 0.4
@@ -204,6 +223,8 @@ kill -0 $wm 2>/dev/null && ok "a very long title" || bad "a very long title"
 msg lock
 sleep 0.5
 picture locked
+slow_frames "a window under the lock still gets a frame now and then"
+kill "$animated"
 count=$(msg windows | jq length)
 key $super $enter
 key $super $q

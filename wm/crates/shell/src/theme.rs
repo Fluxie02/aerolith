@@ -113,7 +113,6 @@ pub struct Palette {
     pub link: Rgba,
     pub caution: Rgba,
     pub critical: Rgba,
-    pub nominal: Rgba,
 }
 
 /// Moves `fg` toward white (or black, on light planes) until it is readable on all.
@@ -171,7 +170,6 @@ impl Palette {
             link: c[7],
             caution: Rgba::hex(0xffd071),
             critical: Rgba::hex(0xff9591),
-            nominal: Rgba::hex(0xb3e6bd),
         };
         for (role, value) in &config.theme.palette {
             let Some(v) = Rgba::parse(value) else {
@@ -188,7 +186,6 @@ impl Palette {
                 "link" | "applink" => p.link = v,
                 "caution" => p.caution = v,
                 "critical" => p.critical = v,
-                "nominal" => p.nominal = v,
                 _ => {}
             }
         }
@@ -203,26 +200,21 @@ impl Palette {
                 p.surface2 = p.surface.mix(Rgba::hex(0xffffff), 0.04);
             }
             p.grid = p.grid.mix(Rgba::hex(0), 0.45);
-            for c in [
-                &mut p.signal,
-                &mut p.link,
-                &mut p.caution,
-                &mut p.critical,
-                &mut p.nominal,
-            ] {
-                *c = c.mix(Rgba::hex(0), 0.2);
-            }
         }
         let planes = [p.bg, p.surface, p.surface2];
-        for c in [
+        let inks = [
             &mut p.text,
             &mut p.dim,
             &mut p.signal,
             &mut p.link,
             &mut p.caution,
             &mut p.critical,
-            &mut p.nominal,
-        ] {
+        ];
+        for (i, c) in inks.into_iter().enumerate() {
+            // OLED tones the accents down, not the text.
+            if oled && i >= 2 {
+                *c = c.mix(Rgba::hex(0), 0.2);
+            }
             *c = readable(*c, &planes);
         }
         p
@@ -240,18 +232,16 @@ pub struct Sizes {
     pub xl: f32,
     pub bar: i32,
     pub row: i32,
-    pub pad: i32,
-    pub gap: i32,
     /// Text size factor, 1.0 to 1.5.
     pub factor: f32,
 }
 
 impl Sizes {
     pub fn new(config: &Config) -> Self {
-        let (strip, row, pad, gap, xs, sm, md, lg, xl) = match config.theme.density {
-            Density::Compact => (24, 26, 6, 4, 10, 11, 12, 15, 22),
-            Density::Standard => (28, 32, 10, 6, 11, 12, 13, 17, 26),
-            Density::Comfortable => (34, 40, 14, 8, 12, 13, 15, 19, 30),
+        let (strip, row, xs, sm, md, lg, xl) = match config.theme.density {
+            Density::Compact => (24, 26, 10, 11, 12, 15, 22),
+            Density::Standard => (28, 32, 11, 12, 13, 17, 26),
+            Density::Comfortable => (34, 40, 12, 13, 15, 19, 30),
         };
         let factor = match config.theme.text_size {
             112 => 1.12,
@@ -268,8 +258,6 @@ impl Sizes {
             xl: f(xl),
             bar: f(strip + 4) as i32,
             row: f(row) as i32,
-            pad,
-            gap,
             factor,
         }
     }
@@ -286,9 +274,7 @@ mod tests {
                 let mut config = Config::default();
                 config.theme.scheme = s.id.into();
                 let p = Palette::new(&config, oled);
-                for fg in [
-                    p.text, p.dim, p.signal, p.link, p.caution, p.critical, p.nominal,
-                ] {
+                for fg in [p.text, p.dim, p.signal, p.link, p.caution, p.critical] {
                     for bg in [p.bg, p.surface, p.surface2] {
                         assert!(fg.contrast(bg) >= MIN_CONTRAST, "{} oled={oled}", s.id);
                     }

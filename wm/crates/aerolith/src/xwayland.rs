@@ -6,7 +6,6 @@ use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{SocketAddr, UnixListener};
 use std::os::unix::process::CommandExt;
-use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use smithay::reexports::calloop::channel;
@@ -137,9 +136,7 @@ impl Aerolith {
                             // The sockets are close-on-exec; these must survive.
                             libc::fcntl(*fd, libc::F_SETFD, 0);
                         }
-                        let mut none: libc::sigset_t = std::mem::zeroed();
-                        libc::sigemptyset(&mut none);
-                        libc::sigprocmask(libc::SIG_SETMASK, &none, std::ptr::null_mut());
+                        crate::spawn::unblock_signals();
                         Ok(())
                     });
                 }
@@ -164,12 +161,10 @@ impl Satellite {
                 .open(&lock);
             let Ok(mut file) = created else { continue };
             let _ = writeln!(file, "{:>10}", std::process::id());
-            let path = PathBuf::from(format!("/tmp/.X11-unix/X{number}"));
-            let abstract_name = format!("/tmp/.X11-unix/X{number}");
+            let path = format!("/tmp/.X11-unix/X{number}");
             let sockets = (|| {
-                let hidden = UnixListener::bind_addr(&SocketAddr::from_abstract_name(
-                    abstract_name.as_bytes(),
-                )?)?;
+                let hidden =
+                    UnixListener::bind_addr(&SocketAddr::from_abstract_name(path.as_bytes())?)?;
                 // Ours: the lock file was free.
                 let _ = std::fs::remove_file(&path);
                 let visible = UnixListener::bind(&path)?;

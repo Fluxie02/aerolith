@@ -1,11 +1,11 @@
 //! Panels: the chamfered instrument frame with a header, a list of rows, and
 //! what is special to the launcher and the system monitor.
 
-use super::{Ctx, app_icon, body, caps, overview};
+use super::{Ctx, app_icon, body, border, caps, mono, overview, plate};
 use crate::actions::panel_name;
-use crate::canvas::{Canvas, Style};
+use crate::canvas::Canvas;
 use crate::rows::{Row, RowKind, kib};
-use crate::text::Face;
+use crate::theme::Rgba;
 use crate::ui::id;
 use crate::ui::{HISTORY, Sample};
 use crate::{PanelView, Target, metrics};
@@ -86,9 +86,9 @@ fn header(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32) {
     let (p, s) = (cx.p, cx.s);
     let hh = metrics::header(s);
     let mid = hh / 2.0;
-    let style = Style::new(Face::Mono, s.xs, p.signal);
+    let style = mono(s.xs, p.signal);
     let used = c.text(PAD, mid, w * 0.3, mark(view.panel), style);
-    let title = Style::new(Face::Mono, s.sm, p.text).tracked(0.2);
+    let title = mono(s.sm, p.text).tracked(0.2);
     c.text(
         PAD + used + 20.0,
         mid,
@@ -119,7 +119,7 @@ fn input(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32) {
     let f = s.factor;
     let top = metrics::header(s);
     let y = top + 20.0 * f;
-    let style = Style::new(Face::Mono, s.xs, p.dim).tracked(0.12);
+    let style = mono(s.xs, p.dim).tracked(0.12);
     let used = c.text(PAD, y, w * 0.5, "SEARCH EVERYTHING", style);
     let found = view.rows.iter().filter(|r| r.selectable()).count();
     let text = match found {
@@ -132,7 +132,7 @@ fn input(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32) {
     c.fill(PAD, top + h - 2.0, w - 2.0 * PAD, 2.0, p.signal);
     let mid = top + h / 2.0;
     let size = (s.xl * 0.95).round();
-    let style = Style::new(Face::Mono, size, p.text);
+    let style = mono(size, p.text);
     c.text(PAD + 18.0, mid, 30.0, "›", style.color(p.signal));
     let x = PAD + 46.0;
     let caret = |c: &mut Canvas, x: f32| c.fill(x, mid - size * 0.6, 2.0, size * 1.2, p.signal);
@@ -183,7 +183,7 @@ fn footer(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
         h - fh / 2.0,
         w - 2.0 * PAD,
         &hints(view).to_uppercase(),
-        Style::new(Face::Mono, s.xs, color),
+        mono(s.xs, color),
     );
 }
 
@@ -196,36 +196,36 @@ fn list(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
     let mut y = top;
     for (i, row) in view.rows.iter().enumerate().take(end).skip(first) {
         let rh = row.height(s, launcher);
+        // Only the first row can be taller than the list.
         if y + rh > top + lh + 0.5 {
             break;
         }
-        draw_row(c, cx, view, i, row, x, y, lw, rh);
+        draw_row(c, cx, view, i, row, (x, y, lw, rh));
         y += rh;
     }
     // Where in the list this is.
     if first > 0 || end < view.rows.len() {
-        let total: f32 = view.rows.iter().map(|r| r.height(s, launcher)).sum();
-        let before: f32 = view.rows[..first]
-            .iter()
-            .map(|r| r.height(s, launcher))
-            .sum();
+        let height = |rows: &[Row]| rows.iter().map(|r| r.height(s, launcher)).sum::<f32>();
+        let (total, before) = (height(&view.rows), height(&view.rows[..first]));
         let len = (lh * lh / total.max(1.0)).max(24.0).min(lh);
         let at = (lh * before / total.max(1.0)).min(lh - len);
         c.fill(w - 10.0, top + at, 3.0, len, p.dim);
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+/// The background and bar of the selected row.
+fn highlight(c: &mut Canvas, cx: &Ctx, (x, y, w, h): (f32, f32, f32, f32), bar: Rgba) {
+    c.fill(x, y + 1.0, w, h - 2.0, cx.p.surface2);
+    c.fill(x, y + 1.0, 3.0, h - 2.0, bar);
+}
+
 fn draw_row(
     c: &mut Canvas,
     cx: &Ctx,
     view: &PanelView,
     i: usize,
     row: &Row,
-    x: f32,
-    y: f32,
-    w: f32,
-    h: f32,
+    area @ (x, y, w, h): (f32, f32, f32, f32),
 ) {
     let (p, s) = (cx.p, cx.s);
     let selected = i == view.sel && row.selectable();
@@ -254,14 +254,7 @@ fn draw_row(
         RowKind::Item => {
             let confirm = view.confirm == Some(i);
             if selected {
-                c.fill(x, y + 1.0, w, h - 2.0, p.surface2);
-                c.fill(
-                    x,
-                    y + 1.0,
-                    3.0,
-                    h - 2.0,
-                    if confirm { p.caution } else { p.signal },
-                );
+                highlight(c, cx, area, if confirm { p.caution } else { p.signal });
             } else if row.critical {
                 c.fill(x, y + 1.0, 3.0, h - 2.0, p.critical);
             }
@@ -283,11 +276,14 @@ fn draw_row(
                 tx += 14.0;
             }
             let (right, right_color) = if confirm {
-                ("Press Enter again".to_string(), p.caution)
+                ("Press Enter again", p.caution)
             } else {
-                (row.right.clone(), if row.active { p.signal } else { p.dim })
+                (
+                    row.right.as_str(),
+                    if row.active { p.signal } else { p.dim },
+                )
             };
-            let right_style = Style::new(Face::Mono, s.xs, right_color).right();
+            let right_style = mono(s.xs, right_color).right();
             let used = if right.is_empty() {
                 0.0
             } else {
@@ -295,13 +291,13 @@ fn draw_row(
                     x + w - pad,
                     y + h / 2.0,
                     (w * 0.45).max(40.0),
-                    &right,
+                    right,
                     right_style,
                 )
             };
             let tw = x + w - pad - used - 16.0 - tx;
             let title = if launcher {
-                Style::new(Face::Mono, s.md, p.text)
+                mono(s.md, p.text)
             } else {
                 body(cx, s.md)
             };
@@ -310,7 +306,7 @@ fn draw_row(
             } else {
                 let gap = s.md * 0.68;
                 c.text(tx, y + h / 2.0 - gap, tw, &row.title, title);
-                let sub = Style::new(Face::Mono, s.xs, p.dim);
+                let sub = mono(s.xs, p.dim);
                 c.text(tx, y + h / 2.0 + gap, tw, &row.sub, sub);
             }
             c.hline(x, y + h - 1.0, w, p.grid.alpha(120));
@@ -318,8 +314,7 @@ fn draw_row(
         }
         RowKind::Slider { value, .. } => {
             if selected {
-                c.fill(x, y + 1.0, w, h - 2.0, p.surface2);
-                c.fill(x, y + 1.0, 3.0, h - 2.0, p.signal);
+                highlight(c, cx, area, p.signal);
             }
             let left = x + pad;
             let width = w - 2.0 * pad;
@@ -329,11 +324,10 @@ fn draw_row(
                 y + h * 0.3,
                 width * 0.4,
                 &row.right,
-                Style::new(Face::Mono, s.md, p.text).right(),
+                mono(s.md, p.text).right(),
             );
             let ty = y + h * 0.68;
-            c.fill(left, ty - 3.0, width, 6.0, p.bg);
-            c.frame(left, ty - 3.0, width, 6.0, p.grid);
+            plate(c, left, ty - 3.0, width, 6.0, p.bg, p.grid);
             if let Some(v) = value {
                 let fill = width * (*v).min(100) as f32 / 100.0;
                 c.fill(left, ty - 3.0, fill, 6.0, p.signal);
@@ -353,7 +347,7 @@ fn draw_row(
             let mut top = y + 2.0;
             if !row.title.is_empty() {
                 let th = (s.row as f32 * 0.7).round();
-                let style = Style::new(Face::Mono, s.xs, p.dim).tracked(0.08);
+                let style = mono(s.xs, p.dim).tracked(0.08);
                 let title = row.title.to_uppercase();
                 c.text(x + pad, top + th / 2.0, w - 2.0 * pad, &title, style);
                 top += th;
@@ -369,44 +363,22 @@ fn draw_row(
                 if cell.selected {
                     c.fill(bx, by + ch - 3.0, cw, 3.0, p.signal);
                 }
-                c.frame(bx, by, cw, ch, if cursor { p.signal } else { p.grid });
-                if cursor {
-                    c.frame(bx + 1.0, by + 1.0, cw - 2.0, ch - 2.0, p.signal);
-                }
+                let edge = if cursor { p.signal } else { p.grid };
+                border(c, bx, by, cw, ch, edge, cursor);
                 let color = if cell.selected { p.signal } else { p.text };
-                if let Some(sw) = cell.swatch {
+                let label = cell.label.to_uppercase();
+                let style = mono(s.xs, color);
+                if let Some(swatch) = cell.swatch {
                     let size = 10.0;
-                    for (k, col) in sw.iter().enumerate() {
-                        c.fill(
-                            bx + 8.0 + k as f32 * size,
-                            by + ch / 2.0 - size / 2.0,
-                            size,
-                            size,
-                            *col,
-                        );
+                    let sy = by + ch / 2.0 - size / 2.0;
+                    for (k, col) in swatch.iter().enumerate() {
+                        c.fill(bx + 8.0 + k as f32 * size, sy, size, size, *col);
                     }
-                    c.frame(
-                        bx + 7.0,
-                        by + ch / 2.0 - size / 2.0 - 1.0,
-                        3.0 * size + 2.0,
-                        size + 2.0,
-                        p.grid,
-                    );
-                    c.text(
-                        bx + 46.0,
-                        by + ch / 2.0,
-                        cw - 52.0,
-                        &cell.label.to_uppercase(),
-                        Style::new(Face::Mono, s.xs, color),
-                    );
+                    c.frame(bx + 7.0, sy - 1.0, 3.0 * size + 2.0, size + 2.0, p.grid);
+                    c.text(bx + 46.0, by + ch / 2.0, cw - 52.0, &label, style);
                 } else {
-                    c.text(
-                        bx + cw / 2.0,
-                        by + ch / 2.0,
-                        cw - 8.0,
-                        &cell.label.to_uppercase(),
-                        Style::new(Face::Mono, s.xs, color).center(),
-                    );
+                    let (x, y) = (bx + cw / 2.0, by + ch / 2.0);
+                    c.text(x, y, cw - 8.0, &label, style.center());
                 }
                 c.hit(bx, by, cw, ch, Target::Ui(id::make(id::ROW, i, n)));
             }
@@ -430,7 +402,7 @@ fn graph(
     cx: &Ctx,
     (x, y, w, h): (f32, f32, f32, f32),
     history: &[Sample],
-    share: impl Fn(&Sample) -> Option<f32>,
+    share: &dyn Fn(&Sample) -> Option<f32>,
     limit: Option<f32>,
 ) {
     let p = cx.p;
@@ -454,23 +426,21 @@ fn graph(
         }
     }
     let step = w / (HISTORY - 1) as f32;
-    let skip = history.len().saturating_sub(HISTORY);
-    let shown = &history[skip..];
-    let point = |i: usize| {
-        let v = share(&shown[i]).filter(|v| v.is_finite())?;
-        let back = (shown.len() - 1 - i) as f32;
-        Some((
-            x + w - back * step,
-            y + h - 1.0 - (h - 2.0) * v.clamp(0.0, 1.0),
-        ))
-    };
-    for i in 1..shown.len() {
-        if let (Some(a), Some(b)) = (point(i - 1), point(i)) {
+    let shown = &history[history.len().saturating_sub(HISTORY)..];
+    let mut last = None;
+    for (i, sample) in shown.iter().enumerate() {
+        let point = share(sample).filter(|v| v.is_finite()).map(|v| {
+            let back = (shown.len() - 1 - i) as f32;
+            let y = y + h - 1.0 - (h - 2.0) * v.clamp(0.0, 1.0);
+            (x + w - back * step, y)
+        });
+        if let (Some(a), Some(b)) = (last, point) {
             c.line(a, b, 1.5, p.signal);
         }
+        last = point;
     }
     if shown.iter().all(|s| share(s).is_none()) {
-        let style = Style::new(Face::Mono, cx.s.xs, p.dim).center();
+        let style = mono(cx.s.xs, p.dim).center();
         c.text(x + w / 2.0, y + h / 2.0, w, "N/A", style);
     }
 }
@@ -495,35 +465,42 @@ fn charts(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, top: f32, h: f32) 
     let memory = t
         .filter(|t| t.mem_total_kib > 0)
         .map(|t| t.mem_used_kib as f32 * 100.0 / t.mem_total_kib as f32);
-    let values = [
-        ("CPU LOAD".to_string(), percent(t.map(|t| t.cpu))),
-        ("MEMORY".to_string(), percent(memory)),
+    let download = |s: &Sample| Some(s.net_down as f32 / peak as f32);
+    /// Name, current value, each sample's share and the dashed limit.
+    type Instrument<'a> = (
+        String,
+        String,
+        &'a dyn Fn(&Sample) -> Option<f32>,
+        Option<f32>,
+    );
+    let instruments: [Instrument; 4] = [
+        (
+            "CPU LOAD".into(),
+            percent(t.map(|t| t.cpu)),
+            &|s| Some(s.cpu),
+            Some(0.9),
+        ),
+        ("MEMORY".into(), percent(memory), &|s| s.memory, Some(0.9)),
         (
             format!("DOWNLOAD / PEAK {}", rate(peak)),
             t.map_or("N/A".into(), |t| rate(t.net_down)),
+            &download,
+            None,
         ),
         (
-            "GPU LOAD".to_string(),
+            "GPU LOAD".into(),
             percent(t.and_then(|t| t.gpu_percent)),
+            &|s| s.gpu,
+            None,
         ),
     ];
-    for (i, (name, value)) in values.into_iter().enumerate() {
+    for (i, (name, value, share, limit)) in instruments.into_iter().enumerate() {
         let x = PAD + i as f32 * (cw + gap);
-        let style = Style::new(Face::Mono, s.xs, p.dim).tracked(0.08);
-        c.text(x, top + 18.0 * f, cw, &name, style);
+        c.text(x, top + 18.0 * f, cw, &name, caps(cx, p.dim));
         let color = if i == 0 { p.signal } else { p.text };
-        let big = Style::new(Face::Mono, (s.xl * 1.25).round(), color);
+        let big = mono((s.xl * 1.25).round(), color);
         c.text(x, top + 46.0 * f, cw, &value, big);
-        let area = (x, gy, cw, gh);
-        match i {
-            0 => graph(c, cx, area, history, |s| Some(s.cpu), Some(0.9)),
-            1 => graph(c, cx, area, history, |s| s.memory, Some(0.9)),
-            2 => {
-                let share = |s: &Sample| Some(s.net_down as f32 / peak as f32);
-                graph(c, cx, area, history, share, None);
-            }
-            _ => graph(c, cx, area, history, |s| s.gpu, None),
-        }
+        graph(c, cx, (x, gy, cw, gh), history, share, limit);
     }
 
     let temp = |v: Option<f32>| v.map_or("N/A".into(), |v| format!("{v:.0} °C"));
@@ -546,7 +523,7 @@ fn charts(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, top: f32, h: f32) 
         None => "No readings yet".to_string(),
     };
     let y = gy + gh + 18.0 * f;
-    let small = Style::new(Face::Mono, s.xs, p.dim);
+    let small = mono(s.xs, p.dim);
     c.text(PAD, y, w - 2.0 * PAD, &text, small);
     let rule = y + 16.0 * f;
     c.hline(PAD, rule, w - 2.0 * PAD, p.grid);
@@ -558,7 +535,7 @@ fn charts(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, top: f32, h: f32) 
 
     // One column per core.
     let cores = t.map_or(&[][..], |t| &t.cores[..t.cores.len().min(128)]);
-    let style = Style::new(Face::Mono, s.xs, p.dim).tracked(0.08);
+    let style = caps(cx, p.dim);
     let text = match cores.len() {
         0 => "CORES / N/A".to_string(),
         n => format!("CORES / {n}"),
@@ -566,8 +543,7 @@ fn charts(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, top: f32, h: f32) 
     c.text(PAD, rule + 18.0 * f, w - 2.0 * PAD, &text, style);
     let (by, bh) = (rule + 30.0 * f, (top + h - rule - 38.0 * f).max(8.0));
     let width = w - 2.0 * PAD;
-    c.fill(PAD, by, width, bh, p.bg);
-    c.frame(PAD, by, width, bh, p.grid);
+    plate(c, PAD, by, width, bh, p.bg, p.grid);
     if !cores.is_empty() {
         let n = cores.len() as f32;
         let gap = if cores.len() > 32 { 1.0 } else { 3.0 };

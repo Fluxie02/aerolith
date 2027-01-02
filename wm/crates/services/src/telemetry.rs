@@ -7,6 +7,7 @@ use crate::sys::{self, Inbox, Input};
 use aerolith_types::{Process, ServiceCommand, ServiceEvent, Telemetry, Watch};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
 
 const FIRST: Duration = Duration::from_millis(250);
@@ -44,9 +45,12 @@ pub(crate) fn parse_stat(text: &str) -> (Ticks, Vec<Ticks>) {
         let mut fields = line.split_ascii_whitespace();
         let Some(label) = fields.next() else { continue };
         // user nice system idle iowait irq softirq steal; guest is in user.
-        let v: Vec<u64> = fields.take(8).map(|f| f.parse().unwrap_or(0)).collect();
+        let mut v = [0u64; 8];
+        for (value, field) in v.iter_mut().zip(fields) {
+            *value = field.parse().unwrap_or(0);
+        }
         let sum: u64 = v.iter().sum();
-        let idle = v.get(3).copied().unwrap_or(0) + v.get(4).copied().unwrap_or(0);
+        let idle = v[3] + v[4];
         let ticks = Ticks {
             busy: sum.saturating_sub(idle),
             total: sum,
@@ -82,15 +86,12 @@ pub(crate) fn parse_net_dev(text: &str, physical: impl Fn(&str) -> bool) -> (u64
     text.lines()
         .filter_map(|line| {
             let (name, rest) = line.split_once(':')?;
-            let v: Vec<u64> = rest
-                .split_ascii_whitespace()
-                .map(|f| f.parse().unwrap_or(0))
-                .collect();
             physical(name.trim()).then(|| {
-                (
-                    v.first().copied().unwrap_or(0),
-                    v.get(8).copied().unwrap_or(0),
-                )
+                // Received bytes are the first field, sent bytes the ninth.
+                let mut v = rest
+                    .split_ascii_whitespace()
+                    .map(|f| f.parse().unwrap_or(0));
+                (v.next().unwrap_or(0), v.nth(7).unwrap_or(0))
             })
         })
         .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
@@ -101,9 +102,10 @@ pub(crate) fn parse_pid_stat(text: &str) -> Option<(&str, u64, u64)> {
     // The name is in parentheses and may itself contain them or spaces.
     let (head, tail) = text.rsplit_once(')')?;
     let name = head.split_once('(')?.1;
-    let f: Vec<&str> = tail.split_ascii_whitespace().collect();
-    let ticks = f.get(11)?.parse::<u64>().ok()? + f.get(12)?.parse::<u64>().ok()?;
-    Some((name, ticks, f.get(21)?.parse().ok()?))
+    // Fields 11 and 12 after the name are user and system time, 21 is memory.
+    let mut f = tail.split_ascii_whitespace();
+    let ticks = f.nth(11)?.parse::<u64>().ok()? + f.next()?.parse::<u64>().ok()?;
+    Some((name, ticks, f.nth(8)?.parse().ok()?))
 }
 
 /// The CPU package sensor.
@@ -248,22 +250,16 @@ pub(crate) fn run(sysfs: PathBuf, inbox: Inbox, sink: Sink) {
     loop {
         // Without a sampler this blocks until a command arrives.
         let input = if sampler.is_some() {
-            let left = next.saturating_duration_since(Instant::now());
-            match inbox.rx.recv_timeout(left) {
-                Ok(input) => Some(input),
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => None,
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
-            }
+            inbox
+                .rx
+                .recv_timeout(next.saturating_duration_since(Instant::now()))
         } else {
-            match inbox.rx.recv() {
-                Ok(input) => Some(input),
-                Err(_) => return,
-            }
+            inbox.rx.recv().map_err(RecvTimeoutError::from)
         };
         sys::drain(inbox.fd());
         match input {
-            Some(Input::Stop) => return,
-            Some(Input::Command(ServiceCommand::Telemetry(now))) => {
+            Ok(Input::Stop) | Err(RecvTimeoutError::Disconnected) => return,
+            Ok(Input::Command(ServiceCommand::Telemetry(now))) => {
                 let more = now > watch;
                 watch = now;
                 if watch == Watch::Nothing {
@@ -278,8 +274,8 @@ pub(crate) fn run(sysfs: PathBuf, inbox: Inbox, sink: Sink) {
                     }
                 }
             }
-            Some(Input::Command(_)) => {}
-            None => {
+            Ok(Input::Command(_)) => {}
+            Err(RecvTimeoutError::Timeout) => {
                 if let Some(sampler) = &mut sampler {
                     sink.emit(ServiceEvent::Telemetry(sampler.sample(watch)));
                 }

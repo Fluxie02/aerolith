@@ -157,9 +157,6 @@ impl XdgShellHandler for Aerolith {
         self.answer_state_request(id);
     }
     fn maximize_request(&mut self, surface: ToplevelSurface) {
-        surface.with_pending_state(|s| {
-            s.states.set(xdg_toplevel::State::Maximized);
-        });
         let Some(id) = self.window_for(surface.wl_surface()) else {
             return;
         };
@@ -172,9 +169,6 @@ impl XdgShellHandler for Aerolith {
         self.answer_state_request(id);
     }
     fn unmaximize_request(&mut self, surface: ToplevelSurface) {
-        surface.with_pending_state(|s| {
-            s.states.unset(xdg_toplevel::State::Maximized);
-        });
         let Some(id) = self.window_for(surface.wl_surface()) else {
             return;
         };

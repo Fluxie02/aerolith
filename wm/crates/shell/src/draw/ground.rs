@@ -2,7 +2,10 @@
 //! with real state on top of it.
 
 use super::engrave::{self, Geo, SEGMENTS};
-use super::{Ctx, action, app_icon, body, button, caps, corners, focused_window};
+use super::{
+    Ctx, app_icon, app_name, body, border, button, caps, corners, focused_window, mono, plate,
+    title,
+};
 use crate::Target;
 use crate::canvas::{Canvas, Op, Style};
 use crate::launcher::app_for;
@@ -14,26 +17,22 @@ use aerolith_types::{Action, App, Panel, WindowInfo, WorkspaceId};
 /// painter keeps the list and draws it below everything else.
 pub(super) fn layer(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
     c.fill(0.0, 0.0, w, h, cx.p.bg);
-    let pictured =
-        cx.m.config
-            .desktop
-            .wallpaper
-            .as_deref()
-            .and_then(|path| c.images.wallpaper(path, c.px(w) as u32, c.px(h) as u32));
-    let wallpaper = pictured.is_some();
-    if let Some(img) = pictured {
+    let picture = cx.m.config.desktop.wallpaper.as_deref();
+    let picture = picture.and_then(|p| c.images.wallpaper(p, c.px(w) as u32, c.px(h) as u32));
+    let g = Geo::new(cx, w, h, picture.is_some());
+    if let Some(img) = picture {
         c.ops.push(Op::Image { img, x: 0, y: 0 });
     }
-    engrave::draw(c, cx, &Geo::new(cx, w, h), wallpaper);
+    engrave::draw(c, cx, &g);
 }
 
 pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
-    let g = Geo::new(cx, w, h);
-    let wallpaper = cx.m.config.desktop.wallpaper.is_some();
+    let picture = cx.m.config.desktop.wallpaper.as_deref();
+    let g = Geo::new(cx, w, h, picture.is_some_and(|p| c.images.has_wallpaper(p)));
     if g.design {
-        design(c, cx, &g, wallpaper);
+        design(c, cx, &g);
     } else {
-        narrow(c, cx, &g, wallpaper);
+        narrow(c, cx, &g);
     }
 }
 
@@ -41,8 +40,8 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
 const SLASH: &str = "\u{a0}\u{a0}\u{a0}/\u{a0}\u{a0}\u{a0}";
 
 /// Darkens the picture behind a block of text.
-fn scrim(c: &mut Canvas, cx: &Ctx, wallpaper: bool, x: f32, y: f32, w: f32, h: f32) {
-    if wallpaper {
+fn scrim(c: &mut Canvas, cx: &Ctx, g: &Geo, x: f32, y: f32, w: f32, h: f32) {
+    if g.wallpaper {
         c.fill(x - 12.0, y - 12.0, w + 24.0, h + 24.0, cx.p.bg.alpha(214));
     }
 }
@@ -96,10 +95,8 @@ fn card(c: &mut Canvas, cx: &Ctx, ws: WorkspaceId, x: f32, y: f32, w: f32, h: f3
         p.grid
     };
     c.fill(x, y, w, h, fill);
-    c.frame(x, y, w, h, edge);
-    if urgent {
-        c.frame(x + 1.0, y + 1.0, w - 2.0, h - 2.0, p.critical);
-    }
+    // `edge` is the critical colour when urgent.
+    border(c, x, y, w, h, edge, urgent);
     // Corner marks.
     let mark = if active { p.signal } else { p.grid };
     c.fill(x - 4.0 * f, y - 4.0 * f, 12.0 * f, 2.0 * f, mark);
@@ -109,7 +106,7 @@ fn card(c: &mut Canvas, cx: &Ctx, ws: WorkspaceId, x: f32, y: f32, w: f32, h: f3
         y + h * 0.33,
         w - 8.0,
         &label(cx, ws),
-        Style::new(Face::Mono, (18.0 * f).round(), ink).center(),
+        mono((18.0 * f).round(), ink).center(),
     );
     let text = match (urgent, count) {
         (true, _) => "URGENT".to_string(),
@@ -121,7 +118,7 @@ fn card(c: &mut Canvas, cx: &Ctx, ws: WorkspaceId, x: f32, y: f32, w: f32, h: f3
         y + h * 0.73,
         w - 4.0,
         &text,
-        Style::new(Face::Mono, s.xs, sub).center(),
+        mono(s.xs, sub).center(),
     );
     c.hit(x, y, w, h, Target::Action(Action::Workspace(ws)));
 }
@@ -158,17 +155,9 @@ fn stations(c: &mut Canvas, cx: &Ctx, g: &Geo) {
         let (left, top) = ((x - cw / 2.0).round(), (y - ch / 2.0).round());
         if overflow && i == slots - 1 {
             // Stands for the workspaces that found no room.
-            button(
-                c,
-                cx,
-                left,
-                top,
-                cw,
-                ch,
-                &format!("+{}", ids.len() - i),
-                false,
-                action(Action::Panel(Panel::Overview)),
-            );
+            let label = format!("+{}", ids.len() - i);
+            let overview = Action::Panel(Panel::Overview);
+            button(c, cx, (left, top, cw, ch), &label, overview);
             continue;
         }
         card(c, cx, ws, left, top, cw, ch);
@@ -205,7 +194,7 @@ fn lit_segments(c: &mut Canvas, cx: &Ctx, g: &Geo) {
 
 /// The two bearings and the right hand scale show processor, memory and
 /// volume; without a value they have no mark.
-fn gauges(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
+fn gauges(c: &mut Canvas, cx: &Ctx, g: &Geo) {
     let (p, f) = (cx.p, g.f);
     if let Some(t) = cx.m.telemetry.as_deref() {
         let memory =
@@ -219,15 +208,7 @@ fn gauges(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
                 continue;
             };
             let at = x + (w - 42.0 * f) * v.clamp(0.0, 1.0);
-            scrim(
-                c,
-                cx,
-                wallpaper,
-                x + 8.0 * f,
-                y + 14.0 * f,
-                w * 0.5,
-                8.0 * f,
-            );
+            scrim(c, cx, g, x + 8.0 * f, y + 14.0 * f, w * 0.5, 8.0 * f);
             c.fill(at, y - 2.0 * f, 42.0 * f, 5.0 * f, color);
             c.text(x + 8.0 * f, y + 18.0 * f, w, name, caps(cx, p.dim));
         }
@@ -247,7 +228,7 @@ fn gauges(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
             format!("VOLUME {}%", a.volume)
         };
         let (tx, tw) = (x - 72.0 * f, 81.0 * f);
-        scrim(c, cx, wallpaper, tx, y + h + 12.0 * f, tw, 8.0 * f);
+        scrim(c, cx, g, tx, y + h + 12.0 * f, tw, 8.0 * f);
         c.text(
             x + 9.0 * f,
             y + h + 16.0 * f,
@@ -265,14 +246,14 @@ fn gauges(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
     }
 }
 
-fn header(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
+fn header(c: &mut Canvas, cx: &Ctx, g: &Geo) {
     let (p, s, f) = (cx.p, cx.s, g.f);
     let x = g.w * 0.055;
     let top = if g.bar_top { g.bar } else { 0.0 };
     let y = (top + 18.0 * f).max(g.h * 0.068);
     let w = g.w * 0.4;
-    scrim(c, cx, wallpaper, x, y, w * 0.8, 70.0 * f);
-    let style = Style::new(Face::Mono, s.sm, p.signal).tracked(0.14);
+    scrim(c, cx, g, x, y, w * 0.8, 70.0 * f);
+    let style = mono(s.sm, p.signal).tracked(0.14);
     c.text(
         x,
         y + 8.0 * f,
@@ -283,7 +264,7 @@ fn header(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
     if g.compact {
         return;
     }
-    let style = Style::new(Face::Mono, s.sm, p.dim);
+    let style = mono(s.sm, p.dim);
     let ws = current_workspace(cx).map_or_else(|| "-".into(), |ws| label(cx, ws));
     let open =
         cx.m.windows
@@ -303,14 +284,14 @@ fn header(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
 }
 
 /// The dominant number is always the current workspace.
-fn active(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
+fn active(c: &mut Canvas, cx: &Ctx, g: &Geo) {
     let (m, p, s, f) = (cx.m, cx.p, cx.s, g.f);
     let (x, y, w) = (g.w * 0.135, g.h * 0.365, g.w * 0.24);
     let size = (170.0 * f)
         .min(g.h * if g.compact { 0.15 } else { 0.24 })
         .round();
-    scrim(c, cx, wallpaper, x, y, w, size * 1.7);
-    let style = Style::new(Face::Mono, s.sm, p.signal).tracked(0.08);
+    scrim(c, cx, g, x, y, w, size * 1.7);
+    let style = mono(s.sm, p.signal).tracked(0.08);
     c.text(x, y + 9.0 * f, w, "ACTIVE / WORKSPACE", style);
     let current = current_workspace(cx);
     let name = current.map_or_else(|| "--".into(), |ws| label(cx, ws));
@@ -325,13 +306,11 @@ fn active(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
     );
     let focused = focused_window(m).filter(|w| w.workspace == current && current.is_some());
     let app = focused.map_or("NO FOCUSED APPLICATION".to_string(), |w| {
-        app_for(&m.apps, &w.app_id)
-            .map_or(w.app_id.as_str(), |a| a.name.as_str())
-            .to_uppercase()
+        app_name(m, w).to_uppercase()
     });
     let ay = y + size * 1.41;
     c.fill(x, ay - 1.0, 22.0 * f, 3.0 * f, p.signal);
-    let style = Style::new(Face::Mono, s.sm, p.signal);
+    let style = mono(s.sm, p.signal);
     c.text(x + 29.0 * f, ay, g.w * 0.19, &app, style);
     if !g.compact {
         let title = focused.map_or("Search for an app to begin", |w| w.title.as_str());
@@ -377,7 +356,7 @@ fn cores(c: &mut Canvas, cx: &Ctx, g: &Geo) {
 fn now_playing(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32) -> f32 {
     let (m, p, s) = (cx.m, cx.p, cx.s);
     let f = s.factor;
-    let style = |col| Style::new(Face::Mono, s.xs, col).tracked(0.12);
+    let style = |col| mono(s.xs, col).tracked(0.12);
     let Some(media) = &m.media else {
         let text = "NOW PLAYING / NOTHING YET";
         c.text(x, y + 7.0 * f, w, text, style(p.dim));
@@ -410,7 +389,7 @@ fn now_playing(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32) -> f32 {
     let mut bx = x;
     for (name, act, can) in buttons {
         if can {
-            button(c, cx, bx, top, bw, 36.0 * f, name, false, action(act));
+            button(c, cx, (bx, top, bw, 36.0 * f), name, act);
             bx += bw + gap;
         }
     }
@@ -432,17 +411,11 @@ fn quick_buttons(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32) -> f32 {
     .into_iter()
     .enumerate()
     {
-        button(
-            c,
-            cx,
+        let (bx, by) = (
             x + (i % 2) as f32 * (bw + gap),
             y + (i / 2) as f32 * (h + gap),
-            bw,
-            h,
-            label,
-            false,
-            action(Action::Panel(panel)),
         );
+        button(c, cx, (bx, by, bw, h), label, Action::Panel(panel));
     }
     2.0 * h + gap
 }
@@ -457,7 +430,7 @@ fn open_windows(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
     if fit == 0 {
         return;
     }
-    let style = Style::new(Face::Mono, s.xs, p.dim).tracked(0.08);
+    let style = mono(s.xs, p.dim).tracked(0.08);
     let text = format!("OPEN WINDOWS / {}", windows.len());
     c.text(x, y + 7.0 * f, w, &text, style);
     let shown = if windows.len() > fit {
@@ -476,15 +449,10 @@ fn open_windows(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
             ry + row / 2.0,
             w * 0.35,
             &place,
-            Style::new(Face::Mono, s.xs, p.signal).right(),
+            mono(s.xs, p.signal).right(),
         );
-        let title = if win.title.is_empty() {
-            &win.app_id
-        } else {
-            &win.title
-        };
         let room = w - used - 12.0 * f;
-        c.text(x, ry + row / 2.0, room, title, body(cx, s.sm));
+        c.text(x, ry + row / 2.0, room, title(win), body(cx, s.sm));
         c.hit(x, ry, w, row, Target::Action(Action::FocusWindow(win.id)));
         ry += row + gap;
     }
@@ -504,14 +472,6 @@ fn parked<'a>(cx: &Ctx<'a>) -> Vec<&'a WindowInfo> {
         .collect()
 }
 
-fn key_for(cx: &Ctx, action: &Action) -> Option<String> {
-    cx.m.config
-        .binds
-        .iter()
-        .find(|b| &b.action == action)
-        .map(|b| b.label.clone())
-}
-
 /// The closed doors: louvres, rails, handles and the name across the seam.
 fn leaves(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
     let (p, s) = (cx.p, cx.s);
@@ -520,8 +480,7 @@ fn leaves(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
     for (i, name) in ["SCRATCH", "SPACE"].into_iter().enumerate() {
         let left = i == 0;
         let lx = x + i as f32 * half;
-        c.fill(lx, y, half, h, p.surface);
-        c.frame(lx, y, half, h, p.grid);
+        plate(c, lx, y, half, h, p.surface, p.grid);
         let rail = if left {
             lx + 8.0 * f
         } else {
@@ -537,7 +496,7 @@ fn leaves(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
             y + h * 0.65 + 7.0 * f,
             half - 16.0 * f,
             name,
-            Style::new(Face::Mono, s.xs, p.dim).center(),
+            mono(s.xs, p.dim).center(),
         );
         let hx = if left {
             lx + half - 16.0 * f
@@ -545,8 +504,7 @@ fn leaves(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
             lx + 8.0 * f
         };
         let (hy, hh) = (y + h * 0.36, h * 0.20);
-        c.fill(hx, hy, 8.0 * f, hh, p.surface2);
-        c.frame(hx, hy, 8.0 * f, hh, p.dim);
+        plate(c, hx, hy, 8.0 * f, hh, p.surface2, p.dim);
         c.fill(hx + 3.0 * f, hy + 5.0 * f, 2.0 * f, hh - 10.0 * f, p.text);
         let seam = if left { lx + half - 1.0 } else { lx };
         c.fill(seam, y, 1.0, h, p.dim);
@@ -558,11 +516,11 @@ fn inside(c: &mut Canvas, cx: &Ctx, windows: &[&WindowInfo], x: f32, y: f32, w: 
     let (p, s) = (cx.p, cx.s);
     let f = s.factor;
     let (x, y, w, h) = (x + 14.0 * f, y + 14.0 * f, w - 28.0 * f, h - 28.0 * f);
-    let style = Style::new(Face::Mono, s.xs, p.signal).tracked(0.08);
+    let style = mono(s.xs, p.signal).tracked(0.08);
     c.text(x, y + 6.0 * f, w, "SCRATCH SPACE", style);
     c.hline(x, y + 21.0 * f, w, p.grid);
     if windows.is_empty() {
-        let big = Style::new(Face::Mono, s.lg, p.text).center();
+        let big = mono(s.lg, p.text).center();
         c.text(x + w / 2.0, y + h / 2.0 - 10.0 * f, w, "EMPTY", big);
         c.text(
             x + w / 2.0,
@@ -585,7 +543,7 @@ fn inside(c: &mut Canvas, cx: &Ctx, windows: &[&WindowInfo], x: f32, y: f32, w: 
         };
         let (tx, tw) = (x + 12.0 * f, w - 12.0 * f);
         c.text(tx, ry + 8.0 * f, tw, title, body(cx, s.sm));
-        let small = Style::new(Face::Mono, s.xs, p.dim);
+        let small = mono(s.xs, p.dim);
         c.text(tx, ry + 26.0 * f, tw, &win.app_id, small);
         c.hit(x, ry, w, step, Target::Action(Action::FocusWindow(win.id)));
         ry += step;
@@ -597,7 +555,7 @@ fn inside(c: &mut Canvas, cx: &Ctx, windows: &[&WindowInfo], x: f32, y: f32, w: 
 }
 
 /// The hatch: a door with the parked windows behind it.
-fn hatch(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
+fn hatch(c: &mut Canvas, cx: &Ctx, g: &Geo) {
     let (m, p, s, f) = (cx.m, cx.p, cx.s, g.f);
     let w = (g.w * 0.18).min(360.0 * f);
     let ah = (g.h * 0.34).min(380.0 * f);
@@ -605,25 +563,25 @@ fn hatch(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
     let x = (g.w * 0.59 - w / 2.0).round();
     let y = (g.h * 0.49 - ah / 2.0 - ay).round();
     let parked = parked(cx);
-    scrim(c, cx, wallpaper, x, y, w, ay + ah + 88.0 * f);
-    let style = Style::new(Face::Mono, s.sm, p.signal).tracked(0.08);
+    scrim(c, cx, g, x, y, w, ay + ah + 88.0 * f);
+    let style = mono(s.sm, p.signal).tracked(0.08);
     c.text(x, y + 8.0 * f, w * 0.4, "HATCH", style);
     let count = match parked.len() {
         0 => "EMPTY".to_string(),
         n => format!("{n} PARKED"),
     };
-    let style = Style::new(Face::Mono, s.xs, p.dim).right();
+    let style = mono(s.xs, p.dim).right();
     c.text(x + w, y + 8.0 * f, w * 0.55, &count, style);
     let top = y + ay;
-    c.fill(x, top, w, ah, p.bg);
-    c.frame(x, top, w, ah, if m.hatch_open { p.signal } else { p.dim });
+    let edge = if m.hatch_open { p.signal } else { p.dim };
+    plate(c, x, top, w, ah, p.bg, edge);
     let area = ay + ah + 38.0 * f;
     c.hit(x, y, w, area, Target::Action(Action::ToggleHatch));
     if m.hatch_open {
         // The doors have retracted into the frame.
         for lx in [x + 5.0 * f, x + w - 10.0 * f] {
-            c.fill(lx, top + 5.0 * f, 5.0 * f, ah - 10.0 * f, p.surface);
-            c.frame(lx, top + 5.0 * f, 5.0 * f, ah - 10.0 * f, p.grid);
+            let (y, h) = (top + 5.0 * f, ah - 10.0 * f);
+            plate(c, lx, y, 5.0 * f, h, p.surface, p.grid);
         }
         inside(c, cx, &parked, x, top, w, ah);
     } else {
@@ -641,14 +599,14 @@ fn hatch(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
 
     let by = top + ah + 8.0 * f;
     let (bh, open) = (30.0 * f, m.hatch_open);
-    c.fill(x, by, w, bh, if open { p.signal } else { p.bg });
-    c.frame(x, by, w, bh, p.signal);
+    let fill = if open { p.signal } else { p.bg };
+    plate(c, x, by, w, bh, fill, p.signal);
     let text = if open {
         "CLOSE SCRATCH SPACE"
     } else {
         "OPEN SCRATCH SPACE"
     };
-    let style = Style::new(Face::Mono, s.xs, if open { p.bg } else { p.text });
+    let style = mono(s.xs, if open { p.bg } else { p.text });
     c.text(
         x + w / 2.0,
         by + bh / 2.0,
@@ -656,15 +614,17 @@ fn hatch(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
         text,
         style.center(),
     );
-    let hints = [
-        key_for(cx, &Action::ToggleHatch).map(|k| format!("{k} · toggle")),
-        key_for(cx, &Action::ParkWindow).map(|k| format!("{k} · park window")),
-    ];
+    let style = mono(s.xs, p.dim).center();
     let mut hy = top + ah + 54.0 * f;
-    for hint in hints.iter().flatten() {
-        let style = Style::new(Face::Mono, s.xs, p.dim).center();
-        c.text(x + w / 2.0, hy, w + 40.0 * f, hint, style);
-        hy += 20.0 * f;
+    for (action, what) in [
+        (Action::ToggleHatch, "toggle"),
+        (Action::ParkWindow, "park window"),
+    ] {
+        if let Some(bind) = m.config.binds.iter().find(|b| b.action == action) {
+            let hint = format!("{} · {what}", bind.label);
+            c.text(x + w / 2.0, hy, w + 40.0 * f, &hint, style);
+            hy += 20.0 * f;
+        }
     }
 }
 
@@ -701,10 +661,11 @@ fn app_row(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
     let (ty, th) = (y + 4.0 * f, h - 4.0 * f);
     let owner = |win: &WindowInfo| app_for(&m.apps, &win.app_id).map(|a| a.id.as_str());
     let focused = focused_window(m).and_then(owner);
+    // Looked up once, not again for every app in the row.
+    let running: Vec<&str> = m.windows.iter().filter_map(owner).collect();
     for (i, app) in apps.iter().take(n).enumerate() {
         let tx = x + i as f32 * (tile + 6.0 * f);
         let current = focused == Some(app.id.as_str());
-        let running = m.windows.iter().any(|w| owner(w) == Some(app.id.as_str()));
         if current {
             c.fill(tx, ty, tile, th, p.surface2);
         }
@@ -729,7 +690,7 @@ fn app_row(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
         let line = y + h - 2.0 * f;
         if current {
             c.fill(tx + 8.0 * f, line, tile - 16.0 * f, 2.0 * f, p.link);
-        } else if running {
+        } else if running.contains(&app.id.as_str()) {
             let mark = 14.0 * f;
             c.fill(tx + (tile - mark) / 2.0, line, mark, 2.0 * f, p.dim);
         }
@@ -737,9 +698,8 @@ fn app_row(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
         c.hit(tx, y, tile, h, launch);
     }
     let mx = x + w - more;
-    c.fill(mx, ty, more, th, p.bg);
-    c.frame(mx, ty, more, th, p.grid);
-    let style = Style::new(Face::Mono, s.xs, p.signal).center();
+    plate(c, mx, ty, more, th, p.bg, p.grid);
+    let style = mono(s.xs, p.signal).center();
     c.text(
         mx + more / 2.0,
         ty + th / 2.0,
@@ -757,49 +717,46 @@ fn app_row(c: &mut Canvas, cx: &Ctx, x: f32, y: f32, w: f32, h: f32) {
 }
 
 /// The approved composition, placed by shares of the output.
-fn design(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
+fn design(c: &mut Canvas, cx: &Ctx, g: &Geo) {
     let (p, s, f) = (cx.p, cx.s, g.f);
-    if !wallpaper {
+    if !g.wallpaper {
         lit_segments(c, cx, g);
     }
-    gauges(c, cx, g, wallpaper);
-    header(c, cx, g, wallpaper);
-    active(c, cx, g, wallpaper);
+    gauges(c, cx, g);
+    header(c, cx, g);
+    active(c, cx, g);
     stations(c, cx, g);
     if !g.compact {
-        let style = Style::new(Face::Mono, s.xs, p.dim).tracked(0.08);
+        let style = mono(s.xs, p.dim).tracked(0.08);
         let text = "WORKSPACES / CLICK TO SWITCH";
         let (x, y, w) = (g.w * 0.055, g.h * 0.846, g.w * 0.2);
-        scrim(c, cx, wallpaper, x, y - 4.0 * f, w * 0.7, 8.0 * f);
+        scrim(c, cx, g, x, y - 4.0 * f, w * 0.7, 8.0 * f);
         c.text(x, y, w, text, style);
         let (x, y) = (g.w * 0.69, g.h * 0.105);
-        scrim(c, cx, wallpaper, x, y, g.column_width(), g.h * 0.085);
+        scrim(c, cx, g, x, y, g.column_width(), g.h * 0.085);
         cores(c, cx, g);
     }
-    hatch(c, cx, g, wallpaper);
+    hatch(c, cx, g);
     let (x, y, w) = (g.w * 0.69, (g.h * 0.27).round(), g.column_width());
     let tall = if cx.m.media.is_some() { 250.0 } else { 128.0 };
-    scrim(c, cx, wallpaper, x, y, w, tall * f);
+    scrim(c, cx, g, x, y, w, tall * f);
     let used = now_playing(c, cx, x, y, w) + 24.0 * f;
     let used = used + quick_buttons(c, cx, x, y + used, w);
     if !g.compact {
         let top = (g.h * 0.66).round().max(y + used + 16.0 * f);
-        let mut ww = g.w * 0.24;
-        if g.w > g.h * 2.0 {
-            ww = ww.min(420.0 * f);
-        }
+        let ww = g.capped(g.w * 0.24, 420.0);
         let room = g.h * 0.79 - 8.0 * f - top;
-        scrim(c, cx, wallpaper, g.w * 0.70, top, ww, room - 12.0 * f);
+        scrim(c, cx, g, g.w * 0.70, top, ww, room - 12.0 * f);
         open_windows(c, cx, g.w * 0.70, top, ww, room);
     }
     let (ax, ay, aw, ah) = g.apps();
-    scrim(c, cx, wallpaper, ax, ay, aw, ah);
+    scrim(c, cx, g, ax, ay, aw, ah);
     app_row(c, cx, ax, ay, aw, ah);
 }
 
 /// One column for outputs too small for the composition; blocks that do not
 /// fit are left out.
-fn narrow(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
+fn narrow(c: &mut Canvas, cx: &Ctx, g: &Geo) {
     let (m, p, s) = (cx.m, cx.p, cx.s);
     let row = s.row as f32;
     let margin = (g.w.min(g.h) * 0.045).clamp(12.0, 48.0).round();
@@ -815,7 +772,7 @@ fn narrow(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
     }
     let mut y = top;
     if y + row * 2.0 <= bottom {
-        scrim(c, cx, wallpaper, x, y, w, row * 2.0);
+        scrim(c, cx, g, x, y, w, row * 2.0);
         let ws = current_workspace(cx).map_or_else(|| "--".into(), |ws| label(cx, ws));
         let big = Style::new(Face::Thin, row * 1.6, p.text);
         let used = c.text(x, y + row, w * 0.3, &ws, big);
@@ -844,15 +801,14 @@ fn narrow(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
     y += lines as f32 * (ch + 10.0) + 12.0;
     let hatch_h = row * 1.6;
     if y + hatch_h <= bottom {
-        c.fill(x, y, w, hatch_h, p.bg);
-        c.frame(x, y, w, hatch_h, p.dim);
+        plate(c, x, y, w, hatch_h, p.bg, p.dim);
         corners(c, x, y, w, hatch_h, p.signal);
         let text = format!(
             "SCRATCH SPACE  ·  {} PARKED  ·  {}",
             parked(cx).len(),
             if m.hatch_open { "CLOSE" } else { "OPEN" }
         );
-        let style = Style::new(Face::Mono, s.xs, p.text).center();
+        let style = mono(s.xs, p.text).center();
         c.text(x + w / 2.0, y + hatch_h / 2.0, w - 16.0, &text, style);
         c.hit(x, y, w, hatch_h, Target::Action(Action::ToggleHatch));
         y += hatch_h + 16.0;

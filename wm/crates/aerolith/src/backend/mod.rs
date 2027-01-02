@@ -47,6 +47,8 @@ pub enum Submitted {
     Shown,
     /// Nothing changed on this output.
     Unchanged,
+    /// Only the pointer moved, and it waits for a window with variable refresh.
+    PointerWaits,
     /// Not shown; try again one refresh later.
     Again,
     /// Could not be shown, and trying again did not help.

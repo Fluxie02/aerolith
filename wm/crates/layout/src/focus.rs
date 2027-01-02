@@ -18,12 +18,8 @@ impl Layout {
         };
         let (loc, floating) = (w.loc, w.floating);
         // Another tiled window ends the fullscreen.
-        if !floating
-            && let Some(full) = self.fullscreen_in(loc)
-            && full != id
-            && let Some(f) = self.windows.get_mut(&full)
-        {
-            f.fullscreen = None;
+        if !floating {
+            self.end_fullscreen(loc, id);
         }
         self.reveal(id);
         self.touch(id);
@@ -73,8 +69,7 @@ impl Layout {
     pub fn focus_direction(&mut self, dir: Direction) {
         let found = self.focused().and_then(|from| {
             let here = self.front_output().map(|o| o.name.as_str());
-            let mut candidates = Vec::new();
-            for o in &self.outputs {
+            let candidates = self.outputs.iter().flat_map(|o| {
                 let far = here != Some(o.name.as_str());
                 let in_hatch = self.hatch_on.as_deref() == Some(o.name.as_str())
                     && !self.hatch.history.is_empty();
@@ -83,11 +78,10 @@ impl Layout {
                 } else {
                     Loc::Ws(o.active)
                 };
-                if let Some(space) = self.space(loc) {
-                    candidates.extend(space.history.iter().map(|id| (*id, far)));
-                }
-            }
-            self.neighbour(from, dir, candidates.into_iter())
+                let history = self.space(loc).map_or(&[][..], |s| &s.history);
+                history.iter().map(move |id| (*id, far))
+            });
+            self.neighbour(from, dir, candidates)
         });
         match found {
             Some(id) => self.focus(id),
@@ -105,8 +99,7 @@ impl Layout {
         let Some(space) = self.space(self.front()) else {
             return;
         };
-        let mut order = space.tiled();
-        order.extend(&space.floating);
+        let order = space.ordered();
         let Some(at) = order.iter().position(|o| *o == id) else {
             return;
         };

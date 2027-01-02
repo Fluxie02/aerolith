@@ -2,10 +2,10 @@
 //! keyboard, mouse and painter see exactly the same thing.
 
 use crate::Model;
-use crate::actions::{TOPICS, action_name, topic};
+use crate::actions::{TOPICS, topic};
 use crate::launcher::{Found, Kind, app_for};
 use crate::theme::{Rgba, SCHEMES, Sizes};
-use aerolith_config::{Density, Motion};
+use aerolith_config::{Density, Motion, describe_action};
 use aerolith_types::{Action, Urgency};
 use std::path::PathBuf;
 
@@ -38,6 +38,16 @@ pub enum SliderKind {
     #[default]
     Volume,
     Brightness,
+}
+
+impl SliderKind {
+    /// The action that moves the slider by this many percent.
+    pub fn by(self, percent: i32) -> Action {
+        match self {
+            SliderKind::Volume => Action::Volume(percent),
+            SliderKind::Brightness => Action::Brightness(percent),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -123,7 +133,7 @@ impl Row {
                 };
                 title + lines as f32 * (row + 6.0) + 6.0
             }
-            RowKind::Note => (row * 1.0).round(),
+            RowKind::Note => row,
         }
     }
 }
@@ -140,20 +150,20 @@ fn run(a: Action) -> Act {
     Act::Do(vec![a])
 }
 
-pub fn launcher_rows(found: &[Found]) -> Vec<Row> {
+pub fn launcher_rows(found: Vec<Found>) -> Vec<Row> {
     found
-        .iter()
+        .into_iter()
         .map(|f| Row {
-            title: f.title.clone(),
-            sub: f.sub.clone(),
-            right: f.kind.label().into(),
-            icon: f.icon.clone(),
-            iconic: true,
-            act: match (&f.action, f.kind) {
-                (Some(a), _) => Act::Close(vec![a.clone()]),
+            act: match (f.action, f.kind) {
+                (Some(a), _) => Act::Close(vec![a]),
                 (None, Kind::Calc) => Act::Fill(f.title.clone()),
                 _ => Act::None,
             },
+            title: f.title,
+            sub: f.sub,
+            right: f.kind.label().into(),
+            icon: f.icon,
+            iconic: true,
             ..Row::default()
         })
         .collect()
@@ -572,10 +582,11 @@ pub fn help_rows(model: &Model) -> Vec<Row> {
         if b.action == Action::None {
             continue;
         }
-        let title = action_name(&b.action);
+        let title = describe_action(&b.action);
         let group = &mut groups[topic(&b.action)];
         if let Some(same) = group.iter_mut().find(|r| r.title == title) {
-            same.right = format!("{}, {}", same.right, b.label);
+            same.right.push_str(", ");
+            same.right.push_str(&b.label);
             continue;
         }
         group.push(Row {

@@ -138,7 +138,6 @@ pub struct PanelView {
     pub(crate) ws: WorkspaceId,
     pub(crate) win: Option<WindowId>,
     pub(crate) moving: bool,
-    pub(crate) seen: Option<Box<Model>>,
     /// Past readings, for the system monitor.
     pub(crate) history: Arc<Vec<ui::Sample>>,
 }
@@ -158,7 +157,6 @@ impl PanelView {
             ws: 1,
             win: None,
             moving: false,
-            seen: None,
             history: Arc::default(),
         }
     }
@@ -263,9 +261,7 @@ impl Ui {
             model,
             state: ui::State {
                 launches: launches::Launches::load(state_dir),
-                panel: None,
-                history: Arc::default(),
-                sampled: None,
+                ..ui::State::default()
             },
         };
         ui.record();
@@ -275,38 +271,16 @@ impl Ui {
     pub fn panel(&self) -> Option<Panel> {
         self.state.panel.as_ref().map(|v| v.panel)
     }
-    pub fn open(&mut self, panel: Panel) {
-        self.open_panel(panel);
-    }
     pub fn close(&mut self) {
         self.state.panel = None;
     }
     pub fn view(&self) -> Option<PanelView> {
         self.state.panel.clone()
     }
-    pub fn key(&mut self, key: Key) -> Outcome {
-        self.handle_key(key)
-    }
-    /// `x`, `y`: position inside the hit rectangle from 0.0 to 1.0.
-    pub fn click(&mut self, id: u32, x: f64, _y: f64) -> Outcome {
-        self.handle_click(id, x)
-    }
-    /// The pointer is over this target in the panel now.
-    pub fn hover(&mut self, id: Option<u32>) -> Outcome {
-        self.handle_hover(id)
-    }
-    /// Lines, positive is down.
-    pub fn scroll(&mut self, lines: f64) -> Outcome {
-        self.handle_scroll(lines)
-    }
     /// Counts for "most used"; called for every app that is started.
     pub fn launched(&mut self, app_id: &str) {
         self.state.launches.add(app_id);
         self.order_apps();
-    }
-    /// The model changed: keep selections valid. True if the open panel shows it.
-    pub fn model_changed(&mut self) -> bool {
-        self.refresh()
     }
     /// Logical height of the bar, 0 when off.
     pub fn bar_height(&self) -> i32 {
@@ -315,10 +289,6 @@ impl Ui {
         } else {
             0
         }
-    }
-    /// Rectangle of a surface relative to the output, `None` if it has nothing to show.
-    pub fn placement(&self, surface: Surface, output: (i32, i32)) -> Option<Rect> {
-        self.surface_rect(surface, output)
     }
 }
 

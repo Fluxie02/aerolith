@@ -38,6 +38,14 @@ async fn session(conn: &Connection) -> Option<String> {
         .ok()
 }
 
+/// The session to obey and the sleep delay, asked again when logind restarts.
+async fn attach(conn: &Connection, own: &mut Option<String>, inhibitor: &mut Option<OwnedFd>) {
+    if bus::has_owner(conn, NAME).await {
+        *own = session(conn).await;
+        *inhibitor = inhibit(conn).await;
+    }
+}
+
 async fn power(conn: &Connection, method: &str, what: &str, sink: &Sink) {
     // interactive=false: never open a password prompt nobody can see.
     if let Err(error) = bus::call(conn, NAME, ROOT, MANAGER, method, &(false,)).await {
@@ -54,27 +62,19 @@ async fn serve(inbox: Inbox, sink: Sink) {
         "type='signal',sender='org.freedesktop.login1',interface='org.freedesktop.login1.Session',member='Lock'",
         "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.login1'",
     ];
-    let conn = loop {
-        match bus::connect(Kind::System, None, Duration::from_secs(10), &rules, &inbox).await {
-            Ok(conn) => break conn,
-            Err(error) => {
-                tracing::debug!(%error, "no system bus for logind");
-                if !bus::unreachable(&inbox, "Power control", &sink).await {
-                    return;
-                }
-            }
-        }
+    let timeout = Duration::from_secs(10);
+    let what = "Power control";
+    let Some(conn) = bus::reach(Kind::System, timeout, &rules, &inbox, &sink, what, || {}).await
+    else {
+        return;
     };
     let mut own = None;
     let mut inhibitor = None;
-    if bus::has_owner(&conn, NAME).await {
-        own = session(&conn).await;
-        inhibitor = inhibit(&conn).await;
-    }
+    attach(&conn, &mut own, &mut inhibitor).await;
     let mut sleeping = false;
     loop {
         match inbox.next().await {
-            Input::Signal(message) => match bus::member(&message).as_str() {
+            Input::Signal(message) => match message.header().member().map_or("", |m| m.as_str()) {
                 "PrepareForSleep" => {
                     let Ok(start) = message.body().deserialize::<bool>() else {
                         continue;
@@ -95,10 +95,7 @@ async fn serve(inbox: Inbox, sink: Sink) {
                 }
                 "NameOwnerChanged" => {
                     inhibitor = None;
-                    if bus::has_owner(&conn, NAME).await {
-                        own = session(&conn).await;
-                        inhibitor = inhibit(&conn).await;
-                    }
+                    attach(&conn, &mut own, &mut inhibitor).await;
                 }
                 _ => {}
             },
@@ -110,8 +107,7 @@ async fn serve(inbox: Inbox, sink: Sink) {
                 ServiceCommand::LockReady if sleeping => inhibitor = None,
                 _ => {}
             },
-            Input::Lost => return,
-            Input::Stop => return,
+            Input::Lost | Input::Stop => return,
         }
     }
 }

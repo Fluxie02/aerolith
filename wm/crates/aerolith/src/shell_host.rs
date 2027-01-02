@@ -303,13 +303,6 @@ impl ShellHost {
         self.stale = true;
     }
 
-    /// A fullscreen window covers the output: give the memory back.
-    pub fn release_output(&mut self, name: &str) {
-        for surface in [Surface::Ground, Surface::Bar] {
-            self.drop_slot(&(name.to_string(), surface));
-        }
-    }
-
     pub fn outputs_changed(&mut self, outputs: Vec<OutputInfo>) {
         self.ui.model.outputs = Arc::new(outputs);
     }
@@ -324,10 +317,18 @@ impl ShellHost {
         if *m.windows == windows && *m.workspaces == workspaces && m.hatch_open == hatch_open {
             return Dirty::default();
         }
+        // While a window is moved, only the overview has something new to show.
+        let only_moved = m.hatch_open == hatch_open
+            && *m.workspaces == workspaces
+            && m.windows.len() == windows.len()
+            && m.windows
+                .iter()
+                .zip(&windows)
+                .all(|(a, b)| same_but_moved(a, b));
         m.windows = Arc::new(windows);
         m.workspaces = Arc::new(workspaces);
         m.hatch_open = hatch_open;
-        Dirty::BAR | Dirty::GROUND | Dirty::PANEL.when(self.ui.model_changed())
+        (Dirty::BAR | Dirty::GROUND).when(!only_moved) | Dirty::PANEL.when(self.ui.model_changed())
     }
 
     pub fn config_changed(&mut self, config: Arc<Config>, problems: Vec<Problem>) {
@@ -339,6 +340,24 @@ impl ShellHost {
     pub fn set_caps_lock(&mut self, on: bool) {
         self.ui.model.lock.caps_lock = on;
     }
+}
+
+fn same_but_moved(a: &WindowInfo, b: &WindowInfo) -> bool {
+    // Spelled out, so that a new field is not forgotten here.
+    let WindowInfo {
+        id,
+        title,
+        app_id,
+        workspace,
+        rect: _,
+        focused,
+        floating,
+        fullscreen,
+        pid,
+    } = a;
+    (id, title, app_id) == (&b.id, &b.title, &b.app_id)
+        && (workspace, focused, floating) == (&b.workspace, &b.focused, &b.floating)
+        && (fullscreen, pid) == (&b.fullscreen, &b.pid)
 }
 
 fn messages(problems: &[Problem]) -> Vec<String> {
@@ -637,7 +656,6 @@ impl Aerolith {
         let new_minute = minute(old) != minute(self.shell.ui.model.time);
         let rest = Dirty::GROUND | Dirty::LOCK;
         self.shell_dirty(Dirty::BAR | rest.when(new_minute));
-        self.shell.stale = true;
     }
 
     /// Titles are only passed on ten times per second at most.
