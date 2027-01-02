@@ -16,8 +16,8 @@ use smithay::backend::renderer::damage::OutputDamageTracker;
 use smithay::backend::renderer::element::RenderElement;
 use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};
 use smithay::backend::renderer::sync::SyncPoint;
-use smithay::backend::renderer::{Bind, ExportMem, Offscreen};
-use smithay::output::WeakOutput;
+use smithay::backend::renderer::{Bind, ExportMem, Offscreen, Texture};
+use smithay::output::{Output, WeakOutput};
 use smithay::reexports::calloop::channel;
 use smithay::reexports::calloop::generic::Generic;
 use smithay::reexports::calloop::{Interest, Mode, PostAction};
@@ -46,9 +46,9 @@ pub struct CaptureSession {
     session: Session,
     /// Waits for the next change of the output.
     frame: Option<Frame>,
-    damage: Option<(Size<i32, Physical>, OutputDamageTracker)>,
+    damage: Option<(Size<i32, Physical>, f64, OutputDamageTracker)>,
     /// Kept between frames for clients that take shared memory.
-    texture: Option<(Size<i32, Buffer>, GlesTexture)>,
+    texture: Option<GlesTexture>,
     sent: bool,
 }
 
@@ -78,11 +78,7 @@ impl OutputCaptureSourceHandler for Aerolith {
     fn output_capture_source_state(&mut self) -> &mut OutputCaptureSourceState {
         &mut self.proto.output_capture_source
     }
-    fn output_source_created(
-        &mut self,
-        source: ImageCaptureSource,
-        output: &smithay::output::Output,
-    ) {
+    fn output_source_created(&mut self, source: ImageCaptureSource, output: &Output) {
         source.user_data().insert_if_missing(|| output.downgrade());
     }
 }
@@ -92,17 +88,11 @@ impl ImageCopyCaptureHandler for Aerolith {
         &mut self.proto.image_copy
     }
     fn capture_constraints(&mut self, source: &ImageCaptureSource) -> Option<BufferConstraints> {
-        let output = source.user_data().get::<WeakOutput>()?.upgrade()?;
-        let i = self.output_index(&output.name())?;
+        let i = self.output_index(&output_of(source)?.name())?;
         Some(self.constraints(i))
     }
     fn new_session(&mut self, session: Session) {
-        let output = session
-            .source()
-            .user_data()
-            .get::<WeakOutput>()
-            .and_then(|o| o.upgrade());
-        let Some(output) = output else {
+        let Some(output) = output_of(&session.source()) else {
             session.stop();
             return;
         };
@@ -140,6 +130,16 @@ impl ImageCopyCaptureHandler for Aerolith {
     }
 }
 
+fn output_of(source: &ImageCaptureSource) -> Option<Output> {
+    source.user_data().get::<WeakOutput>()?.upgrade()
+}
+
+/// Of a picture of the output, which is turned as the output is.
+fn picture_size(output: &Output) -> Option<Size<i32, Physical>> {
+    let size = output.current_mode()?.size;
+    Some(output.current_transform().transform_size(size))
+}
+
 enum Copied {
     /// Nothing changed since the last frame.
     Unchanged(Frame),
@@ -151,19 +151,13 @@ enum Copied {
 impl Aerolith {
     fn constraints(&mut self, i: usize) -> BufferConstraints {
         let node = self.backend.render_node();
-        let o = &self.outputs[i];
-        let size = o.output.current_mode().map(|m| m.size).unwrap_or_default();
-        let size = o.output.current_transform().transform_size(size);
+        let size = picture_size(&self.outputs[i].output).unwrap_or_default();
         BufferConstraints {
             size: (size.w, size.h).into(),
             shm: vec![wl_shm::Format::Xrgb8888, wl_shm::Format::Argb8888],
             dma: node.and_then(|node| {
-                let formats = self
-                    .backend
-                    .renderer()?
-                    .egl_context()
-                    .dmabuf_render_formats()
-                    .clone();
+                let renderer = self.backend.renderer()?;
+                let formats = renderer.egl_context().dmabuf_render_formats();
                 let mut by_code: Vec<(Fourcc, Vec<_>)> = Vec::new();
                 for f in formats
                     .iter()
@@ -297,8 +291,7 @@ impl Aerolith {
             let scene = self.scene(i, renderer, Instant::now(), View::Capture { cursor: false });
             let o = &self.outputs[i];
             let (area, scale) = (o.rect(), o.scale());
-            let size = o.output.current_mode().map(|m| m.size).unwrap_or_default();
-            let size = o.output.current_transform().transform_size(size);
+            let size = picture_size(&o.output).unwrap_or_default();
             let whole = Rectangle::<i32, Physical>::from_size(size);
             let crop = part.map_or(whole, |r| {
                 let at = |v: i32, zero: i32| ((v - zero) as f64 * scale).round() as i32;
@@ -486,24 +479,25 @@ impl CaptureSession {
     fn copy(
         &mut self,
         renderer: &mut GlesRenderer,
-        output: &smithay::output::Output,
+        output: &Output,
         frame: Frame,
         elements: &[Element],
         clear: [f32; 4],
         presented: std::time::Duration,
     ) -> Result<Copied, Box<dyn std::error::Error>> {
-        let mode = output.current_mode().ok_or("output has no mode")?.size;
-        let size = output.current_transform().transform_size(mode);
+        let size = picture_size(output).ok_or("output has no mode")?;
         let buffer_size: Size<i32, Buffer> = (size.w, size.h).into();
         let scale = output.current_scale().fractional_scale();
-        if self.damage.as_ref().is_none_or(|(s, _)| *s != size) {
+        let known = self.damage.as_ref().map(|d| (d.0, d.1));
+        if known != Some((size, scale)) {
             self.damage = Some((
                 size,
+                scale,
                 OutputDamageTracker::new(size, Scale::from(scale), Transform::Normal),
             ));
             self.sent = false;
         }
-        let tracker = &mut self.damage.as_mut().expect("set above").1;
+        let tracker = &mut self.damage.as_mut().expect("set above").2;
         // The client's buffer may be any of several, so it is always drawn
         // whole; the tracker only tells whether anything changed at all.
         let changed = match tracker.damage_output(1, elements)? {
@@ -527,13 +521,14 @@ impl CaptureSession {
             return Ok(Copied::When(sync, frame, changed));
         }
 
-        if self.texture.as_ref().is_none_or(|(s, _)| *s != buffer_size) {
-            self.texture = Some((
-                buffer_size,
-                renderer.create_buffer(Fourcc::Argb8888, buffer_size)?,
-            ));
+        if self
+            .texture
+            .as_ref()
+            .is_none_or(|t| t.size() != buffer_size)
+        {
+            self.texture = Some(renderer.create_buffer(Fourcc::Argb8888, buffer_size)?);
         }
-        let texture = &mut self.texture.as_mut().expect("set above").1;
+        let texture = self.texture.as_mut().expect("set above");
         let mut target = renderer.bind(texture)?;
         whole
             .render_output(renderer, &mut target, 0, elements, clear)
@@ -562,7 +557,7 @@ impl CaptureSession {
         });
         if !matches!(written, Ok(true)) {
             frame.fail(CaptureFailureReason::BufferConstraints);
-            return Ok(Copied::Finished);
+            return Err("the program's buffer does not fit".into());
         }
         frame.success(Transform::Normal, changed, presented);
         Ok(Copied::Finished)

@@ -17,7 +17,7 @@ aerolith-services.workspace = true
 aerolith-shell.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = "0.3"
 libc = "0.2"
 png = "0.18"
 xcursor = "0.3"
@@ -29,6 +29,7 @@ git = "https://github.com/Smithay/smithay"
 rev = "907cdaa774f9d7d62a2767a4de98bd4c6780df12"
 default-features = false
 features = [
-  "use_system_lib", "wayland_frontend", "desktop", "renderer_gl", "backend_egl", "backend_winit",
+  # pixman only scales and turns pictures for the cursor plane.
+  "use_system_lib", "wayland_frontend", "desktop", "renderer_gl", "renderer_pixman", "backend_egl", "backend_winit",
   "backend_drm", "backend_gbm", "backend_libinput", "backend_udev", "backend_session_libseat",
 ]

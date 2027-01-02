@@ -47,11 +47,8 @@ pub enum ServiceCommand {
     ScanWifi(bool),
     ToggleBluetooth,
     ToggleBluetoothDevice(String),
-    /// Start or stop sampling; `processes` adds the process list.
-    Telemetry {
-        on: bool,
-        processes: bool,
-    },
+    /// What to sample from now on.
+    Telemetry(Watch),
     /// Tell the sender which action was picked. Key `default` is a click on the body.
     NotificationAction {
         id: u32,
@@ -142,6 +139,19 @@ pub struct Media {
     pub playing: bool,
     pub can_next: bool,
     pub can_previous: bool,
+}
+
+/// What shows the system load now. Each step needs more than the one before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub enum Watch {
+    #[default]
+    Nothing,
+    /// CPU and memory.
+    Bar,
+    /// Also the GPU.
+    Desktop,
+    /// Also the process list, and more often.
+    Panel,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

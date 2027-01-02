@@ -66,13 +66,19 @@ pub fn config(handle: &LoopHandle<'static, Aerolith>, path: &Path) {
             continue;
         };
         // SAFETY: both arguments are valid for the call.
-        unsafe {
+        let watched = unsafe {
             libc::inotify_add_watch(
                 fd.as_raw_fd(),
                 dir.as_ptr(),
                 libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO,
             )
         };
+        if watched < 0 {
+            warn!(
+                "{dir:?} is not watched, so changes there need a restart: {}",
+                std::io::Error::last_os_error()
+            );
+        }
         names.push(name.to_os_string());
     }
     let source = Generic::new(fd, Interest::READ, Mode::Level);

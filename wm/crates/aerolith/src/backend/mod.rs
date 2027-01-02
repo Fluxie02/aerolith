@@ -47,6 +47,8 @@ pub enum Submitted {
     Shown,
     /// Nothing changed on this output.
     Unchanged,
+    /// Only the pointer moved, and it waits for a window with variable refresh.
+    PointerWaits,
     /// Not shown; try again one refresh later.
     Again,
     /// Could not be shown, and trying again did not help.
@@ -97,7 +99,7 @@ impl Backend {
         let (submitted, states) = match self {
             Backend::Busy => return None,
             Backend::Tty(b) => return b.submit(o, elements, clear, direct, in_flight),
-            Backend::Headless(b) => b.submit(o, elements, clear)?,
+            Backend::Headless(b) => return b.submit(o, elements, clear, in_flight),
             Backend::Winit(b) => b.submit(o, elements, clear)?,
         };
         if submitted == Submitted::Shown {
@@ -115,6 +117,10 @@ impl Backend {
             Backend::Tty(b) => b.active,
             _ => true,
         }
+    }
+    /// Frames are on the screen when `frame_shown` says so, not before.
+    pub fn has_vblanks(&self) -> bool {
+        matches!(self, Backend::Tty(_) | Backend::Headless(_))
     }
     pub fn is_headless(&self) -> bool {
         matches!(self, Backend::Headless(_))
@@ -157,6 +163,46 @@ impl Backend {
         if let Backend::Tty(b) = self {
             b.change_vt(vt);
         }
+    }
+}
+
+/// When and how the display took a frame.
+pub struct Shown {
+    pub time: Time<Monotonic>,
+    /// From the display itself, not from when we heard of it.
+    pub exact: bool,
+    /// The display takes frames when they come, not at fixed moments.
+    pub variable: bool,
+    pub sequence: u64,
+}
+
+impl Aerolith {
+    /// The display took the last frame and is ready for the next one.
+    fn frame_shown(&mut self, i: usize, frame: Option<InFlight>, shown: Shown) {
+        let interval = self.outputs[i].refresh_interval();
+        if let Some(mut frame) = frame {
+            let refresh = if shown.variable {
+                Refresh::variable(interval)
+            } else {
+                Refresh::fixed(interval)
+            };
+            let mut flags = Kind::Vsync;
+            if shown.exact {
+                flags |= Kind::HwClock | Kind::HwCompletion;
+            }
+            frame
+                .feedback
+                .presented::<_, Monotonic>(shown.time, refresh, shown.sequence, flags);
+            if frame.locked {
+                self.outputs[i].locked_frame = true;
+            }
+        }
+        let regular = shown.exact && !shown.variable && self.pacing;
+        let time = regular.then(|| shown.time.into());
+        let late = self.outputs[i].pacer.shown(time, interval);
+        self.stats.frames_late += late as u64;
+        self.check_locked_frames();
+        self.refresh_passed(i);
     }
 }
 

@@ -5,7 +5,7 @@ use aerolith_types::ServiceCommand;
 use futures_lite::StreamExt;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-use zbus::zvariant::{DynamicType, OwnedObjectPath, OwnedValue, Value};
+use zbus::zvariant::{DynamicType, OwnedValue, Value};
 use zbus::{Connection, Message, MessageStream};
 
 pub(crate) type Props = HashMap<String, OwnedValue>;
@@ -58,25 +58,25 @@ impl Inbox {
     }
 }
 
-#[derive(Clone, Copy, PartialEq)]
-pub(crate) enum Kind {
+#[derive(Clone, Copy)]
+pub(crate) enum Kind<'a> {
     Session,
     System,
+    /// A bus at this address, for tests.
+    At(&'a str),
 }
 
-/// Connect to a bus (`address` overrides it) and forward the signals matching
-/// `rules` into `inbox`.
+/// Connect to a bus and forward the signals matching `rules` into `inbox`.
 pub(crate) async fn connect(
-    kind: Kind,
-    address: Option<&str>,
+    kind: Kind<'_>,
     timeout: Duration,
     rules: &[&str],
     inbox: &Inbox,
 ) -> zbus::Result<Connection> {
-    let builder = match (address, kind) {
-        (Some(address), _) => zbus::connection::Builder::address(address)?,
-        (None, Kind::Session) => zbus::connection::Builder::session()?,
-        (None, Kind::System) => zbus::connection::Builder::system()?,
+    let builder = match kind {
+        Kind::At(address) => zbus::connection::Builder::address(address)?,
+        Kind::Session => zbus::connection::Builder::session()?,
+        Kind::System => zbus::connection::Builder::system()?,
     };
     let conn = builder.method_timeout(timeout).build().await?;
     // Drained on the connection's executor so a slow service never stalls
@@ -100,21 +100,37 @@ pub(crate) async fn connect(
         )
         .detach();
     for rule in rules {
-        call(
-            &conn,
-            "org.freedesktop.DBus",
-            "/org/freedesktop/DBus",
-            "org.freedesktop.DBus",
-            "AddMatch",
-            &(*rule,),
-        )
-        .await?;
+        daemon(&conn, "AddMatch", &(*rule,)).await?;
     }
     Ok(conn)
 }
 
-/// Run a bus service: if the bus itself is unreachable, wait for a command
-/// before trying again (no polling).
+/// [`connect`] until it works. While the bus is unreachable, `offline` reports
+/// the empty state. `None` when the service is to stop.
+pub(crate) async fn reach(
+    kind: Kind<'_>,
+    timeout: Duration,
+    rules: &[&str],
+    inbox: &Inbox,
+    sink: &crate::Sink,
+    what: &str,
+    mut offline: impl FnMut(),
+) -> Option<Connection> {
+    loop {
+        match connect(kind, timeout, rules, inbox).await {
+            Ok(conn) => return Some(conn),
+            Err(error) => {
+                tracing::debug!(%error, what, "no bus");
+                offline();
+                if !unreachable(inbox, what, sink).await {
+                    return None;
+                }
+            }
+        }
+    }
+}
+
+/// Wait for a command before the bus is tried again (no polling). False to stop.
 pub(crate) async fn unreachable(inbox: &Inbox, what: &str, sink: &crate::Sink) -> bool {
     loop {
         match inbox.next().await {
@@ -150,6 +166,22 @@ where
 {
     conn.call_method(Some(dest), path, Some(iface), method, body)
         .await
+}
+
+/// A call to the bus daemon itself.
+pub(crate) async fn daemon<B>(conn: &Connection, method: &str, body: &B) -> zbus::Result<Message>
+where
+    B: zbus::export::serde::Serialize + DynamicType,
+{
+    call(
+        conn,
+        "org.freedesktop.DBus",
+        "/org/freedesktop/DBus",
+        "org.freedesktop.DBus",
+        method,
+        body,
+    )
+    .await
 }
 
 pub(crate) async fn get_all(
@@ -191,49 +223,62 @@ pub(crate) async fn set_property(
 }
 
 pub(crate) async fn has_owner(conn: &Connection, name: &str) -> bool {
-    call(
-        conn,
-        "org.freedesktop.DBus",
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
-        "NameHasOwner",
-        &(name,),
-    )
-    .await
-    .and_then(|reply| reply.body().deserialize::<bool>())
-    .unwrap_or(false)
+    daemon(conn, "NameHasOwner", &(name,))
+        .await
+        .and_then(|reply| reply.body().deserialize::<bool>())
+        .unwrap_or(false)
 }
 
-pub(crate) fn member(message: &Message) -> String {
-    message
+/// False only for a `PropertiesChanged` that names none of the properties in
+/// `read`, which therefore cannot change what a service shows.
+pub(crate) fn touches(message: &Message, read: &[&str]) -> bool {
+    if message
         .header()
         .member()
-        .map(|m| m.to_string())
-        .unwrap_or_default()
+        .is_none_or(|m| m.as_str() != "PropertiesChanged")
+    {
+        return true;
+    }
+    let body = message.body();
+    body.deserialize::<(&str, HashMap<&str, Value>, Vec<&str>)>()
+        .map_or(true, |(_, changed, invalidated)| {
+            let mut names = changed.keys().chain(&invalidated);
+            names.any(|name| read.contains(name))
+        })
 }
 
-pub(crate) fn b(props: &Props, key: &str) -> Option<bool> {
-    props.get(key)?.downcast_ref::<bool>().ok()
+/// A basic property by type; strings borrow from `props`.
+pub(crate) fn get<'a, T>(props: &'a Props, key: &str) -> Option<T>
+where
+    T: TryFrom<&'a Value<'a>>,
+    T::Error: Into<zbus::zvariant::Error>,
+{
+    props.get(key)?.downcast_ref().ok()
 }
-pub(crate) fn u(props: &Props, key: &str) -> Option<u32> {
-    props.get(key)?.downcast_ref::<u32>().ok()
-}
-pub(crate) fn y(props: &Props, key: &str) -> Option<u8> {
-    props.get(key)?.downcast_ref::<u8>().ok()
-}
-pub(crate) fn x(props: &Props, key: &str) -> Option<i64> {
-    props.get(key)?.downcast_ref::<i64>().ok()
-}
-pub(crate) fn d(props: &Props, key: &str) -> Option<f64> {
-    props.get(key)?.downcast_ref::<f64>().ok()
-}
-pub(crate) fn s(props: &Props, key: &str) -> Option<String> {
-    Some(props.get(key)?.downcast_ref::<&str>().ok()?.to_string())
-}
-pub(crate) fn path(props: &Props, key: &str) -> Option<String> {
-    let value = props.get(key)?.try_clone().ok()?;
-    Some(OwnedObjectPath::try_from(value).ok()?.as_str().to_string())
-}
+/// A property that has to be copied out, such as an array or a dictionary.
 pub(crate) fn owned<T: TryFrom<OwnedValue>>(props: &Props, key: &str) -> Option<T> {
     T::try_from(props.get(key)?.try_clone().ok()?).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_property_changes_of_no_interest_are_skipped() {
+        let changed = |names: &[&str], invalidated: &[&str]| {
+            let values: HashMap<&str, Value> = names.iter().map(|n| (*n, 1u8.into())).collect();
+            Message::signal("/a", "org.freedesktop.DBus.Properties", "PropertiesChanged")
+                .and_then(|m| m.build(&("iface", values, invalidated.to_vec())))
+                .expect("signal")
+        };
+        let read = ["Strength", "Alias"];
+        assert!(!touches(&changed(&["RSSI"], &["LastSeen"]), &read));
+        assert!(touches(&changed(&["RSSI", "Alias"], &[]), &read));
+        assert!(touches(&changed(&[], &["Strength"]), &read));
+        let other = Message::signal("/a", "a.b", "InterfacesAdded")
+            .and_then(|m| m.build(&()))
+            .expect("signal");
+        assert!(touches(&other, &read));
+    }
 }

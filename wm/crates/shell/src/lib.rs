@@ -138,7 +138,6 @@ pub struct PanelView {
     pub(crate) ws: WorkspaceId,
     pub(crate) win: Option<WindowId>,
     pub(crate) moving: bool,
-    pub(crate) seen: Option<Box<Model>>,
     /// Past readings, for the system monitor.
     pub(crate) history: Arc<Vec<ui::Sample>>,
 }
@@ -158,7 +157,6 @@ impl PanelView {
             ws: 1,
             win: None,
             moving: false,
-            seen: None,
             history: Arc::default(),
         }
     }
@@ -168,14 +166,38 @@ pub struct Painted {
     /// Physical size.
     pub width: u32,
     pub height: u32,
-    /// Premultiplied BGRA (DRM `ARGB8888`, little endian), `width * 4` stride.
-    pub pixels: Vec<u8>,
     pub opaque: bool,
-    /// Changed parts since the previous picture of this surface and output, in
-    /// physical pixels; `None` means everything.
-    pub damage: Option<Vec<Rect>>,
+    /// The tiles cover everything and the previous picture is void. Otherwise
+    /// they are what changed since that picture of this surface and output.
+    pub whole: bool,
+    /// They do not overlap.
+    pub tiles: Vec<Tile>,
     /// Logical rectangles relative to the surface; later ones are on top.
     pub hits: Vec<Hit>,
+}
+
+/// A finished part of a picture.
+pub struct Tile {
+    /// In physical pixels of the picture.
+    pub rect: Rect,
+    /// Premultiplied BGRA (DRM `ARGB8888`, little endian). There is a margin
+    /// around the tile that is not part of it.
+    pub pixels: Vec<u8>,
+    /// Pixels per row, and where the tile starts.
+    pub stride: i32,
+    pub skip: (i32, i32),
+}
+
+impl Tile {
+    /// The rows of the tile, without the margin.
+    pub fn rows(&self) -> impl Iterator<Item = &[u8]> {
+        let (from, len) = (self.skip.0 as usize * 4, self.rect.w as usize * 4);
+        self.pixels
+            .chunks_exact(self.stride as usize * 4)
+            .skip(self.skip.1 as usize)
+            .take(self.rect.h as usize)
+            .map(move |row| &row[from..from + len])
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -239,9 +261,7 @@ impl Ui {
             model,
             state: ui::State {
                 launches: launches::Launches::load(state_dir),
-                panel: None,
-                history: Arc::default(),
-                sampled: None,
+                ..ui::State::default()
             },
         };
         ui.record();
@@ -251,38 +271,16 @@ impl Ui {
     pub fn panel(&self) -> Option<Panel> {
         self.state.panel.as_ref().map(|v| v.panel)
     }
-    pub fn open(&mut self, panel: Panel) {
-        self.open_panel(panel);
-    }
     pub fn close(&mut self) {
         self.state.panel = None;
     }
     pub fn view(&self) -> Option<PanelView> {
         self.state.panel.clone()
     }
-    pub fn key(&mut self, key: Key) -> Outcome {
-        self.handle_key(key)
-    }
-    /// `x`, `y`: position inside the hit rectangle from 0.0 to 1.0.
-    pub fn click(&mut self, id: u32, x: f64, _y: f64) -> Outcome {
-        self.handle_click(id, x)
-    }
-    /// The pointer is over this target in the panel now.
-    pub fn hover(&mut self, id: Option<u32>) -> Outcome {
-        self.handle_hover(id)
-    }
-    /// Lines, positive is down.
-    pub fn scroll(&mut self, lines: f64) -> Outcome {
-        self.handle_scroll(lines)
-    }
     /// Counts for "most used"; called for every app that is started.
     pub fn launched(&mut self, app_id: &str) {
         self.state.launches.add(app_id);
         self.order_apps();
-    }
-    /// The model changed: keep selections valid. True if the open panel shows it.
-    pub fn model_changed(&mut self) -> bool {
-        self.refresh()
     }
     /// Logical height of the bar, 0 when off.
     pub fn bar_height(&self) -> i32 {
@@ -291,10 +289,6 @@ impl Ui {
         } else {
             0
         }
-    }
-    /// Rectangle of a surface relative to the output, `None` if it has nothing to show.
-    pub fn placement(&self, surface: Surface, output: (i32, i32)) -> Option<Rect> {
-        self.surface_rect(surface, output)
     }
 }
 

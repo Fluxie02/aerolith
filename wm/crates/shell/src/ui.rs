@@ -5,6 +5,7 @@ use crate::launches::Launches;
 use crate::rows::{self, Act, Row, RowKind, SliderKind};
 use crate::theme::Sizes;
 use crate::{Key, Model, Outcome, PanelView, Surface, Ui, metrics};
+use aerolith_config::{BarEdge, Config};
 use aerolith_types::*;
 use std::sync::Arc;
 
@@ -38,6 +39,7 @@ pub(crate) struct Sample {
     pub net_down: u64,
 }
 
+#[derive(Default)]
 pub(crate) struct State {
     pub launches: Launches,
     pub panel: Option<PanelView>,
@@ -45,6 +47,32 @@ pub(crate) struct State {
     pub history: Arc<Vec<Sample>>,
     /// The reading the newest sample came from.
     pub sampled: Option<Arc<Telemetry>>,
+    /// What the open panel was built from.
+    pub seen: Seen,
+    /// The app list that is in order.
+    pub ordered: Arc<Vec<App>>,
+}
+
+/// The parts of the model that a panel shows outside of its rows.
+#[derive(Default)]
+pub(crate) struct Seen {
+    config: Arc<Config>,
+    windows: Arc<Vec<WindowInfo>>,
+    workspaces: Arc<Vec<WorkspaceInfo>>,
+    telemetry: Option<Arc<Telemetry>>,
+    media: Option<Media>,
+}
+
+impl Seen {
+    fn of(m: &Model) -> Self {
+        Self {
+            config: m.config.clone(),
+            windows: m.windows.clone(),
+            workspaces: m.workspaces.clone(),
+            telemetry: m.telemetry.clone(),
+            media: m.media.clone(),
+        }
+    }
 }
 
 /// All workspaces the overview and the bar know about.
@@ -60,16 +88,15 @@ pub(crate) fn workspace_ids(model: &Model) -> Vec<WorkspaceId> {
     ids
 }
 
-fn windows_on(model: &Model, ws: WorkspaceId) -> Vec<&WindowInfo> {
+fn windows_on(model: &Model, ws: WorkspaceId) -> impl Iterator<Item = &WindowInfo> {
     model
         .windows
         .iter()
-        .filter(|w| w.workspace == Some(ws))
-        .collect()
+        .filter(move |w| w.workspace == Some(ws))
 }
 
 impl Ui {
-    pub(crate) fn output_size(&self) -> (i32, i32) {
+    fn output_size(&self) -> (i32, i32) {
         let out = self
             .model
             .outputs
@@ -83,13 +110,13 @@ impl Ui {
         Sizes::new(&self.model.config)
     }
 
-    pub(crate) fn panel_placement(&self, output: (i32, i32)) -> Option<Rect> {
+    fn panel_placement(&self, output: (i32, i32)) -> Option<Rect> {
         let view = self.state.panel.as_ref()?;
         Some(metrics::panel_rect(
             view.panel,
             output,
             self.bar_height(),
-            self.model.config.bar.edge == aerolith_config::BarEdge::Top,
+            self.model.config.bar.edge == BarEdge::Top,
             &self.sizes(),
             &view.rows,
         ))
@@ -110,7 +137,7 @@ impl Ui {
         let model = &self.model;
         match view.panel {
             Panel::Launcher => {
-                rows::launcher_rows(&launcher::search(model, &self.state.launches, &view.query))
+                rows::launcher_rows(launcher::search(model, &self.state.launches, &view.query))
             }
             Panel::Overview => Vec::new(),
             Panel::System => rows::process_rows(model, view.by_memory),
@@ -122,37 +149,26 @@ impl Ui {
         }
     }
 
-    pub(crate) fn open_panel(&mut self, panel: Panel) {
+    pub fn open(&mut self, panel: Panel) {
         let mut view = PanelView::new(panel);
         view.rows = Arc::new(self.build_rows(&view));
         view.sel = first_selectable(&view.rows);
         view.sub = default_cell(&view.rows, view.sel);
         if panel == Panel::Overview {
-            let focused = self
-                .model
-                .workspaces
-                .iter()
+            let focused = self.model.workspaces.iter().find(|w| w.focused);
+            view.ws = focused.map_or(1, |w| w.id);
+            view.win = windows_on(&self.model, view.ws)
                 .find(|w| w.focused)
-                .map(|w| w.id)
-                .unwrap_or(1);
-            view.ws = focused;
-            view.win = self
-                .model
-                .windows
-                .iter()
-                .find(|w| w.focused && w.workspace == Some(focused))
                 .map(|w| w.id);
         }
-        view.history = self.state.history.clone();
-        self.state.panel = Some(view);
-        self.snapshot();
+        self.keep(view);
     }
 
-    /// Remember what the open panel was built from.
-    fn snapshot(&mut self) {
-        if let Some(v) = &mut self.state.panel {
-            v.seen = Some(Box::new(self.model.clone()));
-        }
+    /// Makes `view`, just built from the model, the open panel.
+    fn keep(&mut self, mut view: PanelView) {
+        view.history = self.state.history.clone();
+        self.state.seen = Seen::of(&self.model);
+        self.state.panel = Some(view);
     }
 
     /// Adds a new reading to the history.
@@ -181,31 +197,33 @@ impl Ui {
         self.state.sampled = Some(t.clone());
     }
 
-    pub(crate) fn refresh(&mut self) -> bool {
+    /// The model changed: keep selections valid. True if the open panel shows it.
+    pub fn model_changed(&mut self) -> bool {
         self.record();
-        self.order_apps();
+        if !Arc::ptr_eq(&self.model.apps, &self.state.ordered) {
+            self.order_apps();
+        }
         let Some(mut view) = self.state.panel.take() else {
             return false;
         };
         let rows = self.build_rows(&view);
-        let mut changed = *view.rows != rows;
-        if let Some(seen) = &view.seen {
-            let m = &self.model;
-            changed |= seen.config != m.config
-                || (view.panel == Panel::Overview
-                    && (seen.windows != m.windows || seen.workspaces != m.workspaces))
-                || (view.panel == Panel::System && seen.telemetry != m.telemetry)
-                || (view.panel == Panel::Controls && seen.media != m.media);
-        }
+        let (seen, m) = (&self.state.seen, &self.model);
+        let changed = *view.rows != rows
+            || seen.config != m.config
+            || match view.panel {
+                Panel::Overview => seen.windows != m.windows || seen.workspaces != m.workspaces,
+                Panel::System => seen.telemetry != m.telemetry,
+                Panel::Controls => seen.media != m.media,
+                _ => false,
+            };
         if changed {
             // Follow the selected row when rows are inserted above it.
-            let old = view.rows.get(view.sel).map(|r| r.title.clone());
-            view.rows = Arc::new(rows);
-            if let Some(old) = old
+            let old = std::mem::replace(&mut view.rows, Arc::new(rows));
+            if let Some(old) = old.get(view.sel)
                 && view.panel != Panel::Launcher
                 && view.panel != Panel::System
-                && view.rows.get(view.sel).is_none_or(|r| r.title != old)
-                && let Some(i) = view.rows.iter().position(|r| r.title == old)
+                && view.rows.get(view.sel).is_none_or(|r| r.title != old.title)
+                && let Some(i) = view.rows.iter().position(|r| r.title == old.title)
             {
                 view.sel = i;
             }
@@ -218,14 +236,12 @@ impl Ui {
                 view.ws = ids.first().copied().unwrap_or(1);
             }
             if let Some(w) = view.win
-                && !windows_on(&self.model, view.ws).iter().any(|x| x.id == w)
+                && !windows_on(&self.model, view.ws).any(|x| x.id == w)
             {
                 view.win = None;
             }
         }
-        view.history = self.state.history.clone();
-        self.state.panel = Some(view);
-        self.snapshot();
+        self.keep(view);
         changed
     }
 
@@ -233,12 +249,12 @@ impl Ui {
     pub(crate) fn order_apps(&mut self) {
         let l = &self.state.launches;
         let key = |a: &App| (std::cmp::Reverse(l.count(&a.id)), a.name.to_lowercase());
-        if self.model.apps.windows(2).all(|p| key(&p[0]) <= key(&p[1])) {
-            return;
+        if !self.model.apps.is_sorted_by_key(key) {
+            let mut apps = (*self.model.apps).clone();
+            apps.sort_by_cached_key(key);
+            self.model.apps = Arc::new(apps);
         }
-        let mut apps = (*self.model.apps).clone();
-        apps.sort_by_cached_key(key);
-        self.model.apps = Arc::new(apps);
+        self.state.ordered = self.model.apps.clone();
     }
 
     fn finish(&mut self, actions: Vec<Action>) -> Outcome {
@@ -277,14 +293,20 @@ impl Ui {
         }
     }
 
+    /// Builds the rows of the open panel again.
+    fn rebuild(&mut self) -> Option<&mut PanelView> {
+        let rows = self.build_rows(self.state.panel.as_ref()?);
+        let view = self.state.panel.as_mut()?;
+        view.rows = Arc::new(rows);
+        Some(view)
+    }
+
     fn requery(&mut self) -> Outcome {
-        let Some(mut view) = self.state.panel.take() else {
+        let Some(view) = self.rebuild() else {
             return Outcome::default();
         };
-        view.rows = Arc::new(self.build_rows(&view));
         view.sel = first_selectable(&view.rows);
         view.first = 0;
-        self.state.panel = Some(view);
         repaint()
     }
 
@@ -297,16 +319,13 @@ impl Ui {
             return Outcome::default();
         };
         if view.panel == Panel::System {
-            if row == 0 {
-                view.by_memory = cell == 1;
-                view.sub = cell.min(1);
-                let rows = self.build_rows_current();
-                if let Some(view) = &mut self.state.panel {
-                    view.rows = Arc::new(rows);
-                }
-                return repaint();
+            if row != 0 {
+                return Outcome::default();
             }
-            return Outcome::default();
+            view.by_memory = cell == 1;
+            view.sub = cell.min(1);
+            self.rebuild();
+            return repaint();
         }
         let act = match &r.kind {
             RowKind::Cells(cells) => cells.get(cell).map(|c| c.act.clone()).unwrap_or_default(),
@@ -314,14 +333,6 @@ impl Ui {
             _ => r.act.clone(),
         };
         self.act(act, row)
-    }
-
-    fn build_rows_current(&self) -> Vec<Row> {
-        self.state
-            .panel
-            .as_ref()
-            .map(|v| self.build_rows(v))
-            .unwrap_or_default()
     }
 
     fn scroll_into_view(&mut self) {
@@ -422,24 +433,16 @@ impl Ui {
                 }
                 repaint()
             }
-            RowKind::Slider { kind, .. } => {
-                let step = if right { 5 } else { -5 };
-                Outcome {
-                    actions: vec![match kind {
-                        SliderKind::Volume => Action::Volume(step),
-                        SliderKind::Brightness => Action::Brightness(step),
-                    }],
-                    repaint: true,
-                }
-            }
+            RowKind::Slider { kind, .. } => send(kind.by(if right { 5 } else { -5 })),
             _ => Outcome::default(),
         }
     }
 
-    pub(crate) fn handle_key(&mut self, key: Key) -> Outcome {
+    pub fn key(&mut self, key: Key) -> Outcome {
         let Some(view) = &self.state.panel else {
             return Outcome::default();
         };
+        let (row, sub) = (view.sel, view.sub);
         match view.panel {
             Panel::Overview => return self.overview_key(key),
             Panel::Launcher => {
@@ -468,20 +471,11 @@ impl Ui {
             Key::End => self.step(10_000, false),
             Key::Left => self.horizontal(false),
             Key::Right => self.horizontal(true),
-            Key::Enter => {
-                let (row, sub) = self.state.panel.as_ref().map_or((0, 0), |v| (v.sel, v.sub));
-                self.activate(row, sub)
-            }
+            Key::Enter => self.activate(row, sub),
             Key::Delete => {
-                let act = self
-                    .state
-                    .panel
-                    .as_ref()
-                    .and_then(|v| v.rows.get(v.sel))
-                    .map(|r| r.delete.clone())
-                    .unwrap_or_default();
-                let row = self.state.panel.as_ref().map_or(0, |v| v.sel);
-                self.act(act, row)
+                let view = self.state.panel.as_ref();
+                let act = view.and_then(|v| v.rows.get(row)).map(|r| r.delete.clone());
+                self.act(act.unwrap_or_default(), row)
             }
             Key::Text(t) => self.shortcut(&t),
             _ => Outcome::default(),
@@ -493,16 +487,10 @@ impl Ui {
             return Outcome::default();
         };
         match (view.panel, text) {
-            (Panel::Controls, "m" | "M") => Outcome {
-                actions: vec![Action::ToggleMute],
-                repaint: true,
-            },
+            (Panel::Controls, "m" | "M") => send(Action::ToggleMute),
             (Panel::System, "c" | "C") => self.activate(0, 0),
             (Panel::System, "m" | "M") => self.activate(0, 1),
-            (Panel::Notifications, "d" | "D") => Outcome {
-                actions: vec![Action::ToggleDoNotDisturb],
-                repaint: true,
-            },
+            (Panel::Notifications, "d" | "D") => send(Action::ToggleDoNotDisturb),
             (_, " ") => {
                 let (row, sub) = (view.sel, view.sub);
                 self.activate(row, sub)
@@ -514,39 +502,28 @@ impl Ui {
     /// `None`: handled like any other list.
     fn launcher_key(&mut self, key: &Key) -> Option<Outcome> {
         let view = self.state.panel.as_mut()?;
-        let changed = match key {
+        let before = view.query.len();
+        match key {
             Key::Text(t) => {
-                let before = view.query.len();
                 let room = 200usize.saturating_sub(view.query.chars().count());
                 view.query
                     .extend(t.chars().filter(|c| !c.is_control()).take(room));
-                view.query.len() != before
             }
-            Key::Backspace => view.query.pop().is_some(),
+            Key::Backspace => {
+                view.query.pop();
+            }
             Key::DeleteWord => {
-                let before = view.query.len();
                 let t = view.query.trim_end();
                 let cut = t.rfind(char::is_whitespace).map_or(0, |i| i + 1);
                 view.query.truncate(cut);
-                view.query.len() != before
             }
-            Key::Ctrl('u') => {
-                let had = !view.query.is_empty();
-                view.query.clear();
-                had
-            }
-            Key::Escape => {
-                if view.query.is_empty() {
-                    return None;
-                }
-                view.query.clear();
-                true
-            }
+            Key::Ctrl('u') => view.query.clear(),
+            Key::Escape if !view.query.is_empty() => view.query.clear(),
             Key::Ctrl('n' | 'j') => return Some(self.step(1, false)),
             Key::Ctrl('p' | 'k') => return Some(self.step(-1, false)),
             _ => return None,
-        };
-        Some(if changed {
+        }
+        Some(if view.query.len() != before {
             self.requery()
         } else {
             Outcome::default()
@@ -583,7 +560,7 @@ impl Ui {
         // The window that Delete and M act on.
         let target = view
             .win
-            .or_else(|| windows_on(&self.model, view.ws).first().map(|w| w.id));
+            .or_else(|| windows_on(&self.model, view.ws).next().map(|w| w.id));
         match key {
             Key::Escape => {
                 if view.moving {
@@ -600,10 +577,7 @@ impl Ui {
             Key::Home => move_by(view, 0),
             Key::End => move_by(view, ids.len().saturating_sub(1)),
             Key::Tab | Key::BackTab => {
-                let wins: Vec<WindowId> = windows_on(&self.model, view.ws)
-                    .iter()
-                    .map(|w| w.id)
-                    .collect();
+                let wins: Vec<WindowId> = windows_on(&self.model, view.ws).map(|w| w.id).collect();
                 if wins.is_empty() {
                     return Outcome::default();
                 }
@@ -628,10 +602,7 @@ impl Ui {
             Key::Delete => match target {
                 Some(w) => {
                     view.win = None;
-                    Outcome {
-                        actions: vec![Action::CloseWindowById(w)],
-                        repaint: true,
-                    }
+                    send(Action::CloseWindowById(w))
                 }
                 None => Outcome::default(),
             },
@@ -654,13 +625,10 @@ impl Ui {
                         match view.win {
                             Some(w) => {
                                 view.ws = n;
-                                Outcome {
-                                    actions: vec![Action::SendWindow {
-                                        id: w,
-                                        workspace: n,
-                                    }],
-                                    repaint: true,
-                                }
+                                send(Action::SendWindow {
+                                    id: w,
+                                    workspace: n,
+                                })
                             }
                             None => repaint(),
                         }
@@ -673,7 +641,8 @@ impl Ui {
         }
     }
 
-    pub(crate) fn handle_click(&mut self, hit: u32, x: f64) -> Outcome {
+    /// `x`, `y`: position inside the hit rectangle from 0.0 to 1.0.
+    pub fn click(&mut self, hit: u32, x: f64, _y: f64) -> Outcome {
         let (tag, row, cell) = id::parts(hit);
         let Some(view) = &mut self.state.panel else {
             return Outcome::default();
@@ -698,13 +667,10 @@ impl Ui {
                 let kind = *kind;
                 view.sel = row;
                 let percent = (x.clamp(0.0, 1.0) * 100.0).round() as u32;
-                Outcome {
-                    actions: vec![match kind {
-                        SliderKind::Volume => Action::SetVolume(percent),
-                        SliderKind::Brightness => Action::SetBrightness(percent.max(1)),
-                    }],
-                    repaint: true,
-                }
+                send(match kind {
+                    SliderKind::Volume => Action::SetVolume(percent),
+                    SliderKind::Brightness => Action::SetBrightness(percent.max(1)),
+                })
             }
             id::WORKSPACE => {
                 let ws = row as WorkspaceId;
@@ -713,26 +679,20 @@ impl Ui {
                 {
                     view.moving = false;
                     view.ws = ws;
-                    return Outcome {
-                        actions: vec![Action::SendWindow {
-                            id: w,
-                            workspace: ws,
-                        }],
-                        repaint: true,
-                    };
+                    return send(Action::SendWindow {
+                        id: w,
+                        workspace: ws,
+                    });
                 }
                 self.finish(vec![Action::Workspace(ws)])
             }
             id::WINDOW | id::CLOSE_WINDOW => {
                 let ws = row as WorkspaceId;
-                let Some(w) = windows_on(&self.model, ws).get(cell).map(|w| w.id) else {
+                let Some(w) = windows_on(&self.model, ws).nth(cell).map(|w| w.id) else {
                     return Outcome::default();
                 };
                 if tag == id::CLOSE_WINDOW {
-                    Outcome {
-                        actions: vec![Action::CloseWindowById(w)],
-                        repaint: true,
-                    }
+                    send(Action::CloseWindowById(w))
                 } else {
                     self.finish(vec![Action::FocusWindow(w)])
                 }
@@ -742,7 +702,8 @@ impl Ui {
         }
     }
 
-    pub(crate) fn handle_hover(&mut self, hit: Option<u32>) -> Outcome {
+    /// The pointer is over this target in the panel now.
+    pub fn hover(&mut self, hit: Option<u32>) -> Outcome {
         let Some(view) = &mut self.state.panel else {
             return Outcome::default();
         };
@@ -770,7 +731,7 @@ impl Ui {
             id::WORKSPACE | id::WINDOW | id::CLOSE_WINDOW => {
                 let ws = row as WorkspaceId;
                 let win = (tag != id::WORKSPACE)
-                    .then(|| windows_on(&self.model, ws).get(cell).map(|w| w.id))
+                    .then(|| windows_on(&self.model, ws).nth(cell).map(|w| w.id))
                     .flatten();
                 if view.moving {
                     // The window to move stays chosen.
@@ -791,7 +752,8 @@ impl Ui {
         }
     }
 
-    pub(crate) fn handle_scroll(&mut self, lines: f64) -> Outcome {
+    /// Lines, positive is down.
+    pub fn scroll(&mut self, lines: f64) -> Outcome {
         if !lines.is_finite() || lines == 0.0 {
             return Outcome::default();
         }
@@ -809,14 +771,7 @@ impl Ui {
             && let (id::TRACK, row, _) = id::parts(h)
             && let Some(RowKind::Slider { kind, .. }) = view.rows.get(row).map(|r| &r.kind)
         {
-            let step = if down { -5 } else { 5 };
-            return Outcome {
-                actions: vec![match kind {
-                    SliderKind::Volume => Action::Volume(step),
-                    SliderKind::Brightness => Action::Brightness(step),
-                }],
-                repaint: true,
-            };
+            return send(kind.by(if down { -5 } else { 5 }));
         }
         let steps = (lines.abs().ceil() as usize).min(20);
         let launcher = view.panel == Panel::Launcher;
@@ -839,14 +794,15 @@ impl Ui {
         }
     }
 
-    pub(crate) fn surface_rect(&self, surface: Surface, output: (i32, i32)) -> Option<Rect> {
+    /// Rectangle of a surface relative to the output, `None` if it has nothing to show.
+    pub fn placement(&self, surface: Surface, output: (i32, i32)) -> Option<Rect> {
         let (ow, oh) = output;
         if ow <= 0 || oh <= 0 {
             return None;
         }
         let s = self.sizes();
         let bar = self.bar_height().min(oh);
-        let bar_top = self.model.config.bar.edge == aerolith_config::BarEdge::Top;
+        let bar_top = self.model.config.bar.edge == BarEdge::Top;
         match surface {
             Surface::Ground => self
                 .model
@@ -889,6 +845,14 @@ impl Ui {
 fn repaint() -> Outcome {
     Outcome {
         actions: Vec::new(),
+        repaint: true,
+    }
+}
+
+/// One action, and the panel stays open.
+fn send(action: Action) -> Outcome {
+    Outcome {
+        actions: vec![action],
         repaint: true,
     }
 }

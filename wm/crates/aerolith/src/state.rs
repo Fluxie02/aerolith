@@ -73,6 +73,7 @@ use crate::cursor::Cursors;
 use crate::input::Drag;
 use crate::ipc::IpcServer;
 use crate::lock::Lock;
+use crate::pacing::Pacer;
 use crate::shell_host::ShellHost;
 
 /// How long a window takes to settle after a layout change.
@@ -118,7 +119,7 @@ pub struct Mapped {
     /// Where the layout wants it (global logical), without border.
     pub rect: Rect,
     pub placed: Option<Placed>,
-    /// Index into `outputs` while visible.
+    /// The name of the output it is on, while visible.
     pub output: Option<String>,
     /// Has a buffer. Until then it takes its place but is not drawn.
     pub mapped: bool,
@@ -204,10 +205,12 @@ pub enum Redraw {
     WaitingForVblank {
         again: bool,
     },
-    /// Nothing changed; frame callbacks go out when the frame would have ended.
+    /// Nothing changed and the refresh has to pass, or it is too early to draw.
     WaitingForTimer {
         token: RegistrationToken,
         again: bool,
+        /// Only holds back the pointer: anything else is drawn at once.
+        pointer: bool,
     },
 }
 
@@ -224,8 +227,8 @@ pub struct OutputState {
     pub hatch_open: bool,
     /// No tiled window: the desktop is in view.
     pub ground_visible: bool,
-    /// Tells vblank handling that something still moves.
-    pub animating: bool,
+    pub pacer: Pacer,
+    pub colors: aerolith_shell::Colors,
     pub lock_surface: Option<smithay::wayland::session_lock::LockSurface>,
     /// This output shows a locked frame: on the screen, not on its way there.
     pub locked_frame: bool,
@@ -253,6 +256,10 @@ impl OutputState {
     pub fn scale(&self) -> f64 {
         self.output.current_scale().fractional_scale()
     }
+    /// Over a fullscreen window only the overlay layer is drawn.
+    pub fn shows_layer(&self, layer: Layer) -> bool {
+        self.fullscreen.is_none() || layer == Layer::Overlay
+    }
     pub fn refresh_interval(&self) -> Duration {
         let mhz = self
             .output
@@ -271,7 +278,6 @@ pub struct Aerolith {
     pub signal: LoopSignal,
     pub clock: Clock<Monotonic>,
     pub socket_name: String,
-    pub started: Instant,
 
     pub config: Arc<Config>,
     pub config_path: PathBuf,
@@ -320,6 +326,8 @@ pub struct Aerolith {
     pub captures: Vec<CaptureSession>,
     pub xwayland: Option<crate::xwayland::Satellite>,
     pub stats: Stats,
+    /// Draw as late as possible. Only ever off to measure the difference.
+    pub pacing: bool,
 }
 
 pub fn layout_options(config: &Config) -> aerolith_layout::Options {
@@ -493,7 +501,6 @@ impl Aerolith {
             signal,
             clock,
             socket_name,
-            started: Instant::now(),
             layout: Layout::new(layout_options(&config)),
             config,
             config_path,
@@ -530,6 +537,7 @@ impl Aerolith {
             captures: Vec::new(),
             xwayland: None,
             stats: Stats::default(),
+            pacing: std::env::var_os("AEROLITH_PACING").is_none_or(|v| v != "off"),
         })
     }
 
@@ -594,7 +602,8 @@ impl Aerolith {
             fullscreen: None,
             hatch_open: false,
             ground_visible: true,
-            animating: false,
+            pacer: Pacer::new(Duration::ZERO),
+            colors: aerolith_shell::colors(&self.config, false),
             lock_surface: None,
             locked_frame: false,
         });
@@ -606,7 +615,6 @@ impl Aerolith {
             let (x, y) = area.center();
             self.set_pointer_pos((x as f64, y as f64).into());
         }
-        self.apply_layout();
         self.outputs_changed();
     }
 
@@ -638,7 +646,6 @@ impl Aerolith {
         self.shell.forget_output(name);
         self.layout.remove_output(name);
         self.place_outputs();
-        self.apply_layout();
         self.outputs_changed();
         let pos = self.clamp_to_outputs(self.pointer_pos);
         self.set_pointer_pos(pos);
@@ -691,6 +698,8 @@ impl Aerolith {
             let (area, usable) = (self.outputs[i].rect(), self.usable_area(i));
             let name = self.outputs[i].name.clone();
             self.layout.set_output_area(&name, area, usable);
+            let oled = self.outputs[i].config.oled;
+            self.outputs[i].colors = aerolith_shell::colors(&self.config, oled);
         }
         self.configure_lock_surfaces();
         self.update_capture_constraints();
@@ -758,65 +767,53 @@ impl Aerolith {
         let arrangement = self.layout.arrange();
         let now = Instant::now();
         let animate = self.config.theme.motion == Motion::Full && self.drag.is_none();
-        let was: HashMap<WindowId, (Option<String>, Rect)> = self
-            .windows
-            .values()
-            .map(|w| (w.id, (w.output.clone(), w.rect)))
-            .collect();
-
-        for w in self.windows.values_mut() {
-            w.placed = None;
-        }
+        // For each visible window: its output, its place, and where it slides in
+        // from if its workspace was just switched to.
+        let mut places = HashMap::new();
         let mut fullscreen_changed = false;
-        for a in &arrangement {
+        for a in arrangement {
             let Some(i) = self.output_index(&a.output) else {
                 continue;
             };
             let o = &mut self.outputs[i];
-            let new_workspace = o.workspace != a.workspace;
+            let slide_in = (o.workspace != a.workspace).then(|| {
+                let side = if a.workspace > o.workspace { 1.0 } else { -1.0 };
+                (o.rect().w as f64 * 0.04).round() * side
+            });
+            places.extend(a.windows.iter().map(|p| (p.id, (i, *p, slide_in))));
             fullscreen_changed |= o.fullscreen != a.fullscreen;
+            o.workspace = a.workspace;
             o.fullscreen = a.fullscreen;
             o.hatch_open = a.hatch_open;
-            o.windows.clone_from(&a.windows);
             o.ground_visible =
                 a.fullscreen.is_none() && !a.windows.iter().any(|p| !p.floating && !p.hatch);
-            let forward = a.workspace > o.workspace;
-            o.workspace = a.workspace;
-            let slide_in = (o.rect().w as f64 * 0.04).round() * if forward { 1.0 } else { -1.0 };
-            for p in &a.windows {
-                let Some(w) = self.windows.get_mut(&p.id) else {
-                    continue;
-                };
-                w.placed = Some(*p);
-                if animate && w.mapped && p.fullscreen.is_none() {
-                    match was.get(&p.id) {
-                        Some((Some(_), old)) if (old.x, old.y) != (p.rect.x, p.rect.y) => {
-                            let (rest, _) = w.offset(now);
-                            let from = (
-                                (old.x - p.rect.x) as f64 + rest.x,
-                                (old.y - p.rect.y) as f64 + rest.y,
-                            );
-                            w.slide = Some((from.into(), now));
-                        }
-                        Some((None, _)) if new_workspace => {
-                            w.slide = Some(((slide_in, 0.0).into(), now))
-                        }
-                        _ => {}
-                    }
-                } else {
-                    w.slide = None;
-                }
-                w.rect = p.rect;
-                w.output = Some(a.output.clone());
-            }
+            o.windows = a.windows;
         }
 
+        let mut hidden = false;
         let ids: Vec<WindowId> = self.windows.keys().copied().collect();
         for id in ids {
             let w = self.windows.get_mut(&id).expect("listed above");
-            let old_output = was.get(&id).and_then(|(o, _)| o.clone());
-            if w.placed.is_none() {
-                w.output = None;
+            let (old_output, old) = (w.output.take(), w.rect);
+            if let Some(&(i, p, slide_in)) = places.get(&id) {
+                if !animate || !w.mapped || p.fullscreen.is_some() {
+                    w.slide = None;
+                } else if old_output.is_none() {
+                    w.slide = slide_in.map(|x| ((x, 0.0).into(), now)).or(w.slide);
+                } else if (old.x, old.y) != (p.rect.x, p.rect.y) {
+                    let (rest, _) = w.offset(now);
+                    let from = (
+                        (old.x - p.rect.x) as f64 + rest.x,
+                        (old.y - p.rect.y) as f64 + rest.y,
+                    );
+                    w.slide = Some((from.into(), now));
+                }
+                w.placed = Some(p);
+                w.rect = p.rect;
+                w.output = Some(self.outputs[i].name.clone());
+            } else {
+                hidden |= old_output.is_some();
+                w.placed = None;
                 w.slide = None;
                 if let Some(rect) = self.layout.rect_of(id) {
                     w.rect = rect;
@@ -851,6 +848,10 @@ impl Aerolith {
             self.configure_window(id);
         }
 
+        self.update_idle_inhibit();
+        if hidden {
+            self.arm_hidden_frames();
+        }
         if fullscreen_changed {
             self.fullscreen_changed();
         }
@@ -935,23 +936,22 @@ impl Aerolith {
         self.input.release_binds();
     }
 
-    /// VRR, notifications and shell buffers follow fullscreen.
-    fn fullscreen_changed(&mut self) {
-        for i in 0..self.outputs.len() {
-            let on = match self.outputs[i].config.vrr {
+    pub fn update_vrr(&mut self) {
+        for o in &self.outputs {
+            let on = match o.config.vrr {
                 Vrr::Off => false,
                 Vrr::On => true,
-                Vrr::Fullscreen => self.outputs[i].fullscreen.is_some(),
+                Vrr::Fullscreen => o.fullscreen.is_some(),
             };
-            self.backend.set_vrr(&self.outputs[i].name, on);
-            if self.outputs[i].fullscreen.is_some() {
-                let name = self.outputs[i].name.clone();
-                self.shell.release_output(&name);
-            }
+            self.backend.set_vrr(&o.name, on);
         }
+    }
+
+    /// VRR, notifications and shell buffers follow fullscreen.
+    fn fullscreen_changed(&mut self) {
+        self.update_vrr();
         self.shell.outputs_changed(crate::ipc::outputs(self));
         self.shell_dirty_all();
-        self.update_idle_inhibit();
     }
 
     /// Moves the pointer without telling any client.
@@ -1315,8 +1315,9 @@ impl Aerolith {
         self.idle.reset();
         if old.outputs != config.outputs {
             crate::backend::reconfigure_outputs(self);
+            self.place_outputs();
+            self.update_vrr();
         }
-        self.place_outputs();
         self.outputs_changed();
     }
 }

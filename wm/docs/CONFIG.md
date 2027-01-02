@@ -163,7 +163,8 @@ font-mono = "JetBrains Mono"
 
 Replaces single colours of the scheme, as `"#rrggbb"`. Empty by default. Roles:
 `background`, `surface`, `surface2`, `grid`, `text`, `dim`, `signal`, `link`,
-`caution`, `critical`, `nominal`. Other names are ignored without a message.
+`caution`, `critical`. Any other name is reported like an unknown setting.
+`nominal` is accepted too, but nothing on screen uses it at the moment.
 
 ```toml
 [theme.palette]

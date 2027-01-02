@@ -117,6 +117,13 @@ impl Images {
         v
     }
 
+    /// The picture last asked for could be read.
+    pub fn has_wallpaper(&self, path: &Path) -> bool {
+        self.wallpapers
+            .iter()
+            .any(|(k, v)| k.0 == path && v.is_some())
+    }
+
     pub fn wallpaper(&mut self, path: &Path, w: u32, h: u32) -> Option<Arc<Pixmap>> {
         let key = (path.to_path_buf(), w, h);
         if let Some(v) = self.wallpapers.get(&key) {
@@ -126,6 +133,8 @@ impl Images {
         if v.is_none() {
             tracing::warn!("cannot read wallpaper {}", path.display());
         }
+        // The one before is not needed again.
+        self.wallpapers.retain(|k, _| k.0 == path);
         if self.wallpapers.len() >= 4 {
             self.wallpapers.clear();
         }

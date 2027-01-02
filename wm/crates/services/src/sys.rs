@@ -63,9 +63,10 @@ impl Inbox {
     pub(crate) fn fd(&self) -> RawFd {
         self.wake.as_ref().as_ref().map_or(-1, |f| f.as_raw_fd())
     }
-    /// Reset the wake-up; call before draining `rx`.
-    pub(crate) fn clear(&self) {
+    /// Reset the wake-up and hand out what was posted.
+    pub(crate) fn take(&self) -> impl Iterator<Item = Input> {
         drain(self.fd());
+        self.rx.try_iter()
     }
 }
 
@@ -90,19 +91,16 @@ pub(crate) fn drain(fd: RawFd) {
 
 /// Wait until one of the descriptors is readable. Returns a flag per
 /// descriptor; negative descriptors are ignored. `None` waits forever.
-pub(crate) fn poll(fds: &[RawFd], timeout: Option<Duration>) -> Vec<bool> {
-    let mut set: Vec<libc::pollfd> = fds
-        .iter()
-        .map(|&fd| libc::pollfd {
-            fd,
-            events: libc::POLLIN,
-            revents: 0,
-        })
-        .collect();
+pub(crate) fn poll<const N: usize>(fds: [RawFd; N], timeout: Option<Duration>) -> [bool; N] {
+    let mut set = fds.map(|fd| libc::pollfd {
+        fd,
+        events: libc::POLLIN,
+        revents: 0,
+    });
     let ms = timeout.map_or(-1, |t| t.as_millis().min(i32::MAX as u128) as i32);
     // SAFETY: `set` is a valid array of `set.len()` pollfd structures.
     let ready = unsafe { libc::poll(set.as_mut_ptr(), set.len() as libc::nfds_t, ms) };
-    set.iter().map(|p| ready > 0 && p.revents != 0).collect()
+    set.map(|p| ready > 0 && p.revents != 0)
 }
 
 pub(crate) struct Inotify(OwnedFd);
@@ -188,9 +186,8 @@ pub(crate) fn uevent_socket() -> Option<OwnedFd> {
     (bound == 0).then_some(fd)
 }
 
-/// Read pending uevents; true if one belongs to `subsystem`.
-pub(crate) fn uevents_mention(fd: RawFd, subsystem: &str) -> bool {
-    let want = format!("SUBSYSTEM={subsystem}");
+/// Read pending uevents; true if one has the field `want`.
+pub(crate) fn uevents_mention(fd: RawFd, want: &[u8]) -> bool {
     let mut buf = [0u8; 8192];
     let mut hit = false;
     loop {
@@ -199,8 +196,6 @@ pub(crate) fn uevents_mention(fd: RawFd, subsystem: &str) -> bool {
         if n <= 0 {
             return hit;
         }
-        hit |= buf[..n as usize]
-            .split(|&b| b == 0)
-            .any(|f| f == want.as_bytes());
+        hit |= buf[..n as usize].split(|&b| b == 0).any(|f| f == want);
     }
 }

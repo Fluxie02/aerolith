@@ -1,5 +1,5 @@
 //! The engraved instrument behind the desktop. Nothing here carries state: it
-//! is painted once per size and theme into a layer that repaints copy from.
+//! is listed once per size and theme and drawn below the rest.
 //! Numbers are those of the approved design (`shell/components`).
 
 use super::Ctx;
@@ -23,13 +23,15 @@ pub(super) struct Geo {
     pub compact: bool,
     /// The proportional layout fits.
     pub design: bool,
+    /// There is a picture behind everything.
+    pub wallpaper: bool,
     /// The bar's height and whether it is at the top.
     pub bar: f32,
     pub bar_top: bool,
 }
 
 impl Geo {
-    pub fn new(cx: &Ctx, w: f32, h: f32) -> Self {
+    pub fn new(cx: &Ctx, w: f32, h: f32, wallpaper: bool) -> Self {
         let f = cx.s.factor;
         let bar = if cx.m.config.bar.enabled {
             (cx.s.bar as f32).min(h)
@@ -50,6 +52,7 @@ impl Geo {
             r,
             compact: w < 1500.0 * f || h - bar < 850.0 * f,
             design: w >= 1000.0 * f && h >= 640.0 * f,
+            wallpaper,
             bar,
             bar_top: cx.m.config.bar.edge == BarEdge::Top,
         }
@@ -59,25 +62,25 @@ impl Geo {
     pub fn apps(&self) -> (f32, f32, f32, f32) {
         let height = 48.0 * self.f;
         let bottom = if self.bar_top { 0.0 } else { self.bar };
-        let mut width = self.w * 0.885;
-        if self.w > self.h * 2.0 {
-            width = width.min(1120.0 * self.f);
-        }
         (
             self.w * 0.055,
             self.h - height - 16.0 * self.f - bottom,
-            width,
+            self.capped(self.w * 0.885, 1120.0),
             height,
         )
     }
 
-    pub fn column_width(&self) -> f32 {
-        let w = self.w * 0.25;
+    /// `width`, at most `max` design units on very wide outputs.
+    pub fn capped(&self, width: f32, max: f32) -> f32 {
         if self.w > self.h * 2.0 {
-            w.min(420.0 * self.f)
+            width.min(max * self.f)
         } else {
-            w
+            width
         }
+    }
+
+    pub fn column_width(&self) -> f32 {
+        self.capped(self.w * 0.25, 420.0)
     }
 
     /// The two straight tracks: top left (processor), bottom right (memory).
@@ -149,12 +152,12 @@ fn tracks(c: &mut Canvas, cx: &Ctx, g: &Geo) {
     }
 }
 
-/// Everything that only depends on size and theme. Over a `wallpaper` only
+/// Everything that only depends on size and theme. Over a wallpaper only
 /// the marks that frame or carry readings, so that the picture stays visible.
-pub(super) fn draw(c: &mut Canvas, cx: &Ctx, g: &Geo, wallpaper: bool) {
+pub(super) fn draw(c: &mut Canvas, cx: &Ctx, g: &Geo) {
     let p = cx.p;
     let (w, h, f) = (g.w, g.h, g.f);
-    if !g.design || wallpaper {
+    if !g.design || g.wallpaper {
         crosses(c, cx, g);
         if g.design {
             tracks(c, cx, g);

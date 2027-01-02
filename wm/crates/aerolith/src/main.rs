@@ -9,10 +9,13 @@ mod idle;
 mod input;
 mod ipc;
 mod lock;
+mod pacing;
+mod priority;
 mod render;
 mod shell_host;
 mod spawn;
 mod state;
+mod texture;
 mod watch;
 mod xwayland;
 
@@ -23,6 +26,9 @@ use aerolith_config::Config;
 use smithay::reexports::calloop::EventLoop;
 use smithay::reexports::wayland_server::Display;
 use tracing::{error, info};
+use tracing_subscriber::filter::Targets;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 use backend::Backend;
 use state::Aerolith;
@@ -40,7 +46,6 @@ AEROLITH, a Wayland desktop.
   aerolith-wm msg ...            control the running session (msg --help)
   aerolith-wm --version";
 
-#[derive(PartialEq)]
 enum Where {
     Auto,
     Nested,
@@ -101,13 +106,7 @@ fn main() -> ExitCode {
         return check_config(&config);
     }
 
-    let filter = tracing_subscriber::EnvFilter::try_from_env("AEROLITH_LOG")
-        .unwrap_or_else(|_| "info,smithay=warn,zbus=warn,cosmic_text=warn,usvg=error".into());
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_writer(std::io::stderr)
-        .with_target(false)
-        .init();
+    start_logging(std::env::var("AEROLITH_LOG").ok().as_deref());
 
     match run(place, config) {
         Ok(()) => ExitCode::SUCCESS,
@@ -116,6 +115,27 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+const DEFAULT_LOG: &str = "info,smithay=warn,zbus=warn,cosmic_text=warn,usvg=error";
+
+/// `AEROLITH_LOG`: levels and `target=level`, separated by commas. What cannot
+/// be read gives the default.
+fn log_filter(wanted: Option<&str>) -> Targets {
+    wanted
+        .filter(|text| !text.is_empty())
+        .and_then(|text| text.parse().ok())
+        .unwrap_or_else(|| DEFAULT_LOG.parse().unwrap_or_default())
+}
+
+fn start_logging(wanted: Option<&str>) {
+    let lines = tracing_subscriber::fmt::layer()
+        .with_writer(std::io::stderr)
+        .with_target(false);
+    tracing_subscriber::registry()
+        .with(lines)
+        .with(log_filter(wanted))
+        .init();
 }
 
 fn usage(problem: &str) -> ExitCode {
@@ -139,6 +159,7 @@ fn check_config(path: &std::path::Path) -> ExitCode {
 }
 
 fn run(place: Where, config: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
+    give_memory_back();
     raise_file_limit();
     let mut event_loop: EventLoop<'static, Aerolith> = EventLoop::try_new()?;
     let handle = event_loop.handle();
@@ -149,12 +170,13 @@ fn run(place: Where, config: PathBuf) -> Result<(), Box<dyn std::error::Error>> 
         .iter()
         .any(|v| std::env::var_os(v).is_some_and(|v| !v.is_empty()));
     let backend = match place {
-        Where::Headless(outputs) => {
-            Backend::Headless(Box::new(backend::headless::Headless::new(outputs)?))
+        Where::Headless(outputs) => Backend::Headless(Box::new(backend::headless::Headless::new(
+            &handle, outputs,
+        )?)),
+        Where::Auto if !inside => Backend::Tty(Box::new(backend::tty::Tty::new(&handle)?)),
+        Where::Auto | Where::Nested => {
+            Backend::Winit(Box::new(backend::winit::Winit::new(&handle)?))
         }
-        Where::Nested => Backend::Winit(Box::new(backend::winit::Winit::new(&handle)?)),
-        Where::Auto if inside => Backend::Winit(Box::new(backend::winit::Winit::new(&handle)?)),
-        Where::Auto => Backend::Tty(Box::new(backend::tty::Tty::new(&handle)?)),
     };
     let display = Display::<Aerolith>::new()?;
     let mut state = Aerolith::new(
@@ -167,8 +189,10 @@ fn run(place: Where, config: PathBuf) -> Result<(), Box<dyn std::error::Error>> 
     backend::start(&mut state)?;
     watch::config(&handle, &state.config_path);
     state.idle.reset();
-    state.sync_services();
     state.start_xwayland();
+    if state.backend.is_real_session() {
+        priority::raise();
+    }
     info!(
         version = env!("CARGO_PKG_VERSION"),
         display = state.socket_name,
@@ -182,6 +206,16 @@ fn run(place: Where, config: PathBuf) -> Result<(), Box<dyn std::error::Error>> 
     Ok(())
 }
 
+/// Pictures go back to the system as soon as they are freed. By default the
+/// allocator learns from the first large one to keep them: some 70 MB.
+fn give_memory_back() {
+    #[cfg(target_env = "gnu")]
+    // SAFETY: only changes a setting, before any other thread exists.
+    unsafe {
+        libc::mallopt(libc::M_MMAP_THRESHOLD, 256 * 1024);
+    }
+}
+
 /// Every client needs several descriptors, every buffer one more.
 fn raise_file_limit() {
     // SAFETY: plain libc calls on a local value.
@@ -192,4 +226,17 @@ fn raise_file_limit() {
             libc::setrlimit(libc::RLIMIT_NOFILE, &limit);
         }
     }
+}
+
+#[test]
+fn log_filter_keeps_the_default_for_what_it_cannot_read() {
+    use tracing::Level;
+    for unreadable in [None, Some(""), Some("a=b=c"), Some("debug,smithay=loud")] {
+        let f = log_filter(unreadable);
+        assert!(f.would_enable("aerolith_wm", &Level::INFO));
+        assert!(!f.would_enable("smithay::backend", &Level::INFO));
+    }
+    let f = log_filter(Some("debug,zbus=off"));
+    assert!(f.would_enable("aerolith_wm", &Level::DEBUG));
+    assert!(!f.would_enable("zbus", &Level::ERROR));
 }

@@ -95,7 +95,12 @@ if [ "$build" = yes ]; then
         echo "Run this as your normal user, not with sudo." >&2
         exit 1
     fi
-    (cd "$wm" && CARGO_TARGET_DIR="$target" cargo build --release --locked -p aerolith-wm)
+    # Takes longer to build and runs a little faster, as in the PKGBUILD.
+    (
+        cd "$wm"
+        export CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+        CARGO_TARGET_DIR="$target" cargo build --release --locked -p aerolith-wm
+    )
 fi
 binary=$target/release/aerolith-wm
 [ -x "$binary" ] || { echo "Not built yet: $binary is missing." >&2; exit 1; }

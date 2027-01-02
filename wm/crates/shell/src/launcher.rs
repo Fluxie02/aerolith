@@ -1,11 +1,12 @@
 //! What the launcher shows for a query.
 
 use crate::Model;
-use crate::actions::{action_name, keywords, launcher_actions};
+use crate::actions::{keywords, launcher_actions};
 use crate::calc::calculate;
 use crate::fuzzy::match_fields;
 use crate::launches::Launches;
-use aerolith_types::{Action, App, Panel};
+use aerolith_config::describe_action;
+use aerolith_types::{Action, App, Panel, WindowInfo};
 use std::path::PathBuf;
 
 pub const MAX_RESULTS: usize = 30;
@@ -55,18 +56,63 @@ pub fn app_for<'a>(apps: &'a [App], app_id: &str) -> Option<&'a App> {
         })
 }
 
-fn app_result(app: &App) -> Found {
-    Found {
-        kind: Kind::App,
-        title: app.name.clone(),
-        sub: app.description.clone(),
-        icon: app.icon.clone(),
-        action: Some(Action::LaunchApp(app.id.clone())),
+/// A match that may become a result. Only the best ones are built.
+enum Candidate<'a> {
+    Window(&'a WindowInfo, Option<&'a App>),
+    App(&'a App),
+    Action(Action, String),
+}
+
+/// The name of a window's app, or what the window calls it.
+fn app_name<'a>(window: &'a WindowInfo, app: Option<&'a App>) -> &'a str {
+    app.map_or(&window.app_id, |a| &a.name)
+}
+
+impl Candidate<'_> {
+    fn found(self) -> Found {
+        match self {
+            Candidate::Window(w, app) => {
+                let name = app_name(w, app);
+                let place = w.workspace.map_or("parked in the hatch".to_string(), |n| {
+                    format!("workspace {n}")
+                });
+                Found {
+                    kind: Kind::Window,
+                    title: if w.title.is_empty() {
+                        name.to_string()
+                    } else {
+                        w.title.clone()
+                    },
+                    sub: format!("{name}, {place}"),
+                    icon: app.and_then(|a| a.icon.clone()),
+                    action: Some(Action::FocusWindow(w.id)),
+                }
+            }
+            Candidate::App(app) => Found {
+                kind: Kind::App,
+                title: app.name.clone(),
+                sub: app.description.clone(),
+                icon: app.icon.clone(),
+                action: Some(Action::LaunchApp(app.id.clone())),
+            },
+            Candidate::Action(action, title) => Found {
+                kind: Kind::Action,
+                title,
+                sub: String::new(),
+                icon: None,
+                action: Some(match action {
+                    // These ask twice, which the session panel does.
+                    Action::Quit | Action::Reboot | Action::PowerOff => {
+                        Action::Panel(Panel::Session)
+                    }
+                    a => a,
+                }),
+            },
+        }
     }
 }
 
 pub fn search(model: &Model, launches: &Launches, query: &str) -> Vec<Found> {
-    let query: String = query.chars().take(200).collect();
     if let Some(cmd) = query.strip_prefix('>') {
         let cmd = cmd.trim();
         return vec![Found {
@@ -82,42 +128,19 @@ pub fn search(model: &Model, launches: &Launches, query: &str) -> Vec<Found> {
         }];
     }
     let q = query.trim();
-    let mut scored: Vec<(f32, Found)> = Vec::new();
-    let workspaces = model
-        .workspaces
-        .iter()
-        .map(|w| w.id)
-        .max()
-        .unwrap_or(0)
-        .max(model.config.general.workspaces);
+    let mut scored: Vec<(f32, Candidate)> = Vec::new();
 
     for w in model.windows.iter() {
         let app = app_for(&model.apps, &w.app_id);
-        let app_name = app.map_or(w.app_id.as_str(), |a| a.name.as_str());
         let score = if q.is_empty() {
             // Below the used apps, in their own order.
             Some(if w.focused { 0.0 } else { 1.0 })
         } else {
-            match_fields(q, &[(&w.title, 1.0), (app_name, 0.9), (&w.app_id, 0.5)]).map(|s| s + 6.0)
+            let name = app_name(w, app);
+            match_fields(q, &[(&w.title, 1.0), (name, 0.9), (&w.app_id, 0.5)]).map(|s| s + 6.0)
         };
         if let Some(s) = score {
-            let place = w.workspace.map_or("parked in the hatch".to_string(), |n| {
-                format!("workspace {n}")
-            });
-            scored.push((
-                s,
-                Found {
-                    kind: Kind::Window,
-                    title: if w.title.is_empty() {
-                        app_name.to_string()
-                    } else {
-                        w.title.clone()
-                    },
-                    sub: format!("{app_name}, {place}"),
-                    icon: app.and_then(|a| a.icon.clone()),
-                    action: Some(Action::FocusWindow(w.id)),
-                },
-            ));
+            scored.push((s, Candidate::Window(w, app)));
         }
     }
 
@@ -144,34 +167,24 @@ pub fn search(model: &Model, launches: &Launches, query: &str) -> Vec<Found> {
             .map(|s| s + used.min(20) as f32 * 3.0 + 4.0)
         };
         if let Some(s) = score {
-            scored.push((s, app_result(app)));
+            scored.push((s, Candidate::App(app)));
         }
     }
 
-    for action in launcher_actions(workspaces) {
-        let name = action_name(&action);
-        let score = if q.is_empty() {
-            None
-        } else {
-            match_fields(q, &[(&name, 0.9), (&keywords(&action), 0.9)])
-        };
-        if let Some(s) = score {
-            scored.push((
-                s,
-                Found {
-                    kind: Kind::Action,
-                    title: name,
-                    sub: String::new(),
-                    icon: None,
-                    action: Some(match action {
-                        // These ask twice, which the session panel does.
-                        Action::Quit | Action::Reboot | Action::PowerOff => {
-                            Action::Panel(Panel::Session)
-                        }
-                        a => a,
-                    }),
-                },
-            ));
+    // Actions are only found by typing.
+    if !q.is_empty() {
+        let workspaces = model
+            .workspaces
+            .iter()
+            .map(|w| w.id)
+            .max()
+            .unwrap_or(0)
+            .max(model.config.general.workspaces);
+        for action in launcher_actions(workspaces) {
+            let name = describe_action(&action);
+            if let Some(s) = match_fields(q, &[(&name, 0.9), (&keywords(&action), 0.9)]) {
+                scored.push((s, Candidate::Action(action, name)));
+            }
         }
     }
 
@@ -187,8 +200,8 @@ pub fn search(model: &Model, launches: &Launches, query: &str) -> Vec<Found> {
             action: None,
         });
     }
-    out.extend(scored.into_iter().map(|s| s.1).take(MAX_RESULTS));
-    out.truncate(MAX_RESULTS);
+    let room = MAX_RESULTS - out.len();
+    out.extend(scored.into_iter().take(room).map(|(_, c)| c.found()));
     if out.is_empty() && !q.is_empty() {
         out.push(Found {
             kind: Kind::Command,
@@ -204,7 +217,6 @@ pub fn search(model: &Model, launches: &Launches, query: &str) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aerolith_types::WindowInfo;
     use std::sync::Arc;
 
     fn app(id: &str, name: &str) -> App {

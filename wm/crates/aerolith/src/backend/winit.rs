@@ -9,7 +9,8 @@ use smithay::backend::winit::{self, WinitEvent, WinitGraphicsBackend};
 use smithay::output::{Mode, Output, Scale};
 use smithay::reexports::calloop::LoopHandle;
 use smithay::reexports::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use smithay::utils::{Physical, Rectangle, Size};
+use smithay::reexports::winit::window::Window;
+use smithay::utils::{Physical, Size};
 use tracing::warn;
 
 use super::{Backend, Submitted};
@@ -26,13 +27,19 @@ pub struct Winit {
     /// The host tells when it wants the next frame (Wayland hosts only).
     paced: bool,
     waiting: bool,
+    /// The window is not on a display yet when it opens.
+    rate_known: bool,
 }
 
-fn mode(size: Size<i32, Physical>) -> Mode {
-    // The host decides the real pace.
+/// The refresh rate is that of the host's display, as soon as it is known.
+fn mode(window: &dyn Window, size: Size<i32, Physical>) -> Mode {
+    let rate = window
+        .current_monitor()
+        .and_then(|m| m.current_video_mode())
+        .and_then(|m| m.refresh_rate_millihertz());
     Mode {
         size: (size.w.max(1), size.h.max(1)).into(),
-        refresh: 60_000,
+        refresh: rate.map_or(60_000, |r| r.get().clamp(1_000, 1_000_000) as i32),
     }
 }
 
@@ -42,7 +49,7 @@ impl Winit {
         backend.window().set_cursor_visible(false);
         backend.window().set_title("AEROLITH");
         let output = super::new_output(NAME, (0, 0), "AEROLITH", "Window", "");
-        let mode = mode(backend.window_size());
+        let mode = mode(backend.window(), backend.window_size());
         output.set_preferred(mode);
         let scale = Scale::Fractional(backend.scale_factor());
         output.change_current_state(Some(mode), None, Some(scale), None);
@@ -61,6 +68,13 @@ impl Winit {
             WinitEvent::CloseRequested => state.signal.stop(),
             WinitEvent::Redraw => {
                 if let Backend::Winit(b) = &mut state.backend {
+                    if !std::mem::replace(&mut b.rate_known, true) {
+                        let (size, scale) = (b.backend.window_size(), b.backend.scale_factor());
+                        state.window_resized(size, scale);
+                    }
+                    let Backend::Winit(b) = &mut state.backend else {
+                        return;
+                    };
                     if std::mem::take(&mut b.waiting) {
                         if let Some(i) = state.output_index(NAME) {
                             state.refresh_passed(i);
@@ -82,6 +96,7 @@ impl Winit {
             render_node,
             paced,
             waiting: false,
+            rate_known: false,
         };
         if paced && winit.make_current() {
             // The default makes the swap wait for the host, and with it the
@@ -142,13 +157,12 @@ impl Winit {
                 .render_output(renderer, &mut target, age, elements, clear)
                 .inspect_err(|e| warn!("drawing failed: {e}"))
                 .ok()?;
-            (result.damage.cloned(), result.states)
+            (result.damage, result.states)
         };
         let Some(damage) = damage else {
             return Some((Submitted::Unchanged, states));
         };
-        let damage: Vec<Rectangle<i32, Physical>> = damage;
-        if let Err(err) = self.backend.submit(Some(&damage)) {
+        if let Err(err) = self.backend.submit(Some(damage)) {
             warn!("window: {err}");
             return None;
         }
@@ -166,7 +180,10 @@ impl Winit {
 impl Aerolith {
     fn window_resized(&mut self, size: Size<i32, Physical>, scale: f64) {
         if let Some(i) = self.output_index(NAME) {
-            let mode = mode(size);
+            let Backend::Winit(b) = &self.backend else {
+                return;
+            };
+            let mode = mode(b.backend.window(), size);
             let output = &self.outputs[i].output;
             if output.current_mode() == Some(mode)
                 && output.current_scale().fractional_scale() == scale

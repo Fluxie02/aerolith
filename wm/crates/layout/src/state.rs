@@ -45,12 +45,24 @@ impl Default for Space {
 }
 
 impl Space {
+    /// The tiled windows in layout order, then the floating ones.
+    pub fn ordered(&self) -> Vec<WindowId> {
+        let mut out = self.tiled();
+        out.extend(&self.floating);
+        out
+    }
+
     pub fn tiled(&self) -> Vec<WindowId> {
         let mut out = Vec::new();
         if let Some(t) = &self.tree {
-            t.leaves(&mut out);
+            t.leaves(&mut |id| out.push(id));
         }
         out
+    }
+
+    /// Takes a window out of the tree.
+    pub fn untile(&mut self, id: WindowId) {
+        self.tree = self.tree.take().and_then(|t| t.without(id));
     }
 }
 
@@ -147,6 +159,10 @@ impl Layout {
         self.focused_output.as_deref().and_then(|n| self.output(n))
     }
 
+    pub(crate) fn output_mut(&mut self, name: &str) -> Option<&mut Output> {
+        self.outputs.iter_mut().find(|o| o.name == name)
+    }
+
     pub(crate) fn current_ws(&self) -> WorkspaceId {
         self.front_output().map_or(self.current, |o| o.active)
     }
@@ -172,7 +188,7 @@ impl Layout {
     /// The workspace, created on its pinned or the focused output if new.
     pub(crate) fn ws_mut(&mut self, id: WorkspaceId) -> &mut Ws {
         if !self.workspaces.contains_key(&id) {
-            let output = self.default_output(id);
+            let output = self.output_for(id).map(str::to_string);
             self.workspaces.insert(
                 id,
                 Ws {
@@ -192,11 +208,18 @@ impl Layout {
             .map(|(_, n)| n.as_str())
     }
 
-    fn default_output(&self, id: WorkspaceId) -> Option<String> {
+    /// The output showing a workspace, else the one it belongs to.
+    pub(crate) fn output_of(&self, id: WorkspaceId) -> Option<&str> {
         self.output_showing(id)
-            .map(|o| o.name.clone())
-            .or_else(|| self.pinned_to(id).map(str::to_string))
-            .or_else(|| self.focused_output.clone())
+            .map(|o| o.name.as_str())
+            .or_else(|| self.workspaces.get(&id)?.output.as_deref())
+    }
+
+    /// As `output_of`; for a workspace that has none yet, where it would go.
+    pub(crate) fn output_for(&self, id: WorkspaceId) -> Option<&str> {
+        self.output_of(id)
+            .or_else(|| self.pinned_to(id))
+            .or(self.focused_output.as_deref())
     }
 
     /// The space the keyboard is in.
@@ -244,20 +267,13 @@ impl Layout {
     /// Area a space is laid out in: (output, usable). Without any output
     /// there is none.
     pub(crate) fn areas(&self, loc: Loc) -> Option<(Rect, Rect)> {
-        let output = match loc {
-            Loc::Ws(id) => self
-                .output_showing(id)
-                .or_else(|| {
-                    let name = self.workspaces.get(&id).and_then(|w| w.output.as_deref());
-                    name.and_then(|n| self.output(n))
-                })
-                .or_else(|| self.front_output()),
-            Loc::Hatch => self
-                .hatch_on
-                .as_deref()
-                .and_then(|n| self.output(n))
-                .or_else(|| self.front_output()),
-        }?;
+        let name = match loc {
+            Loc::Ws(id) => self.output_of(id),
+            Loc::Hatch => self.hatch_on.as_deref(),
+        };
+        let output = name
+            .and_then(|n| self.output(n))
+            .or_else(|| self.front_output())?;
         let u = output.usable;
         let usable = match loc {
             Loc::Ws(_) => u,
@@ -309,45 +325,57 @@ impl Layout {
         w.used = now;
         w.raised = now;
         let loc = w.loc;
-        let history = &mut self.space_mut(loc).history;
-        history.retain(|h| *h != id);
-        history.push(id);
+        move_to_end(&mut self.space_mut(loc).history, id);
+    }
+
+    /// Ends the fullscreen of whichever other window has it in a space.
+    pub(crate) fn end_fullscreen(&mut self, loc: Loc, keep: WindowId) {
+        if let Some(full) = self.fullscreen_in(loc)
+            && full != keep
+            && let Some(w) = self.windows.get_mut(&full)
+        {
+            w.fullscreen = None;
+        }
     }
 
     /// A window that hides the rest must be the focused one, unless what is
     /// used instead shows above it.
     fn settle(&mut self) {
-        let locs: Vec<Loc> = self
+        // Usually none, and then nothing is allocated.
+        let hidden: Vec<WindowId> = self
             .workspaces
             .keys()
             .map(|id| Loc::Ws(*id))
             .chain([Loc::Hatch])
+            .filter_map(|loc| {
+                let top = *self.space(loc)?.history.last()?;
+                let full = self.fullscreen_in(loc)?;
+                (full != top && !self.above(top, full)).then_some(full)
+            })
             .collect();
-        for loc in locs {
-            let top = self.space(loc).and_then(|s| s.history.last().copied());
-            if let (Some(full), Some(top)) = (self.fullscreen_in(loc), top)
-                && full != top
-                && !self.above(top, full)
-            {
-                self.touch(full);
-            }
+        for full in hidden {
+            self.touch(full);
         }
     }
 
     pub(crate) fn sync(&mut self) {
         for i in 0..self.outputs.len() {
-            let (id, name) = (self.outputs[i].active, self.outputs[i].name.clone());
-            self.ws_mut(id).output = Some(name);
+            let id = self.outputs[i].active;
+            if self.workspaces.get(&id).and_then(|w| w.output.as_ref())
+                != Some(&self.outputs[i].name)
+            {
+                let name = self.outputs[i].name.clone();
+                self.ws_mut(id).output = Some(name);
+            }
         }
         self.current = self.current_ws();
         let persistent = self.options.persistent;
-        let shown: Vec<WorkspaceId> = self.outputs.iter().map(|o| o.active).collect();
-        let current = self.current;
+        let (current, outputs) = (self.current, &self.outputs);
         self.workspaces.retain(|id, w| {
             !w.space.history.is_empty()
                 || *id <= persistent
                 || *id == current
-                || shown.contains(id)
+                || outputs.iter().any(|o| o.active == *id)
                 || w.space.kind.is_some()
         });
         self.settle();
@@ -360,10 +388,15 @@ impl Layout {
         if focused != self.seen_focus {
             if let Some(id) = focused {
                 self.touch(id);
-                self.history.retain(|h| *h != id);
-                self.history.push(id);
+                move_to_end(&mut self.history, id);
             }
             self.seen_focus = focused;
         }
     }
+}
+
+/// Makes `id` the newest entry of a history.
+pub(crate) fn move_to_end(history: &mut Vec<WindowId>, id: WindowId) {
+    history.retain(|h| *h != id);
+    history.push(id);
 }

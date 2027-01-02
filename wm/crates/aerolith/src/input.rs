@@ -69,7 +69,6 @@ pub struct InputState {
     /// Modifiers pressed alone so far, for `"Super" = ...`.
     tap: Option<Mods>,
     wheel: f64,
-    pub hide_cursor: bool,
     /// A virtual keyboard replaced the keymap.
     pub virtual_keymap: bool,
     pub position_hint: Option<(WlSurface, Point<f64, Logical>)>,
@@ -719,43 +718,39 @@ impl Aerolith {
         let pointer = self.pointer.clone();
         let pos = self.pointer_pos;
         let mut locked = false;
-        let mut confined: Option<(Point<f64, Logical>, Option<RegionAttributes>)> = None;
+        let mut confined: Option<Option<RegionAttributes>> = None;
         if let Some(focus) = pointer.current_focus()
             && !self.takes_pointer()
         {
-            let origin = self
-                .under(pos)
-                .surface
-                .filter(|(s, _)| *s == focus)
-                .map(|(_, at)| at);
             with_pointer_constraint(&focus, &pointer, |c| {
                 let Some(c) = c.filter(|c| c.is_active()) else {
                     return;
                 };
                 match &*c {
                     PointerConstraint::Locked(_) => locked = true,
-                    PointerConstraint::Confined(c) => {
-                        if let Some(origin) = origin {
-                            confined = Some((origin, c.region().cloned()));
-                        }
-                    }
+                    PointerConstraint::Confined(c) => confined = Some(c.region().cloned()),
                 }
             });
-            let origin = origin.unwrap_or(pos);
             let event = RelativeMotionEvent {
                 delta,
                 delta_unaccel: raw,
                 time,
             };
-            pointer.relative_motion(self, Some((focus.clone(), origin)), &event);
+            // The position does not matter to a relative motion.
+            pointer.relative_motion(self, Some((focus, pos)), &event);
             if locked {
                 pointer.frame(self);
                 return;
             }
         }
         let mut to = self.clamp_to_outputs(pos + delta);
-        if let Some((origin, region)) = confined {
-            let focus = pointer.current_focus();
+        if let Some(region) = confined
+            && let focus = pointer.current_focus()
+            && let Some((_, origin)) = self
+                .under(pos)
+                .surface
+                .filter(|(s, _)| Some(s) == focus.as_ref())
+        {
             let allowed = |p: Point<f64, Logical>| {
                 region
                     .as_ref()
@@ -793,13 +788,13 @@ impl Aerolith {
         let serial = SERIAL_COUNTER.next_serial();
         let from = std::mem::replace(&mut self.pointer_pos, to);
         let (old, new) = (self.output_at(from), self.output_at(to));
-        if let Some(old) = old
-            && (old != new.unwrap_or(old) || from != to)
-        {
-            self.queue_redraw(old);
-        }
-        if let Some(new) = new {
-            self.queue_redraw(new);
+        let shown = self.cursor_status != CursorImageStatus::Hidden
+            || self.dnd_icon.is_some()
+            || self.takes_pointer();
+        if from != to && shown {
+            for i in [old, new].into_iter().flatten() {
+                self.queue_pointer(i);
+            }
         }
 
         if self.takes_pointer() {
@@ -874,7 +869,7 @@ impl Aerolith {
         }
     }
 
-    fn set_cursor(&mut self, cursor: CursorImageStatus) {
+    pub fn set_cursor(&mut self, cursor: CursorImageStatus) {
         if self.cursor_status != cursor {
             self.cursor_status = cursor;
             self.queue_redraw_at_pointer();
@@ -1230,7 +1225,7 @@ impl Aerolith {
         });
     }
 
-    fn begin_drag(&mut self, icon: CursorIcon) {
+    pub fn begin_drag(&mut self, icon: CursorIcon) {
         let pointer = self.pointer.clone();
         let (serial, time) = (SERIAL_COUNTER.next_serial(), InputTime::now());
         // The window sees the pointer leave, not a button that never comes up.
@@ -1306,7 +1301,7 @@ impl Aerolith {
         }
     }
 
-    fn finish_drag(&mut self) {
+    pub fn finish_drag(&mut self) {
         self.apply_drag();
         let Some(drag) = self.drag.take() else { return };
         if let Drag::Move {

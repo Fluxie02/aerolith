@@ -212,6 +212,24 @@ terminal = 1
 }
 
 #[test]
+fn unknown_palette_names_are_reported() {
+    let text =
+        "[theme.palette]\nsigal = \"#ff8800\"\nText-Dim = \"#ff8800\"\nobsidian = \"#000000\"\n";
+    let (c, problems) = Config::parse(text);
+    assert_eq!(
+        problems,
+        [Problem {
+            line: Some(2),
+            message: "unknown setting `theme.palette.sigal`, did you mean `signal`?".into(),
+        }]
+    );
+    let kept: Vec<_> = c.theme.palette.keys().collect();
+    assert_eq!(kept, ["Text-Dim", "obsidian"]);
+    let path = scratch("palette");
+    assert!(Config::set(&path, "theme.palette.sigal", "#ff8800").is_err());
+}
+
+#[test]
 fn malformed_files_never_panic() {
     let samples = [
         "[",

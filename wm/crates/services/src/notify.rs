@@ -65,9 +65,9 @@ fn cap(mut text: String, max: usize) -> String {
 /// Remove markup tags (keeping an image's alt text) and decode entities.
 pub(crate) fn strip_markup(input: &str) -> String {
     // Bound the work on hostile input.
-    let input = cap(input.to_string(), 16_000);
-    let mut plain = String::with_capacity(input.len());
-    let mut rest = input.as_str();
+    let end = input.char_indices().nth(16_000);
+    let mut rest = &input[..end.map_or(input.len(), |(at, _)| at)];
+    let mut plain = String::with_capacity(rest.len());
     while let Some(at) = rest.find('<') {
         plain.push_str(&rest[..at]);
         rest = &rest[at..];
@@ -180,8 +180,9 @@ impl Server {
         for pair in actions.as_chunks::<2>().0.iter().take(16) {
             if pair[0] == "default" {
                 has_default_action = true;
-            } else {
-                pairs.push((cap(pair[0].clone(), 200), cap(pair[1].clone(), 80)));
+            } else if pair[0].len() <= 1000 {
+                // The key goes back as it came; a shortened one means nothing.
+                pairs.push((pair[0].clone(), cap(pair[1].clone(), 80)));
             }
         }
         self.sink.emit(ServiceEvent::Notify(Notification {
@@ -244,8 +245,8 @@ async fn serve(address: Option<String>, inbox: Inbox, sink: Sink) {
     let conn = loop {
         let timeout = Duration::from_secs(5);
         let attempt = async {
-            let conn =
-                bus::connect(Kind::Session, address.as_deref(), timeout, &[], &inbox).await?;
+            let kind = address.as_deref().map_or(Kind::Session, Kind::At);
+            let conn = bus::connect(kind, timeout, &[], &inbox).await?;
             let server = Server {
                 sink: sink.clone(),
                 ids: ids.clone(),

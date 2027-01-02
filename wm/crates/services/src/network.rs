@@ -3,9 +3,10 @@
 use crate::bus::{self, Inbox, Input, Kind, Props};
 use crate::{Changed, Sink};
 use aerolith_types::{Network, ServiceCommand, ServiceEvent, WifiNetwork};
+use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 use zbus::{Connection, Message};
 
 const NAME: &str = "org.freedesktop.NetworkManager";
@@ -14,55 +15,54 @@ const SETTINGS: &str = "/org/freedesktop/NetworkManager/Settings";
 const DEVICE: &str = "org.freedesktop.NetworkManager.Device";
 const WIRELESS: &str = "org.freedesktop.NetworkManager.Device.Wireless";
 const SCAN_EVERY: Duration = Duration::from_secs(12);
+/// The properties `read` uses and the lists it walks.
+const READ: [&str; 11] = [
+    "WirelessEnabled",
+    "Devices",
+    "State",
+    "DeviceType",
+    "ActiveAccessPoint",
+    "AccessPoints",
+    "Ssid",
+    "Strength",
+    "Flags",
+    "WpaFlags",
+    "RsnFlags",
+];
 
 pub(crate) fn run(inbox: Inbox, sink: Sink) {
     zbus::block_on(serve(inbox, sink));
 }
 
 struct AccessPoint {
-    path: String,
+    path: OwnedObjectPath,
     net: WifiNetwork,
 }
 
 #[derive(Default)]
 struct View {
-    state: Option<Network>,
-    wifi_device: Option<String>,
+    wifi_device: Option<OwnedObjectPath>,
     aps: Vec<AccessPoint>,
 }
 
 /// One entry per name, strongest first; the active one keeps its place.
 fn dedupe(mut aps: Vec<AccessPoint>) -> Vec<AccessPoint> {
-    aps.sort_by(|a, b| {
-        (!a.net.active, u32::MAX - a.net.signal).cmp(&(!b.net.active, u32::MAX - b.net.signal))
-    });
+    aps.sort_by_key(|a| (!a.net.active, Reverse(a.net.signal)));
     let mut seen = std::collections::HashSet::new();
     aps.retain(|ap| seen.insert(ap.net.ssid.clone()));
-    aps.sort_by(|a, b| {
-        (u32::MAX - a.net.signal, &a.net.ssid).cmp(&(u32::MAX - b.net.signal, &b.net.ssid))
-    });
+    aps.sort_by(|a, b| (b.net.signal, &a.net.ssid).cmp(&(a.net.signal, &b.net.ssid)));
     aps
 }
 
-async fn paths(conn: &Connection, path: &str, iface: &str, method: &str) -> Vec<String> {
-    bus::call(conn, NAME, path, iface, method, &())
+/// Saved Wi-Fi connections by SSID.
+async fn saved(conn: &Connection) -> HashMap<String, OwnedObjectPath> {
+    let iface = "org.freedesktop.NetworkManager.Settings";
+    let connections = bus::call(conn, NAME, SETTINGS, iface, "ListConnections", &())
         .await
         .and_then(|r| r.body().deserialize::<Vec<OwnedObjectPath>>())
-        .map(|v| v.iter().map(|p| p.as_str().to_string()).collect())
-        .unwrap_or_default()
-}
-
-/// Saved Wi-Fi connections by SSID.
-async fn saved(conn: &Connection) -> HashMap<String, String> {
+        .unwrap_or_default();
     let mut out = HashMap::new();
-    for path in paths(
-        conn,
-        SETTINGS,
-        "org.freedesktop.NetworkManager.Settings",
-        "ListConnections",
-    )
-    .await
-    {
+    for path in connections {
         let settings = bus::call(
             conn,
             NAME,
@@ -84,38 +84,48 @@ async fn saved(conn: &Connection) -> HashMap<String, String> {
     out
 }
 
-async fn read(conn: &Connection, known: &HashMap<String, String>) -> View {
+/// A property holding a list of objects.
+fn objects(props: &Props, key: &str) -> Vec<OwnedObjectPath> {
+    bus::owned(props, key).unwrap_or_default()
+}
+
+async fn read(
+    conn: &Connection,
+    known: &HashMap<String, OwnedObjectPath>,
+) -> (Option<Network>, View) {
     if !bus::has_owner(conn, NAME).await {
-        return View::default();
+        return Default::default();
     }
     let Ok(root) = bus::get_all(conn, NAME, ROOT, NAME).await else {
-        return View::default();
+        return Default::default();
     };
     let mut view = View::default();
     let mut net = Network::default();
     let mut active_ap = None;
-    for device in paths(conn, ROOT, NAME, "GetDevices").await {
+    let mut access_points = Vec::new();
+    for device in objects(&root, "Devices") {
         let Ok(props) = bus::get_all(conn, NAME, &device, DEVICE).await else {
             continue;
         };
-        let activated = bus::u(&props, "State") == Some(100);
-        match bus::u(&props, "DeviceType") {
+        let activated = bus::get(&props, "State") == Some(100u32);
+        match bus::get::<u32>(&props, "DeviceType") {
             Some(1) => net.wired |= activated,
             Some(2) if view.wifi_device.is_none() || activated => {
                 let Ok(wifi) = bus::get_all(conn, NAME, &device, WIRELESS).await else {
                     continue;
                 };
-                active_ap = bus::path(&wifi, "ActiveAccessPoint").filter(|_| activated);
+                active_ap =
+                    bus::owned::<OwnedObjectPath>(&wifi, "ActiveAccessPoint").filter(|_| activated);
+                access_points = objects(&wifi, "AccessPoints");
                 view.wifi_device = Some(device);
             }
             _ => {}
         }
     }
-    if let Some(device) = &view.wifi_device {
-        let enabled = bus::b(&root, "WirelessEnabled") == Some(true);
-        net.wifi_enabled = Some(enabled);
+    if view.wifi_device.is_some() {
+        net.wifi_enabled = Some(bus::get(&root, "WirelessEnabled") == Some(true));
         let mut aps = Vec::new();
-        for path in paths(conn, device, WIRELESS, "GetAllAccessPoints").await {
+        for path in access_points {
             let iface = "org.freedesktop.NetworkManager.AccessPoint";
             let Ok(p) = bus::get_all(conn, NAME, &path, iface).await else {
                 continue;
@@ -127,13 +137,12 @@ async fn read(conn: &Connection, known: &HashMap<String, String>) -> View {
             if ssid.is_empty() {
                 continue;
             }
-            let secured = bus::u(&p, "Flags").unwrap_or(0) & 1 != 0
-                || bus::u(&p, "WpaFlags").unwrap_or(0) != 0
-                || bus::u(&p, "RsnFlags").unwrap_or(0) != 0;
-            let active = active_ap.as_deref() == Some(path.as_str());
+            let flags = |key| bus::get::<u32>(&p, key).unwrap_or(0);
+            let secured = flags("Flags") & 1 != 0 || flags("WpaFlags") | flags("RsnFlags") != 0;
+            let active = active_ap.as_ref() == Some(&path);
             aps.push(AccessPoint {
                 net: WifiNetwork {
-                    signal: u32::from(bus::y(&p, "Strength").unwrap_or(0)),
+                    signal: u32::from(bus::get::<u8>(&p, "Strength").unwrap_or(0)),
                     known: known.contains_key(&ssid),
                     secured,
                     active,
@@ -149,52 +158,43 @@ async fn read(conn: &Connection, known: &HashMap<String, String>) -> View {
         }
         net.networks = view.aps.iter().map(|a| a.net.clone()).collect();
     }
-    view.state = Some(net);
-    view
+    (Some(net), view)
 }
 
 fn needs_password(ssid: &str) -> String {
     format!("Could not connect to {ssid}: it needs a password. Use nmtui once.")
 }
 
-fn object(path: &str) -> zbus::Result<ObjectPath<'_>> {
-    ObjectPath::try_from(path).map_err(zbus::Error::from)
-}
-
 async fn activate(
     conn: &Connection,
     view: &View,
-    known: &HashMap<String, String>,
+    known: &HashMap<String, OwnedObjectPath>,
     ssid: &str,
 ) -> Result<(), String> {
-    let failed = || format!("Could not connect to {ssid}.");
     let device = view
         .wifi_device
-        .as_deref()
+        .as_ref()
         .ok_or("There is no Wi-Fi adapter.")?;
     let ap = view
         .aps
         .iter()
         .find(|a| a.net.ssid == ssid)
         .ok_or_else(|| format!("{ssid} is no longer in range."))?;
-    let attempt = async {
-        let (device, ap_path) = (object(device)?, object(&ap.path)?);
-        if let Some(saved) = known.get(ssid) {
-            let body = (object(saved)?, device, ap_path);
-            bus::call(conn, NAME, ROOT, NAME, "ActivateConnection", &body).await?;
-        } else {
-            let settings: HashMap<&str, HashMap<&str, Value>> = HashMap::new();
-            let body = (settings, device, ap_path);
-            bus::call(conn, NAME, ROOT, NAME, "AddAndActivateConnection", &body).await?;
-        }
-        zbus::Result::Ok(())
-    };
-    if !known.contains_key(ssid) && ap.net.secured {
+    let saved = known.get(ssid);
+    if saved.is_none() && ap.net.secured {
         return Err(needs_password(ssid));
     }
-    attempt.await.map_err(|error| {
+    let result = if let Some(saved) = saved {
+        let body = (saved, device, &ap.path);
+        bus::call(conn, NAME, ROOT, NAME, "ActivateConnection", &body).await
+    } else {
+        let settings: HashMap<&str, HashMap<&str, Value>> = HashMap::new();
+        let body = (settings, device, &ap.path);
+        bus::call(conn, NAME, ROOT, NAME, "AddAndActivateConnection", &body).await
+    };
+    result.map(drop).map_err(|error| {
         tracing::warn!(%error, "Wi-Fi activation failed");
-        failed()
+        format!("Could not connect to {ssid}.")
     })
 }
 
@@ -208,7 +208,7 @@ fn device_state(message: &Message) -> Option<(u32, u32)> {
     Some((new, reason))
 }
 
-async fn scan(conn: &Connection, device: Option<&str>) {
+async fn scan(conn: &Connection, device: Option<&OwnedObjectPath>) {
     if let Some(device) = device {
         let options: HashMap<&str, OwnedValue> = HashMap::new();
         // Refused when a scan ran moments ago; that is fine.
@@ -226,25 +226,20 @@ async fn serve(inbox: Inbox, sink: Sink) {
         "type='signal',sender='org.freedesktop.NetworkManager'",
         "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.freedesktop.NetworkManager'",
     ];
-    let conn = loop {
-        match bus::connect(Kind::System, None, Duration::from_secs(15), &rules, &inbox).await {
-            Ok(conn) => break conn,
-            Err(error) => {
-                tracing::debug!(%error, "no system bus for NetworkManager");
-                state.send(&sink, None, ServiceEvent::Network);
-                if !bus::unreachable(&inbox, "Network control", &sink).await {
-                    return;
-                }
-            }
-        }
+    let timeout = Duration::from_secs(15);
+    let what = "Network control";
+    let offline = || state.send(&sink, None, ServiceEvent::Network);
+    let Some(conn) = bus::reach(Kind::System, timeout, &rules, &inbox, &sink, what, offline).await
+    else {
+        return;
     };
     let mut known = if bus::has_owner(&conn, NAME).await {
         saved(&conn).await
     } else {
         HashMap::new()
     };
-    let mut current = read(&conn, &known).await;
-    state.send(&sink, current.state.clone(), ServiceEvent::Network);
+    let (first, mut current) = read(&conn, &known).await;
+    state.send(&sink, first, ServiceEvent::Network);
 
     let mut dirty: Option<Instant> = None;
     let mut reload_known = false;
@@ -255,7 +250,7 @@ async fn serve(inbox: Inbox, sink: Sink) {
         let input = inbox.next_until(deadline).await;
         let now = Instant::now();
         if next_scan.is_some_and(|t| t <= now) {
-            scan(&conn, current.wifi_device.as_deref()).await;
+            scan(&conn, current.wifi_device.as_ref()).await;
             next_scan = Some(now + SCAN_EVERY);
         }
         if dirty.is_some_and(|t| t <= now) {
@@ -263,36 +258,42 @@ async fn serve(inbox: Inbox, sink: Sink) {
             if std::mem::take(&mut reload_known) {
                 known = saved(&conn).await;
             }
-            current = read(&conn, &known).await;
-            state.send(&sink, current.state.clone(), ServiceEvent::Network);
+            let (new, view) = read(&conn, &known).await;
+            current = view;
+            state.send(&sink, new, ServiceEvent::Network);
         }
         match input {
             None => {}
             Some(Input::Signal(message)) => {
-                if let Some((new, reason)) = device_state(&message)
-                    && let Some(ssid) = &joining
+                let wifi = current.wifi_device.as_ref().map(|d| d.as_str());
+                if let Some((new @ (100 | 120), reason)) = device_state(&message)
+                    && message.header().path().map(|p| p.as_str()) == wifi
+                    && let Some(ssid) = joining.take()
+                    && new == 120
                 {
-                    if new == 100 {
-                        joining = None;
-                    } else if new == 120 {
-                        // Reason 7: secrets were required but not provided.
-                        sink.failed(if reason == 7 {
-                            needs_password(ssid)
-                        } else {
-                            format!("Could not connect to {ssid}.")
-                        });
-                        joining = None;
-                    }
+                    // Reason 7: secrets were required but not provided.
+                    sink.failed(if reason == 7 {
+                        needs_password(&ssid)
+                    } else {
+                        format!("Could not connect to {ssid}.")
+                    });
                 }
                 let header = message.header();
                 let path = header.path().map(|p| p.as_str()).unwrap_or_default();
-                reload_known |=
-                    path.starts_with(SETTINGS) || bus::member(&message) == "NameOwnerChanged";
-                dirty.get_or_insert(now + Duration::from_millis(500));
+                let settings = path.starts_with(SETTINGS);
+                // Most signals are statistics and timestamps nothing here shows.
+                if settings || bus::touches(&message, &READ) {
+                    reload_known |= settings
+                        || header
+                            .member()
+                            .is_some_and(|m| m.as_str() == "NameOwnerChanged");
+                    dirty.get_or_insert(now + Duration::from_millis(500));
+                }
             }
             Some(Input::Command(command)) => match command {
                 ServiceCommand::ToggleWifi => {
-                    let enabled = current.state.as_ref().and_then(|s| s.wifi_enabled);
+                    let last = state.last().and_then(Option::as_ref);
+                    let enabled = last.and_then(|s| s.wifi_enabled);
                     let Some(enabled) = enabled else {
                         sink.failed("There is no Wi-Fi adapter to switch.");
                         continue;
@@ -326,11 +327,14 @@ async fn serve(inbox: Inbox, sink: Sink) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zbus::zvariant::ObjectPath;
 
     #[test]
     fn keeps_the_active_access_point_and_sorts_by_signal() {
         let ap = |ssid: &str, signal, active| AccessPoint {
-            path: format!("/{ssid}{signal}"),
+            path: ObjectPath::try_from(format!("/{ssid}{signal}"))
+                .expect("path")
+                .into(),
             net: WifiNetwork {
                 ssid: ssid.into(),
                 signal,

@@ -229,6 +229,19 @@ impl Player {
     }
 }
 
+struct Root {
+    reads: std::sync::Arc<AtomicU32>,
+}
+
+#[zbus::interface(name = "org.mpris.MediaPlayer2")]
+impl Root {
+    #[zbus(property)]
+    fn identity(&self) -> &'static str {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        "Test Player"
+    }
+}
+
 #[test]
 fn media_player_end_to_end() {
     let Some(private) = PrivateBus::start() else {
@@ -277,13 +290,40 @@ fn media_player_end_to_end() {
     };
     assert!(media.playing);
 
+    // A change of the identity is read; changes of the player then reuse it.
+    let reads = std::sync::Arc::new(AtomicU32::new(0));
+    let root = Root {
+        reads: reads.clone(),
+    };
+    player.object_server().at(path, root).expect("serve");
+    let root = player
+        .object_server()
+        .interface::<_, Root>(path)
+        .expect("root");
+    zbus::block_on(root.get().identity_changed(root.signal_emitter())).expect("signal");
+    let ServiceEvent::Media(Some(media)) = next(&rx) else {
+        panic!("expected the identity")
+    };
+    assert_eq!(media.player, "Test Player");
+    let before = reads.load(Ordering::SeqCst);
+    iface.get_mut().status = "Paused".into();
+    zbus::block_on(iface.get().playback_status_changed(iface.signal_emitter())).expect("signal");
+    let ServiceEvent::Media(Some(media)) = next(&rx) else {
+        panic!("expected the pause")
+    };
+    assert_eq!(
+        (media.player.as_str(), media.playing),
+        ("Test Player", false)
+    );
+    assert_eq!(reads.load(Ordering::SeqCst), before);
+
     mailbox.send(ServiceCommand::MediaPlayPause);
     assert_eq!(
         called.recv_timeout(Duration::from_secs(10)),
         Ok("PlayPause")
     );
 
-    drop(iface);
+    drop((iface, root));
     drop(player);
     assert_eq!(next(&rx), ServiceEvent::Media(None));
     mailbox.stop();

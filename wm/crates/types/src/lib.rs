@@ -166,6 +166,11 @@ pub struct Stats {
     pub frames_rendered: u64,
     /// Frames where a client buffer went to the display without composition.
     pub frames_scanned_out: u64,
+    /// Frames that were drawn for one refresh and shown a later one.
+    pub frames_late: u64,
+    /// How long before the display takes it a frame is drawn, in microseconds.
+    /// The output with the longest lead; 0 if frames are drawn at once.
+    pub frame_lead_us: u32,
     /// Redraws that turned out to have no damage.
     pub frames_empty: u64,
     pub shell_paints: u64,

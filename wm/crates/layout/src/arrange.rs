@@ -4,7 +4,7 @@ use aerolith_types::{Rect, WindowId};
 
 use crate::geom;
 use crate::state::{Layout, Loc, Output};
-use crate::tree::split_rect;
+use crate::tree::{Node, split_rect};
 use crate::{FullscreenKind, LayoutKind, OutputArrangement, Placed};
 
 /// Largest gap the config can ask for.
@@ -14,7 +14,9 @@ impl Layout {
     fn smart(&self, loc: Loc) -> bool {
         matches!(loc, Loc::Ws(_))
             && self.options.smart_gaps
-            && self.space(loc).is_some_and(|s| s.tiled().len() == 1)
+            && self
+                .space(loc)
+                .is_some_and(|s| matches!(s.tree, Some(Node::Leaf(_))))
     }
 
     /// The area the tiles of a space divide, inside the outer gap.
@@ -26,48 +28,47 @@ impl Layout {
         Some(usable.inset(self.options.outer_gap.clamp(0, MAX_GAP)))
     }
 
-    /// Rectangles of the tiled windows of a space, in layout order.
-    pub(crate) fn tile_rects(&self, loc: Loc) -> Vec<(WindowId, Rect)> {
-        let mut out = Vec::new();
+    /// Calls `f` with every tiled window of a space and its rectangle, in
+    /// layout order.
+    pub(crate) fn each_tile(&self, loc: Loc, mut f: impl FnMut(WindowId, Rect)) {
         let (Some(area), Some(space)) = (self.tile_area(loc), self.space(loc)) else {
-            return out;
+            return;
+        };
+        let Some(tree) = &space.tree else {
+            return;
         };
         let gap = self.options.inner_gap.clamp(0, MAX_GAP);
         match self.kind_of(loc) {
-            LayoutKind::Dwindle => {
-                if let Some(tree) = &space.tree {
-                    tree.rects(area, gap, &mut out);
-                }
-            }
+            LayoutKind::Dwindle => tree.rects(area, gap, &mut f),
+            // One window alone.
+            LayoutKind::Master if matches!(tree, Node::Leaf(_)) => f(tree.first(), area),
             LayoutKind::Master => {
-                let tiled = space.tiled();
-                match tiled.split_first() {
-                    None => {}
-                    Some((first, [])) => out.push((*first, area)),
-                    Some((first, stack)) => {
-                        let (left, right) = split_rect(area, true, space.master_ratio, gap);
-                        out.push((*first, left));
-                        let n = stack.len() as i64;
-                        let gap = if n > 1 {
-                            gap.min((right.h - n as i32).max(0) / (n as i32 - 1))
-                        } else {
-                            0
-                        };
-                        let avail = i64::from(right.h - gap * (n as i32 - 1));
-                        for (i, id) in stack.iter().enumerate() {
-                            let i = i as i64;
-                            let top = (avail * i / n) as i32;
-                            let bottom = (avail * (i + 1) / n) as i32;
-                            let y = right.y + top + gap * i as i32;
-                            let h = (bottom - top).max(1);
-                            let y = y.min(right.bottom() - h);
-                            out.push((*id, Rect::new(right.x, y, right.w, h)));
-                        }
+                let mut n = -1i64;
+                tree.leaves(&mut |_| n += 1);
+                let (left, right) = split_rect(area, true, space.master_ratio, gap);
+                let gap = if n > 1 {
+                    gap.min((right.h - n as i32).max(0) / (n as i32 - 1))
+                } else {
+                    0
+                };
+                let avail = i64::from(right.h - gap * (n as i32 - 1));
+                // Place in the stack; -1 is the main window.
+                let mut i = -1i64;
+                tree.leaves(&mut |id| {
+                    if i < 0 {
+                        f(id, left);
+                    } else {
+                        let top = (avail * i / n) as i32;
+                        let bottom = (avail * (i + 1) / n) as i32;
+                        let y = right.y + top + gap * i as i32;
+                        let h = (bottom - top).max(1);
+                        let y = y.min(right.bottom() - h);
+                        f(id, Rect::new(right.x, y, right.w, h));
                     }
-                }
+                    i += 1;
+                });
             }
         }
-        out
     }
 
     /// The rectangle a window has when nothing is fullscreen.
@@ -78,10 +79,13 @@ impl Layout {
             let (rect, from) = w.float?;
             Some(geom::transfer(rect, from, usable))
         } else {
-            self.tile_rects(w.loc)
-                .into_iter()
-                .find(|(t, _)| *t == id)
-                .map(|(_, r)| r)
+            let mut found = None;
+            self.each_tile(w.loc, |t, r| {
+                if t == id {
+                    found = Some(r);
+                }
+            });
+            found
         }
     }
 
@@ -118,11 +122,7 @@ impl Layout {
         let full = self.fullscreen_in(loc);
         match full {
             Some(full) => out.extend(self.placed(full, None, focused)),
-            None => out.extend(
-                self.tile_rects(loc)
-                    .into_iter()
-                    .filter_map(|(id, r)| self.placed(id, Some(r), focused)),
-            ),
+            None => self.each_tile(loc, |id, r| out.extend(self.placed(id, Some(r), focused))),
         }
         let mut floating: Vec<WindowId> = space
             .floating

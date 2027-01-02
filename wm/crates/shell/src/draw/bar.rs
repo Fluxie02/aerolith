@@ -1,176 +1,154 @@
 //! The bar: workspaces and focused window on the left, status on the right.
 
-use super::{Ctx, body, caps, clock, date, focused_window};
+use super::{Ctx, app_name, body, caps, clock, date, focused_window, mono};
 use crate::canvas::{Canvas, Style};
-use crate::launcher::app_for;
 use crate::text::Face;
 use crate::theme::Rgba;
 use crate::ui::workspace_ids;
-use crate::{Target, rows};
+use crate::{Hit, Target, rows};
 use aerolith_config::BarEdge;
-use aerolith_types::{Action, Panel, WorkspaceId, WorkspaceInfo};
+use aerolith_types::{Action, Panel, Rect, WorkspaceId, WorkspaceInfo};
+use std::borrow::Cow;
 
-struct Item {
-    /// Lower is dropped first when space runs out.
+struct Item<'a> {
+    /// Lower is dropped first when space runs out; the clock is 100.
     keep: u8,
-    label: String,
-    value: String,
-    /// Filled chip in this colour.
-    chip: Option<Rgba>,
+    label: Cow<'a, str>,
+    value: Cow<'a, str>,
     color: Rgba,
-    targets: Vec<Target>,
+    /// Filled with `color`, the text in the background colour.
+    chip: bool,
+    click: Option<Action>,
+    /// What the scroll wheel does here.
+    wheel: Option<Target>,
 }
 
-fn item(
+fn item<'a>(
     keep: u8,
-    label: &str,
-    value: impl Into<String>,
+    label: &'a str,
+    value: impl Into<Cow<'a, str>>,
     color: Rgba,
-    targets: Vec<Target>,
-) -> Item {
+    click: Option<Panel>,
+) -> Item<'a> {
     Item {
         keep,
         label: label.into(),
         value: value.into(),
-        chip: None,
         color,
-        targets,
+        chip: false,
+        click: click.map(Action::Panel),
+        wheel: None,
     }
 }
 
-fn open(p: Panel) -> Vec<Target> {
-    vec![Target::Action(Action::Panel(p))]
+/// A warning that must catch the eye.
+fn chip(keep: u8, value: &str, color: Rgba, click: Option<Panel>) -> Item<'_> {
+    Item {
+        chip: true,
+        ..item(keep, "", value, color, click)
+    }
 }
 
-fn status(cx: &Ctx, date_shown: bool) -> Vec<Item> {
+/// The right side, in the order shown.
+fn status<'a>(cx: &Ctx<'a>) -> Vec<Item<'a>> {
     let (m, p) = (cx.m, cx.p);
     let bar = &m.config.bar;
     let mut v = Vec::new();
     if !m.config_errors.is_empty() {
-        let mut i = item(90, "", "Config problem", p.caution, open(Panel::Settings));
-        i.chip = Some(p.caution);
-        v.push(i);
+        let open = Some(Panel::Settings);
+        v.push(chip(90, "Config problem", p.caution, open));
     }
     if m.screen_shared {
-        let mut i = item(95, "", "Screen shared", p.critical, Vec::new());
-        i.chip = Some(p.critical);
-        v.push(i);
+        v.push(chip(95, "Screen shared", p.critical, None));
     }
     if m.audio.as_ref().is_some_and(|a| a.mic_in_use) {
-        let mut i = item(94, "", "Mic in use", p.caution, open(Panel::Controls));
-        i.chip = Some(p.caution);
-        v.push(i);
+        let open = Some(Panel::Controls);
+        v.push(chip(94, "Mic in use", p.caution, open));
     }
     if bar.media
         && let Some(media) = &m.media
     {
-        v.push(item(
-            30,
-            if media.playing { "PLAYING" } else { "PAUSED" },
-            media.title.clone(),
-            p.text,
-            vec![Target::Action(Action::MediaPlayPause)],
-        ));
+        let label = if media.playing { "PLAYING" } else { "PAUSED" };
+        v.push(Item {
+            click: Some(Action::MediaPlayPause),
+            ..item(30, label, &media.title, p.text, None)
+        });
     }
     if bar.telemetry {
         let text = m.telemetry.as_ref().map_or("N/A".into(), |t| {
             format!("{:.0}% · {}", t.cpu, rows::kib(t.mem_used_kib))
         });
-        v.push(item(10, "CPU", text, p.text, open(Panel::System)));
+        v.push(item(10, "CPU", text, p.text, Some(Panel::System)));
     }
     if bar.network
         && let Some(n) = &m.network
     {
-        let text = if n.wired {
-            "Wired".into()
-        } else if let Some(ssid) = &n.ssid {
-            ssid.clone()
-        } else if n.wifi_enabled == Some(false) {
-            "Wi-Fi off".into()
-        } else {
-            "Offline".into()
+        let (text, color) = match &n.ssid {
+            _ if n.wired => ("Wired", p.text),
+            Some(ssid) => (ssid.as_str(), p.text),
+            None if n.wifi_enabled == Some(false) => ("Wi-Fi off", p.caution),
+            None => ("Offline", p.caution),
         };
-        let color = if n.wired || n.ssid.is_some() {
-            p.text
-        } else {
-            p.caution
-        };
-        v.push(item(40, "NET", text, color, open(Panel::Controls)));
+        v.push(item(40, "NET", text, color, Some(Panel::Controls)));
     }
     if bar.bluetooth
         && let Some(b) = &m.bluetooth
         && b.enabled
     {
         let connected: Vec<_> = b.devices.iter().filter(|d| d.connected).collect();
-        let text = match connected.as_slice() {
+        let text: Cow<str> = match connected.as_slice() {
             [] => "On".into(),
-            [d] => d.name.clone(),
-            more => format!("{} devices", more.len()),
+            [d] => d.name.as_str().into(),
+            more => format!("{} devices", more.len()).into(),
         };
-        v.push(item(20, "BT", text, p.text, open(Panel::Controls)));
+        v.push(item(20, "BT", text, p.text, Some(Panel::Controls)));
     }
     if bar.audio
         && let Some(a) = &m.audio
     {
-        let text = if a.muted {
-            "Muted".into()
+        let (text, color) = if a.muted {
+            ("Muted".into(), p.caution)
         } else {
-            format!("{}%", a.volume)
+            (format!("{}%", a.volume), p.text)
         };
-        v.push(item(
-            80,
-            "VOL",
-            text,
-            if a.muted { p.caution } else { p.text },
-            vec![
-                // Under the click target: the wheel changes the volume.
-                Target::Scroll(Action::Volume(5), Action::Volume(-5)),
-                Target::Action(Action::Panel(Panel::Controls)),
-            ],
-        ));
+        v.push(Item {
+            wheel: Some(Target::Scroll(Action::Volume(5), Action::Volume(-5))),
+            ..item(80, "VOL", text, color, Some(Panel::Controls))
+        });
     }
     if bar.battery
         && let Some(b) = &m.battery
     {
-        let color = if !b.charging && b.percent <= 10 {
-            p.critical
-        } else if !b.charging && b.percent <= 20 {
-            p.caution
-        } else {
-            p.text
+        let color = match b.percent {
+            ..=10 if !b.charging => p.critical,
+            ..=20 if !b.charging => p.caution,
+            _ => p.text,
         };
         let text = format!("{}%{}", b.percent, if b.charging { " +" } else { "" });
-        v.push(item(70, "BAT", text, color, open(Panel::Controls)));
+        v.push(item(70, "BAT", text, color, Some(Panel::Controls)));
     }
+    let open = Some(Panel::Notifications);
     if m.do_not_disturb {
-        v.push(item(
-            60,
-            "",
-            "Do not disturb",
-            p.dim,
-            open(Panel::Notifications),
-        ));
+        v.push(item(60, "", "Do not disturb", p.dim, open));
     } else if !m.history.is_empty() {
-        v.push(item(
-            60,
-            "NOTICES",
-            m.history.len().to_string(),
-            p.signal,
-            open(Panel::Notifications),
-        ));
+        let n = m.history.len().to_string();
+        v.push(item(60, "NOTICES", n, p.signal, open));
     }
     let time = clock(&m.time, bar.clock_24h, bar.seconds);
-    let label = if date_shown {
-        date(&m.time, true).to_uppercase()
-    } else {
-        String::new()
-    };
-    v.push(item(100, &label, time, p.text, open(Panel::Notifications)));
+    v.push(Item {
+        label: date(&m.time, true).to_uppercase().into(),
+        ..item(100, "", time, p.text, open)
+    });
     v
 }
 
 pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
     let (m, p, s) = (cx.m, cx.p, cx.s);
+    // Clicks and the wheel on empty bar do nothing to what is behind.
+    c.hits.push(Hit {
+        rect: Rect::new(0, 0, w as i32, h as i32),
+        target: Target::Block,
+    });
     c.fill(0.0, 0.0, w, h, p.bg);
     let edge = if m.config.bar.edge == BarEdge::Top {
         h - 1.0
@@ -207,27 +185,29 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
         here.iter().map(|w| w.id).collect()
     };
     let box_h = h - 6.0;
-    let name_style = Style::new(Face::Mono, s.sm, p.dim).center();
+    let name_style = mono(s.sm, p.dim).center();
+    // Boxes that leave too little for the rest are left out.
     let mut boxes = Vec::new();
+    let mut end = x;
     for id in ids {
         let info = m.workspaces.iter().find(|w| w.id == id);
         let name = info.map_or_else(|| id.to_string(), |w| w.name.clone());
         let width = (c.measure(&name, name_style, 96.0 * s.factor) + 16.0).max(box_h + 2.0);
+        if end + width > w * 0.6 {
+            break;
+        }
+        end += width + 2.0;
         boxes.push((id, info, name, width));
     }
-    let total: f32 = boxes.iter().map(|b| b.3 + 2.0).sum();
     // The wheel over the group switches workspaces; boxes are on top of it.
     c.hit(
         x,
         0.0,
-        total.min(w - x),
+        end - x,
         h,
         Target::Scroll(Action::WorkspacePrevious, Action::WorkspaceNext),
     );
     for (id, info, name, bw) in boxes {
-        if x + bw > w * 0.6 {
-            break;
-        }
         let count = info.map_or_else(
             || m.windows.iter().filter(|w| w.workspace == Some(id)).count(),
             |w| w.windows,
@@ -272,91 +252,77 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
     // Right side: drop the least important until it fits.
     let label_style = caps(cx, p.dim);
     // Mono capitals and figures, as on an instrument; titles stay readable.
-    let value_style = Style::new(Face::Mono, s.sm, p.text);
-    let clock_style = Style::new(Face::Mono, s.md, p.text);
+    let value_style = mono(s.sm, p.text);
+    let clock_style = mono(s.md, p.text);
+    let style_of = |i: &Item| {
+        if i.keep >= 100 {
+            clock_style
+        } else {
+            value_style
+        }
+    };
     let max_value = 180.0 * s.factor;
     let gap = 18.0;
     let room = (w - x - 8.0).max(0.0);
-    let mut dated = true;
-    let mut items = status(cx, dated);
-    let mut widths: Vec<(f32, f32)>;
-    let mut minimum_keep = 0;
-    loop {
-        widths = items
-            .iter()
-            .map(|i| {
-                let l = c.measure(&i.label, label_style, max_value);
-                let style = if i.keep >= 100 {
-                    clock_style
-                } else {
-                    value_style
-                };
-                let v = c.measure(&i.value, style, max_value);
-                (l, v)
-            })
-            .collect();
-        let total: f32 = widths
-            .iter()
-            .map(|&(l, v)| l + v + if l > 0.0 { 6.0 } else { 0.0 } + gap)
-            .sum();
-        // Leave room for a little of the title where the bar is wide.
-        let title_room = if w >= 900.0 { 200.0 } else { 0.0 };
-        if total + title_room <= room || items.len() <= 1 {
+    // Leave room for a little of the title where the bar is wide.
+    let title_room = if w >= 900.0 { 200.0 } else { 0.0 };
+    let span = |label: f32, value: f32| label + value + if label > 0.0 { 6.0 } else { 0.0 };
+    // Each item with the widths of its label and value.
+    let mut items: Vec<(Item, f32, f32)> = status(cx)
+        .into_iter()
+        .map(|i| {
+            let label = c.measure(&i.label, label_style, max_value);
+            let value = c.measure(&i.value, style_of(&i), max_value);
+            (i, label, value)
+        })
+        .collect();
+    while items.len() > 1
+        && items.iter().map(|i| span(i.1, i.2) + gap).sum::<f32>() + title_room > room
+    {
+        let Some((n, keep)) = (items.iter().map(|i| i.0.keep).enumerate()).min_by_key(|i| i.1)
+        else {
             break;
-        }
+        };
         // The date goes after the extras, before what matters.
-        let lowest = items
-            .iter()
-            .enumerate()
-            .min_by_key(|(_, i)| i.keep)
-            .map(|(n, i)| (n, i.keep));
-        let Some((n, keep)) = lowest else { break };
-        if keep <= minimum_keep || keep >= 100 {
-            break;
+        match items.last_mut() {
+            Some((clock, width, _)) if keep >= 50 && !clock.label.is_empty() => {
+                clock.label = "".into();
+                *width = 0.0;
+            }
+            _ => {
+                items.remove(n);
+            }
         }
-        if keep >= 50 && dated {
-            dated = false;
-            items = status(cx, dated);
-            minimum_keep = keep - 1;
-            items.retain(|i| i.keep >= keep);
-            continue;
-        }
-        items.remove(n);
     }
 
     let mut right = w - 12.0;
-    let mut drawn = Vec::new();
-    for (i, (lw, vw)) in items.iter().zip(&widths).rev() {
-        let inner = lw + vw + if *lw > 0.0 { 6.0 } else { 0.0 };
+    for (i, lw, vw) in items.iter().rev() {
+        let (lw, inner) = (*lw, span(*lw, *vw));
         let left = right - inner;
         if left < x {
             break;
         }
-        drawn.push((i, left, inner, *lw));
-        right = left - gap;
-    }
-    for &(i, left, inner, lw) in &drawn {
         let mut tx = left;
-        if let Some(chip) = i.chip {
-            c.fill(left - 6.0, 5.0, inner + 12.0, h - 10.0, chip);
+        if i.chip {
+            c.fill(left - 6.0, 5.0, inner + 12.0, h - 10.0, i.color);
         }
         if lw > 0.0 {
             c.text(tx, mid + 0.5, lw + 1.0, &i.label, label_style);
             tx += lw + 6.0;
         }
-        let color = if i.chip.is_some() { p.bg } else { i.color };
-        let style = if i.keep >= 100 {
+        if i.keep >= 100 {
             // A rule sets the date and time apart.
             c.vline(left - gap / 2.0, 7.0, h - 14.0, p.grid);
-            clock_style
-        } else {
-            value_style
-        };
-        let room = inner - (tx - left) + 1.0;
-        c.text(tx, mid, room, &i.value, style.color(color));
-        for t in &i.targets {
-            c.hit(left - 8.0, 0.0, inner + 16.0, h, t.clone());
         }
+        let color = if i.chip { p.bg } else { i.color };
+        let room = inner - (tx - left) + 1.0;
+        c.text(tx, mid, room, &i.value, style_of(i).color(color));
+        // The click target lies over the wheel's.
+        let click = i.click.clone().map(Target::Action);
+        for t in i.wheel.clone().into_iter().chain(click) {
+            c.hit(left - 8.0, 0.0, inner + 16.0, h, t);
+        }
+        right = left - gap;
     }
 
     // What is left is for the focused window.
@@ -371,24 +337,10 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, w: f32, h: f32) {
         && free > 60.0
         && let Some(win) = on_this_output
     {
-        let app = app_for(&m.apps, &win.app_id).map_or(win.app_id.as_str(), |a| a.name.as_str());
-        let style = caps(cx, p.link);
-        let used = c.text(
-            x,
-            mid + 0.5,
-            (free * 0.35).min(160.0 * s.factor),
-            &app.to_uppercase(),
-            style,
-        );
+        let app = app_name(m, win).to_uppercase();
+        let width = (free * 0.35).min(160.0 * s.factor);
+        let used = c.text(x, mid + 0.5, width, &app, caps(cx, p.link));
         let tx = x + used + 10.0;
         c.text(tx, mid, right - tx - 8.0, &win.title, body(cx, s.sm));
     }
-    // Clicks and the wheel on empty bar do nothing to what is behind.
-    c.hits.insert(
-        0,
-        crate::Hit {
-            rect: aerolith_types::Rect::new(0, 0, w as i32, h as i32),
-            target: Target::Block,
-        },
-    );
 }

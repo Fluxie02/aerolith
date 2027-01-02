@@ -47,47 +47,53 @@ fn boundary(chars: &[char], i: usize) -> f32 {
 }
 
 /// Score of one token against a text, `None` when it is not a subsequence.
+/// It runs for every candidate at every key press, so it does not allocate.
 pub fn match_token(token: &str, text: &str) -> Option<f32> {
-    let q: Vec<char> = token.chars().take(MAX_TOKEN).map(fold).collect();
+    let mut q = ['\0'; MAX_TOKEN];
+    let mut m = 0;
+    for (to, c) in q.iter_mut().zip(token.chars()) {
+        *to = fold(c);
+        m += 1;
+    }
+    let q = &q[..m];
     if q.is_empty() {
         return Some(0.0);
     }
-    let src: Vec<char> = text.chars().take(MAX_TEXT).collect();
-    let t: Vec<char> = src.iter().copied().map(fold).collect();
-    let (m, n) = (q.len(), t.len());
-    if m > n {
-        return None;
-    }
-    let mut qi = 0;
-    let mut lo = 0;
-    for (i, c) in t.iter().enumerate() {
-        if qi < m && *c == q[qi] {
+    // The text as it is, and folded; `lo` is where a match can start.
+    let mut src = ['\0'; MAX_TEXT];
+    let mut t = ['\0'; MAX_TEXT];
+    let (mut n, mut qi, mut lo) = (0, 0, 0);
+    for c in text.chars().take(MAX_TEXT) {
+        src[n] = c;
+        t[n] = fold(c);
+        if qi < m && t[n] == q[qi] {
             if qi == 0 {
-                lo = i;
+                lo = n;
             }
             qi += 1;
         }
+        n += 1;
     }
     if qi < m {
         return None;
     }
+    let (src, t) = (&src[..n], &t[..n]);
     let hi = t.iter().rposition(|c| *c == q[m - 1])?;
     let width = hi - lo + 1;
     const NEG: f32 = -1e9;
-    let bonus: Vec<f32> = (0..width).map(|j| boundary(&src, lo + j)).collect();
+    let mut bonus = [0.0; MAX_TEXT];
+    for (j, b) in bonus.iter_mut().take(width).enumerate() {
+        *b = boundary(src, lo + j);
+    }
     // prev[j]: best score with the previous query character at lo + j.
-    let mut prev = vec![NEG; width];
-    let mut row = vec![NEG; width];
+    let mut prev = [NEG; MAX_TEXT];
+    let mut row = [NEG; MAX_TEXT];
     for (i, &qc) in q.iter().enumerate() {
         let mut run_best = NEG;
-        let mut have_run = false;
         for j in 0..width {
             if i > 0 && j >= 2 {
                 let cand = prev[j - 2] + PENALTY_GAP_EXTENSION * (j - 2) as f32;
-                if cand > run_best {
-                    run_best = cand;
-                    have_run = true;
-                }
+                run_best = run_best.max(cand);
             }
             row[j] = NEG;
             if t[lo + j] != qc {
@@ -107,7 +113,7 @@ pub fn match_token(token: &str, text: &str) -> Option<f32> {
             if j >= 1 && prev[j - 1] > NEG / 2.0 {
                 best = prev[j - 1] + BONUS_CONSECUTIVE;
             }
-            if have_run && run_best > NEG / 2.0 {
+            if run_best > NEG / 2.0 {
                 let gap = run_best
                     - PENALTY_GAP_START
                     - PENALTY_GAP_EXTENSION * j.saturating_sub(2) as f32;
@@ -119,13 +125,10 @@ pub fn match_token(token: &str, text: &str) -> Option<f32> {
         }
         std::mem::swap(&mut prev, &mut row);
     }
-    let mut total = prev.iter().copied().fold(NEG, f32::max);
-    if total <= NEG / 2.0 {
-        return None;
-    }
+    let mut total = prev[..width].iter().copied().fold(NEG, f32::max);
     if t == q {
         total += BONUS_EXACT;
-    } else if t.starts_with(&q) {
+    } else if t.starts_with(q) {
         total += BONUS_PREFIX;
     }
     Some(total - n.min(120) as f32 * 0.05)

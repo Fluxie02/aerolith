@@ -45,8 +45,7 @@ pub fn panel_rect(
         }
         Panel::Overview => (ow as f32 * 0.92, avail_h as f32 * 0.92),
         Panel::System => (1200.0 * f, 820.0 * f),
-        Panel::Controls => (460.0 * f, 760.0 * f),
-        Panel::Notifications => (460.0 * f, 760.0 * f),
+        Panel::Controls | Panel::Notifications => (460.0 * f, 760.0 * f),
         Panel::Session => {
             let list: f32 = rows.iter().map(|r| r.height(s, false)).sum();
             (460.0 * f, header(s) + list + footer(s) + 8.0)

@@ -19,7 +19,6 @@ use std::time::{Duration, Instant};
 const MAX_PERCENT: u32 = 150;
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
 
-#[derive(Clone)]
 struct Endpoint {
     index: u32,
     name: String,
@@ -29,11 +28,6 @@ struct Endpoint {
     monitor: bool,
 }
 
-struct Record {
-    source: u32,
-    ignored: bool,
-}
-
 /// Replies of one refresh, gathered by callbacks.
 #[derive(Default)]
 struct Snapshot {
@@ -41,7 +35,8 @@ struct Snapshot {
     default_source: String,
     sinks: Vec<Endpoint>,
     sources: Vec<Endpoint>,
-    records: Vec<Record>,
+    /// Sources somebody is listening to.
+    recorded: Vec<u32>,
     pending: u8,
 }
 
@@ -81,12 +76,11 @@ fn state_of(snapshot: &Snapshot) -> Option<Audio> {
         .sources
         .iter()
         .find(|s| s.name == snapshot.default_source && !s.monitor);
-    let mic_in_use = snapshot.records.iter().any(|r| {
-        !r.ignored
-            && snapshot
-                .sources
-                .iter()
-                .any(|s| s.index == r.source && !s.monitor)
+    let mic_in_use = snapshot.recorded.iter().any(|&source| {
+        snapshot
+            .sources
+            .iter()
+            .any(|s| s.index == source && !s.monitor)
     });
     Some(Audio {
         volume: percent(sink.volume.max()),
@@ -157,19 +151,12 @@ fn refresh(context: &Context, shared: &Rc<RefCell<Shared>>) {
                 .proplist
                 .get_str("application.id")
                 .is_some_and(|id| id == "org.PulseAudio.pavucontrol");
-            s.borrow_mut().building.records.push(Record {
-                source: i.source,
-                ignored: peaks || mixer || i.corked,
-            });
+            if !(peaks || mixer || i.corked) {
+                s.borrow_mut().building.recorded.push(i.source);
+            }
         }
         ListResult::End | ListResult::Error => finish(&mut s.borrow_mut()),
     });
-}
-
-fn report(ok: bool, sink: &Sink, text: &'static str) {
-    if !ok {
-        sink.failed(text);
-    }
 }
 
 fn apply(
@@ -180,11 +167,17 @@ fn apply(
     sink: &Sink,
 ) {
     let mut introspect = context.introspect();
-    let default = snapshot.default_sink.clone();
-    let current = snapshot.sinks.iter_mut().find(|s| s.name == default);
-    let done = |text: &'static str| -> Option<Box<dyn FnMut(bool)>> {
+    let current = snapshot
+        .sinks
+        .iter_mut()
+        .find(|s| s.name == snapshot.default_sink);
+    let done = |text: &'static str| -> Box<dyn FnMut(bool)> {
         let sink = sink.clone();
-        Some(Box::new(move |ok| report(ok, &sink, text)))
+        Box::new(move |ok| {
+            if !ok {
+                sink.failed(text);
+            }
+        })
     };
     match command {
         ServiceCommand::AdjustVolume(_) | ServiceCommand::SetVolume(_) => {
@@ -207,38 +200,28 @@ fn apply(
             }
             // Remembered at once so quick key presses add up.
             current.volume = cv;
-            introspect.set_sink_volume_by_index(
-                current.index,
-                &cv,
-                done("Could not set the volume."),
-            );
+            let done = done("Could not set the volume.");
+            introspect.set_sink_volume_by_index(current.index, &cv, Some(done));
         }
         ServiceCommand::ToggleMute => {
             let Some(current) = current else {
                 return sink.failed("There is no audio output.");
             };
             current.muted = !current.muted;
-            introspect.set_sink_mute_by_index(
-                current.index,
-                current.muted,
-                done("Could not mute the output."),
-            );
+            let done = done("Could not mute the output.");
+            introspect.set_sink_mute_by_index(current.index, current.muted, Some(done));
         }
         ServiceCommand::ToggleMicMute => {
-            let name = snapshot.default_source.clone();
             let mic = snapshot
                 .sources
                 .iter_mut()
-                .find(|s| s.name == name && !s.monitor);
+                .find(|s| s.name == snapshot.default_source && !s.monitor);
             let Some(mic) = mic else {
                 return sink.failed("There is no microphone.");
             };
             mic.muted = !mic.muted;
-            introspect.set_source_mute_by_index(
-                mic.index,
-                mic.muted,
-                done("Could not mute the microphone."),
-            );
+            let done = done("Could not mute the microphone.");
+            introspect.set_source_mute_by_index(mic.index, mic.muted, Some(done));
         }
         ServiceCommand::SetAudioOutput(index) => {
             let Some(name) = snapshot
@@ -250,10 +233,7 @@ fn apply(
                 return sink.failed("That audio output is gone.");
             };
             snapshot.default_sink = name.clone();
-            let failed = sink.clone();
-            context.set_default_sink(&name, move |ok| {
-                report(ok, &failed, "Could not switch the audio output.")
-            });
+            context.set_default_sink(&name, done("Could not switch the audio output."));
             // Running streams follow to the new output.
             let s = shared.clone();
             context
@@ -268,14 +248,10 @@ fn apply(
     }
 }
 
-fn socket_dir() -> Option<PathBuf> {
-    std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from)
-}
-
 /// Wait for the server: until its socket appears, or for `backoff` when the
 /// socket exists but connecting failed. Returns false to stop.
 fn wait(inbox: &Inbox, sink: &Sink, backoff: Duration) -> bool {
-    let runtime = socket_dir();
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
     let socket = runtime.as_ref().map(|r| r.join("pulse/native"));
     let remote = std::env::var_os("PULSE_SERVER").is_some();
     let inotify = Inotify::new().ok();
@@ -296,7 +272,7 @@ fn wait(inbox: &Inbox, sink: &Sink, backoff: Duration) -> bool {
             return true;
         }
         let fd = inotify.as_ref().map_or(-1, Inotify::fd);
-        let ready = sys::poll(&[inbox.fd(), fd], left);
+        let ready = sys::poll([inbox.fd(), fd], left);
         if let (true, Some(i), Some(r)) = (ready[1], &inotify, &runtime) {
             let relevant = i
                 .read()
@@ -307,8 +283,7 @@ fn wait(inbox: &Inbox, sink: &Sink, backoff: Duration) -> bool {
                 return true;
             }
         }
-        inbox.clear();
-        while let Ok(input) = inbox.rx.try_recv() {
+        for input in inbox.take() {
             match input {
                 Input::Stop => return false,
                 Input::Command(_) => sink.failed("No audio server is running."),
@@ -343,15 +318,15 @@ fn session(inbox: &Inbox, sink: &Sink, state: &mut Changed<Option<Audio>>) -> Ou
     let mut snapshot: Option<Snapshot> = None;
     let mut queued = Vec::new();
     let mut subscribed = false;
-    let mut connected = false;
     let outcome = loop {
         if !matches!(mainloop.iterate(true), IterateResult::Success(_)) {
-            break Outcome::Retry { connected };
+            break Outcome::Retry {
+                connected: subscribed,
+            };
         }
         match context.get_state() {
             State::Ready if !subscribed => {
                 subscribed = true;
-                connected = true;
                 let s = shared.clone();
                 context.set_subscribe_callback(Some(Box::new(move |_, _, _| {
                     s.borrow_mut().dirty = true;
@@ -365,11 +340,16 @@ fn session(inbox: &Inbox, sink: &Sink, state: &mut Changed<Option<Audio>>) -> Ou
                 );
                 shared.borrow_mut().dirty = true;
             }
-            State::Failed | State::Terminated => break Outcome::Retry { connected },
+            State::Failed | State::Terminated => {
+                break Outcome::Retry {
+                    connected: subscribed,
+                };
+            }
             _ => {}
         }
         let mut stop = false;
-        while let Ok(input) = inbox.rx.try_recv() {
+        // The wake-up is reset by the mainloop event above.
+        for input in inbox.rx.try_iter() {
             match input {
                 Input::Stop => stop = true,
                 Input::Command(command) => queued.push(command),

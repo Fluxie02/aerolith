@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use aerolith_config::{AccelProfile, Input, Vrr};
+use aerolith_config::{AccelProfile, Input};
 use smithay::backend::allocator::Modifier;
 use smithay::backend::allocator::format::FormatSet;
 use smithay::backend::allocator::gbm::{GbmAllocator, GbmBufferFlags, GbmDevice};
@@ -26,7 +26,8 @@ use smithay::backend::egl::{EGLContext, EGLDevice, EGLDisplay};
 use smithay::backend::input::InputEvent;
 use smithay::backend::libinput::{LibinputInputBackend, LibinputSessionInterface};
 use smithay::backend::renderer::ImportDma;
-use smithay::backend::renderer::element::RenderElementStates;
+use smithay::backend::renderer::element::{Element as _, RenderElementStates};
+use smithay::backend::renderer::utils::CommitCounter;
 use smithay::backend::renderer::gles::GlesRenderer;
 use smithay::backend::session::libseat::{LibSeatSession, LibSeatSessionNotifier};
 use smithay::backend::session::{Event as SessionEvent, Session};
@@ -40,16 +41,14 @@ use smithay::reexports::drm::control::{Device as ControlDevice, ModeTypeFlags, c
 use smithay::reexports::input::{self as libinput, DeviceCapability, Libinput};
 use smithay::reexports::rustix::fs::OFlags;
 use smithay::reexports::wayland_protocols::wp::linux_dmabuf::zv1::server::zwp_linux_dmabuf_feedback_v1::TrancheFlags;
-use smithay::reexports::wayland_protocols::wp::presentation_time::server::wp_presentation_feedback::Kind;
 use smithay::utils::{DeviceFd, Monotonic, Time};
 use smithay::wayland::dmabuf::DmabufFeedbackBuilder;
 use smithay::wayland::drm_syncobj::{DrmSyncobjState, supports_syncobj_eventfd};
-use smithay::wayland::presentation::Refresh;
 use smithay_drm_extras::display_info;
 use smithay_drm_extras::drm_scanner::{DrmScanEvent, DrmScanner};
 use tracing::{debug, error, info, warn};
 
-use super::{Backend, COLOR_FORMATS, InFlight, Submitted};
+use super::{Backend, COLOR_FORMATS, InFlight, Shown, Submitted};
 use crate::render::{Element, Feedback};
 use crate::state::{Aerolith, OutputState, Redraw};
 
@@ -90,6 +89,8 @@ struct Surface {
     vrr: bool,
     /// Last frame that showed something new, apart from the pointer.
     last_frame: Option<Instant>,
+    /// What the main plane showed then, and whether that was a client's buffer.
+    picture: Option<(bool, CommitCounter)>,
     last_vblank: Option<Time<Monotonic>>,
     throttle: Option<RegistrationToken>,
     failures: u32,
@@ -326,23 +327,25 @@ impl Tty {
         if cursor_waits {
             flags |= FrameFlags::SKIP_CURSOR_ONLY_UPDATES;
         }
-        let (empty, states, scanned_out) =
+        let (empty, states, scanned_out, picture) =
             match s
                 .drm
                 .render_frame(&mut self.renderer, elements, clear, flags)
             {
                 Ok(frame) => {
-                    let mut scanned_out = true;
-                    if let PrimaryPlaneElement::Swapchain(element) = &frame.primary_element {
-                        scanned_out = false;
-                        // The display engine waits for the GPU itself if it can.
-                        if frame.needs_sync()
-                            && let Err(err) = element.sync.wait()
-                        {
-                            warn!("waiting for the GPU: {err}");
+                    let (scanned_out, picture) = match &frame.primary_element {
+                        PrimaryPlaneElement::Swapchain(element) => {
+                            // The display engine waits for the GPU itself if it can.
+                            if frame.needs_sync()
+                                && let Err(err) = element.sync.wait()
+                            {
+                                warn!("waiting for the GPU: {err}");
+                            }
+                            (false, element.damage.current_commit())
                         }
-                    }
-                    (frame.is_empty, frame.states, scanned_out)
+                        PrimaryPlaneElement::Element(element) => (true, element.current_commit()),
+                    };
+                    (frame.is_empty, frame.states, scanned_out, picture)
                 }
                 Err(err) => {
                     warn!(output = s.name, "drawing failed: {err}");
@@ -351,7 +354,7 @@ impl Tty {
             };
         if empty {
             let result = if cursor_waits {
-                Submitted::Again
+                Submitted::PointerWaits
             } else {
                 Submitted::Unchanged
             };
@@ -360,7 +363,9 @@ impl Tty {
         match s.drm.queue_frame(Some(in_flight(&states))) {
             Ok(()) => {
                 s.failures = 0;
-                s.last_frame = Some(Instant::now());
+                if s.picture.replace((scanned_out, picture)) != Some((scanned_out, picture)) {
+                    s.last_frame = Some(Instant::now());
+                }
                 Some((Submitted::Queued { scanned_out }, states))
             }
             Err(FrameError::EmptyFrame) => Some((Submitted::Unchanged, states)),
@@ -618,6 +623,8 @@ impl Aerolith {
         for s in b.surfaces.values_mut() {
             s.failures = 0;
             s.last_vblank = None;
+            // Without this, a vblank that got lost would block all later frames.
+            let _ = s.drm.frame_submitted();
         }
         // Monitors may have been swapped in the meantime.
         self.scan_connectors();
@@ -629,6 +636,7 @@ impl Aerolith {
     /// Forgets frames that were on their way; their vblank may never come.
     pub fn redraw_from_scratch(&mut self) {
         for o in &mut self.outputs {
+            o.pacer.forget();
             if let Redraw::WaitingForTimer { token, .. } =
                 std::mem::replace(&mut o.redraw, Redraw::Queued)
             {
@@ -753,13 +761,14 @@ impl Aerolith {
                 feedback,
                 vrr: false,
                 last_frame: None,
+                picture: None,
                 last_vblank: None,
                 throttle: None,
                 failures: 0,
             },
         );
         self.add_output(output);
-        self.backend.set_vrr(&name, config.vrr == Vrr::On);
+        self.update_vrr();
     }
 
     fn disconnect(&mut self, crtc: crtc::Handle) {
@@ -828,30 +837,17 @@ impl Aerolith {
         }
         s.last_vblank = Some(time);
 
-        match s.drm.frame_submitted() {
-            Ok(Some(Some(mut frame))) => {
-                let refresh = if s.vrr {
-                    Refresh::variable(interval)
-                } else {
-                    Refresh::fixed(interval)
-                };
-                let mut flags = Kind::Vsync;
-                if exact {
-                    flags |= Kind::HwClock | Kind::HwCompletion;
-                }
-                let sequence = metadata.as_ref().map_or(0, |m| m.sequence as u64);
-                frame
-                    .feedback
-                    .presented::<_, Monotonic>(time, refresh, sequence, flags);
-                if frame.locked {
-                    self.outputs[i].locked_frame = true;
-                }
-            }
-            Ok(_) => {}
-            Err(err) => warn!(output = name, "after a frame: {err}"),
-        }
-        self.check_locked_frames();
-        self.refresh_passed(i);
+        let frame = s.drm.frame_submitted().unwrap_or_else(|err| {
+            warn!(output = name, "after a frame: {err}");
+            None
+        });
+        let shown = Shown {
+            time,
+            exact,
+            variable: s.vrr,
+            sequence: metadata.as_ref().map_or(0, |m| m.sequence as u64),
+        };
+        self.frame_shown(i, frame.flatten(), shown);
     }
 }
 

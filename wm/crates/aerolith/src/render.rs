@@ -4,7 +4,7 @@
 //! most once per refresh. Nothing asks: no frame, no timer, no wakeup.
 
 use std::collections::HashMap;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use aerolith_shell::Surface;
 use aerolith_types::{Rect, WindowId};
@@ -13,9 +13,10 @@ use smithay::backend::renderer::element::solid::SolidColorRenderElement;
 use smithay::backend::renderer::element::surface::{
     WaylandSurfaceRenderElement, render_elements_from_surface_tree,
 };
+use smithay::backend::renderer::element::texture::TextureRenderElement;
 use smithay::backend::renderer::element::utils::CropRenderElement;
 use smithay::backend::renderer::element::{Id, Kind, RenderElementStates};
-use smithay::backend::renderer::gles::GlesRenderer;
+use smithay::backend::renderer::gles::{GlesRenderer, GlesTexture};
 use smithay::backend::renderer::utils::CommitCounter;
 use smithay::desktop::utils::{
     OutputPresentationFeedback, send_dmabuf_feedback_surface_tree, send_frames_surface_tree,
@@ -32,7 +33,6 @@ use smithay::wayland::compositor::{CompositorHandler, with_states};
 use smithay::wayland::dmabuf::DmabufFeedback;
 use smithay::wayland::fifo::FifoBarrierCachedState;
 use smithay::wayland::shell::wlr_layer::Layer;
-use tracing::warn;
 
 use crate::backend::{Backend, InFlight, Submitted};
 use crate::state::{Aerolith, Mapped, OutputState, Redraw};
@@ -42,6 +42,7 @@ smithay::backend::renderer::element::render_elements! {
     Surface=WaylandSurfaceRenderElement<GlesRenderer>,
     Cropped=CropRenderElement<WaylandSurfaceRenderElement<GlesRenderer>>,
     Memory=MemoryRenderBufferRenderElement<GlesRenderer>,
+    Shell=TextureRenderElement<GlesTexture>,
     Solid=SolidColorRenderElement,
 }
 
@@ -176,8 +177,7 @@ impl Painter<'_> {
         let at = px((p.rect.x as f64, p.rect.y as f64).into(), self.scale);
         let (w, h) = p.pixel_size();
         let src = Rectangle::from_size((w as f64, h as f64).into());
-        let made = MemoryRenderBufferRenderElement::from_buffer(
-            self.renderer,
+        let shown = TextureRenderElement::from_texture_render_buffer(
             at.to_f64(),
             &p.buffer,
             None,
@@ -185,10 +185,7 @@ impl Painter<'_> {
             Some((p.rect.w, p.rect.h).into()),
             Kind::Unspecified,
         );
-        match made {
-            Ok(e) => self.out.push(e.into()),
-            Err(err) => warn!("shell picture: {err}"),
-        }
+        self.out.push(shown.into());
     }
 
     fn layers(&mut self, o: &OutputState, layers: &[Layer]) {
@@ -267,9 +264,6 @@ impl Aerolith {
     }
 
     fn cursor_for(&mut self, i: usize) -> Option<(Point<f64, Logical>, CursorShown)> {
-        if self.input.hide_cursor {
-            return None;
-        }
         let o = &self.outputs[i];
         let pos = self.pointer_pos;
         let rect = o.rect();
@@ -299,7 +293,7 @@ impl Aerolith {
         let o = &self.outputs[i];
         let area = o.rect();
         let scale = o.scale();
-        let colors = aerolith_shell::colors(&self.config, o.config.oled);
+        let colors = o.colors;
         let whole = px_rect(Point::default(), area.w, area.h, scale);
         let mut p = Painter {
             renderer,
@@ -490,9 +484,28 @@ impl Aerolith {
         match &mut self.outputs[i].redraw {
             r @ Redraw::Idle => *r = Redraw::Queued,
             Redraw::Queued => {}
+            Redraw::WaitingForTimer {
+                token,
+                pointer: true,
+                ..
+            } => {
+                self.handle.remove(*token);
+                self.outputs[i].redraw = Redraw::Queued;
+            }
             Redraw::WaitingForVblank { again } | Redraw::WaitingForTimer { again, .. } => {
                 *again = true
             }
+        }
+    }
+
+    /// Only the pointer moved. If it waits for a window to draw, that is enough.
+    pub fn queue_pointer(&mut self, i: usize) {
+        let waits = matches!(
+            self.outputs[i].redraw,
+            Redraw::WaitingForTimer { pointer: true, .. }
+        );
+        if !waits {
+            self.queue_redraw(i);
         }
     }
 
@@ -530,6 +543,14 @@ impl Aerolith {
         if self.idle.displays_off || !self.backend.is_active() {
             return;
         }
+        for i in 0..self.outputs.len() {
+            if matches!(self.outputs[i].redraw, Redraw::Queued) {
+                let now = self.clock.now().into();
+                if let Some(wait) = self.outputs[i].pacer.wait(now) {
+                    self.wait(i, wait, true, false);
+                }
+            }
+        }
         if self
             .outputs
             .iter()
@@ -547,21 +568,27 @@ impl Aerolith {
 
     fn render_output(&mut self, i: usize) {
         let now = Instant::now();
+        let start = self.clock.now().into();
         let mut backend = std::mem::replace(&mut self.backend, Backend::Busy);
         let result = self.render_with(&mut backend, i, now);
         self.backend = backend;
         let Some((submitted, states, animating)) = result else {
             // Not possible now (paused, no GPU); whoever changes that redraws.
             self.outputs[i].redraw = Redraw::Idle;
+            self.outputs[i].pacer.not_shown();
             return;
         };
+        let pacer = &mut self.outputs[i].pacer;
+        pacer.drawn(start, self.clock.now().into());
+        if !matches!(submitted, Submitted::Queued { .. }) {
+            pacer.not_shown();
+        }
 
-        self.outputs[i].animating = animating;
         let on_screen = match submitted {
             Submitted::Shown | Submitted::Unchanged => true,
-            // On real hardware the vblank tells. A window has no such moment.
-            Submitted::Queued { .. } => !self.backend.is_real_session(),
-            Submitted::Again | Submitted::Failed => false,
+            // A display tells when. A window has no such moment.
+            Submitted::Queued { .. } => !self.backend.has_vblanks(),
+            Submitted::PointerWaits | Submitted::Again | Submitted::Failed => false,
         };
         if on_screen && self.lock.is_locked() {
             self.outputs[i].locked_frame = true;
@@ -580,6 +607,11 @@ impl Aerolith {
                 self.stats.frames_empty += 1;
                 self.wait_one_refresh(i, animating);
             }
+            // No frame callbacks: nothing was shown, and they would make a
+            // window that draws nothing new ask again and again.
+            Submitted::PointerWaits => {
+                return self.wait(i, self.outputs[i].refresh_interval(), true, true);
+            }
             Submitted::Again => self.wait_one_refresh(i, true),
             Submitted::Failed => self.wait_one_refresh(i, animating),
         }
@@ -589,8 +621,12 @@ impl Aerolith {
 
     /// Without a vblank to wait for, this keeps clients at the refresh rate.
     fn wait_one_refresh(&mut self, i: usize, again: bool) {
+        self.wait(i, self.outputs[i].refresh_interval(), again, false);
+    }
+
+    fn wait(&mut self, i: usize, time: Duration, again: bool, pointer: bool) {
         let name = self.outputs[i].name.clone();
-        let timer = Timer::from_duration(self.outputs[i].refresh_interval());
+        let timer = Timer::from_duration(time);
         let token = self.handle.insert_source(timer, move |_, _, state| {
             if let Some(i) = state.output_index(&name) {
                 state.refresh_passed(i);
@@ -598,7 +634,11 @@ impl Aerolith {
             TimeoutAction::Drop
         });
         self.outputs[i].redraw = match token {
-            Ok(token) => Redraw::WaitingForTimer { token, again },
+            Ok(token) => Redraw::WaitingForTimer {
+                token,
+                again,
+                pointer,
+            },
             Err(_) => Redraw::Idle,
         };
     }
@@ -655,7 +695,9 @@ impl Aerolith {
                 }
             }
             for layer in layer_map_for_output(&o.output).layers() {
-                with_popups(layer.wl_surface());
+                if o.shows_layer(layer.layer()) {
+                    with_popups(layer.wl_surface());
+                }
             }
         }
         let pos = self.pointer_pos;
@@ -691,7 +733,7 @@ impl Aerolith {
     /// refresh to draw the next frame.
     fn frame_sent(&mut self, i: usize, states: &RenderElementStates) {
         let output = self.outputs[i].output.clone();
-        let time = self.started.elapsed();
+        let time: Duration = self.clock.now().into();
         let feedback = self.backend.feedback(&self.outputs[i].name);
         let mut waiting = Vec::new();
         self.for_each_root(i, |root| {
@@ -721,19 +763,27 @@ impl Aerolith {
         }
     }
 
+    /// The displays show no windows, wherever those are.
+    pub fn windows_covered(&self) -> bool {
+        self.lock.is_locked() || self.idle.displays_off
+    }
+
     /// Windows out of view get one frame per second, and only if they ask:
-    /// enough for a browser or a call not to hang.
+    /// enough for a browser or a call not to hang. To call when windows go out
+    /// of view, because they may have asked already.
     pub fn arm_hidden_frames(&mut self) {
         if self.hidden_timer {
             return;
         }
-        let timer = Timer::from_duration(std::time::Duration::from_secs(1));
+        let timer = Timer::from_duration(Duration::from_secs(1));
         let armed = self.handle.insert_source(timer, |_, _, state| {
             state.hidden_timer = false;
-            let time = state.started.elapsed();
+            let time: Duration = state.clock.now().into();
             let mut waiting = Vec::new();
+            let covered = state.windows_covered();
+            let hidden = |w: &&Mapped| covered || w.output.is_none();
             if let Some(output) = state.outputs.first().map(|o| o.output.clone()) {
-                for w in state.windows.values().filter(|w| w.output.is_none()) {
+                for w in state.windows.values().filter(hidden) {
                     send_frames_surface_tree(w.surface(), &output, time, None, |_, _| {
                         Some(output.clone())
                     });

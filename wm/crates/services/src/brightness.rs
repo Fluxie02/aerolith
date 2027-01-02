@@ -89,14 +89,14 @@ fn set(
         return std::fs::write(device.dir.join("brightness"), format!("{value}\n"))
             .map_err(|e| e.to_string());
     }
-    if conn.is_none() {
-        let built = zbus::blocking::connection::Builder::system()
-            .map(|b| b.method_timeout(std::time::Duration::from_secs(3)))
-            .and_then(|b| b.build());
-        *conn = Some(built.map_err(|e| e.to_string())?);
-    }
-    let Some(conn) = conn else {
-        return Err("no system bus".into());
+    let conn = match conn {
+        Some(conn) => conn,
+        None => conn.insert(
+            zbus::blocking::connection::Builder::system()
+                .map(|b| b.method_timeout(std::time::Duration::from_secs(3)))
+                .and_then(|b| b.build())
+                .map_err(|e| e.to_string())?,
+        ),
     };
     conn.call_method(
         Some("org.freedesktop.login1"),
@@ -133,8 +133,8 @@ pub(crate) fn run(sysfs: PathBuf, fake: bool, inbox: Inbox, sink: Sink) {
     loop {
         let value = device.as_ref().and_then(Device::percent);
         state.send(&sink, value, ServiceEvent::Brightness);
-        let ready = sys::poll(&[inbox.fd(), uevent_fd, inotify_fd], None);
-        if ready[1] && sys::uevents_mention(uevent_fd, "backlight") {
+        let ready = sys::poll([inbox.fd(), uevent_fd, inotify_fd], None);
+        if ready[1] && sys::uevents_mention(uevent_fd, b"SUBSYSTEM=backlight") {
             // A backlight may have appeared or gone.
             device = pick(&sysfs);
             watch(&device);
@@ -142,8 +142,7 @@ pub(crate) fn run(sysfs: PathBuf, fake: bool, inbox: Inbox, sink: Sink) {
         if let Some(inotify) = inotify.as_ref().filter(|_| ready[2]) {
             inotify.read();
         }
-        inbox.clear();
-        while let Ok(input) = inbox.rx.try_recv() {
+        for input in inbox.take() {
             let command = match input {
                 Input::Stop => return,
                 Input::Command(command) => command,

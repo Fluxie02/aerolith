@@ -15,55 +15,63 @@ pub(crate) fn run(inbox: Inbox, sink: Sink) {
     zbus::block_on(serve(inbox, sink));
 }
 
+/// The properties `view` reads.
+const READ: [&str; 6] = [
+    "Powered",
+    "Paired",
+    "Connected",
+    "Address",
+    "Alias",
+    "Percentage",
+];
+
+/// Where to send commands.
 #[derive(Default)]
 struct View {
-    state: Option<Bluetooth>,
-    adapters: Vec<String>,
-    /// Address, object path, connected.
-    paths: Vec<(String, String, bool)>,
+    adapters: Vec<OwnedObjectPath>,
+    /// Object paths of the paired devices by address.
+    paths: HashMap<String, OwnedObjectPath>,
 }
 
-fn view(objects: &Objects) -> View {
+fn view(objects: Objects) -> (Option<Bluetooth>, View) {
     let mut view = View::default();
     let mut enabled = false;
     let mut devices = Vec::new();
     for (path, interfaces) in objects {
         if let Some(adapter) = interfaces.get("org.bluez.Adapter1") {
-            view.adapters.push(path.as_str().to_string());
-            enabled |= bus::b(adapter, "Powered") == Some(true);
+            view.adapters.push(path.clone());
+            enabled |= bus::get(adapter, "Powered") == Some(true);
         }
         let Some(device) = interfaces.get("org.bluez.Device1") else {
             continue;
         };
-        if bus::b(device, "Paired") != Some(true) {
+        if bus::get(device, "Paired") != Some(true) {
             continue;
         }
-        let Some(address) = bus::s(device, "Address") else {
+        let Some(address) = bus::get::<&str>(device, "Address") else {
             continue;
         };
-        let connected = bus::b(device, "Connected") == Some(true);
-        view.paths
-            .push((address.clone(), path.as_str().to_string(), connected));
+        view.paths.insert(address.to_string(), path);
         devices.push(BluetoothDevice {
-            name: bus::s(device, "Alias").unwrap_or_else(|| address.clone()),
+            name: bus::get(device, "Alias").unwrap_or(address).to_string(),
             battery: interfaces
                 .get("org.bluez.Battery1")
-                .and_then(|p| bus::y(p, "Percentage"))
+                .and_then(|p| bus::get::<u8>(p, "Percentage"))
                 .map(u32::from),
-            connected,
-            address,
+            connected: bus::get(device, "Connected") == Some(true),
+            address: address.to_string(),
         });
     }
     devices.sort_by(|a, b| {
         (!a.connected, &a.name, &a.address).cmp(&(!b.connected, &b.name, &b.address))
     });
-    view.state = (!view.adapters.is_empty()).then_some(Bluetooth { enabled, devices });
-    view
+    let state = (!view.adapters.is_empty()).then_some(Bluetooth { enabled, devices });
+    (state, view)
 }
 
-async fn read(conn: &Connection) -> View {
+async fn read(conn: &Connection) -> (Option<Bluetooth>, View) {
     if !bus::has_owner(conn, NAME).await {
-        return View::default();
+        return Default::default();
     }
     bus::call(
         conn,
@@ -75,19 +83,25 @@ async fn read(conn: &Connection) -> View {
     )
     .await
     .and_then(|r| r.body().deserialize::<Objects>())
-    .map(|o| view(&o))
+    .map(view)
     .unwrap_or_default()
 }
 
-fn command(conn: &Connection, current: &View, command: ServiceCommand, sink: &Sink) {
+fn command(
+    conn: &Connection,
+    state: Option<&Bluetooth>,
+    current: &View,
+    command: ServiceCommand,
+    sink: &Sink,
+) {
     match command {
         ServiceCommand::ToggleBluetooth => {
-            let Some(state) = &current.state else {
+            let Some(state) = state else {
                 return sink.failed("There is no Bluetooth adapter to switch.");
             };
             let on = !state.enabled;
-            for adapter in current.adapters.clone() {
-                let (c, sink) = (conn.clone(), sink.clone());
+            for adapter in &current.adapters {
+                let (c, adapter, sink) = (conn.clone(), adapter.clone(), sink.clone());
                 // Spawned: powering and connecting can take many seconds.
                 conn.executor()
                     .spawn(
@@ -112,17 +126,15 @@ fn command(conn: &Connection, current: &View, command: ServiceCommand, sink: &Si
             }
         }
         ServiceCommand::ToggleBluetoothDevice(address) => {
-            let Some((_, path, connected)) = current.paths.iter().find(|d| d.0 == address).cloned()
-            else {
+            let device = state
+                .into_iter()
+                .flat_map(|s| &s.devices)
+                .find(|d| d.address == address);
+            let (Some(device), Some(path)) = (device, current.paths.get(&address)) else {
                 return sink.failed("That Bluetooth device is no longer paired.");
             };
-            let name = current
-                .state
-                .iter()
-                .flat_map(|s| &s.devices)
-                .find(|d| d.address == address)
-                .map_or_else(|| address.clone(), |d| d.name.clone());
-            let (c, sink) = (conn.clone(), sink.clone());
+            let (connected, name) = (device.connected, device.name.clone());
+            let (c, path, sink) = (conn.clone(), path.clone(), sink.clone());
             conn.executor()
                 .spawn(
                     async move {
@@ -151,32 +163,34 @@ async fn serve(inbox: Inbox, sink: Sink) {
         "type='signal',sender='org.bluez'",
         "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.bluez'",
     ];
-    let conn = loop {
-        match bus::connect(Kind::System, None, Duration::from_secs(30), &rules, &inbox).await {
-            Ok(conn) => break conn,
-            Err(error) => {
-                tracing::debug!(%error, "no system bus for BlueZ");
-                state.send(&sink, None, ServiceEvent::Bluetooth);
-                if !bus::unreachable(&inbox, "Bluetooth", &sink).await {
-                    return;
-                }
-            }
-        }
+    let timeout = Duration::from_secs(30);
+    let what = "Bluetooth";
+    let offline = || state.send(&sink, None, ServiceEvent::Bluetooth);
+    let Some(conn) = bus::reach(Kind::System, timeout, &rules, &inbox, &sink, what, offline).await
+    else {
+        return;
     };
-    let mut current = read(&conn).await;
-    state.send(&sink, current.state.clone(), ServiceEvent::Bluetooth);
+    let (first, mut current) = read(&conn).await;
+    state.send(&sink, first, ServiceEvent::Bluetooth);
     let mut dirty: Option<Instant> = None;
     loop {
         match inbox.next_until(dirty).await {
             None => {
                 dirty = None;
-                current = read(&conn).await;
-                state.send(&sink, current.state.clone(), ServiceEvent::Bluetooth);
+                let (new, view) = read(&conn).await;
+                current = view;
+                state.send(&sink, new, ServiceEvent::Bluetooth);
             }
-            Some(Input::Signal(_)) => {
-                dirty.get_or_insert_with(|| Instant::now() + Duration::from_millis(100));
+            // Discovery reports signal strength many times a second.
+            Some(Input::Signal(message)) => {
+                if bus::touches(&message, &READ) {
+                    dirty.get_or_insert_with(|| Instant::now() + Duration::from_millis(100));
+                }
             }
-            Some(Input::Command(c)) => command(&conn, &current, c, &sink),
+            Some(Input::Command(c)) => {
+                let last = state.last().and_then(Option::as_ref);
+                command(&conn, last, &current, c, &sink);
+            }
             Some(Input::Lost) => break,
             Some(Input::Stop) => return,
         }

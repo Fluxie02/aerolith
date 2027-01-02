@@ -72,13 +72,11 @@ impl Aerolith {
             ));
             self.launch(announce);
         }
-        for command in self.config.autostart.clone() {
-            self.spawn(&command);
+        for command in &self.config.clone().autostart {
+            self.spawn(command);
         }
     }
-}
 
-impl Aerolith {
     pub fn session_ended(&mut self) {
         if !self.backend.is_real_session() {
             return;
@@ -117,9 +115,7 @@ fn detach(mut command: Command) {
                 limit.rlim_cur = limit.rlim_max.min(1024);
                 libc::setrlimit(libc::RLIMIT_NOFILE, &limit);
             }
-            let mut none: libc::sigset_t = std::mem::zeroed();
-            libc::sigemptyset(&mut none);
-            libc::sigprocmask(libc::SIG_SETMASK, &none, std::ptr::null_mut());
+            unblock_signals();
             Ok(())
         });
     }
@@ -136,5 +132,16 @@ fn detach(mut command: Command) {
         .spawn(run)
     {
         warn!("could not start a program: {err}");
+    }
+}
+
+/// The compositor blocks the signals it waits for, and programs inherit that.
+/// Only async-signal-safe calls: this runs between fork and exec.
+pub fn unblock_signals() {
+    // SAFETY: plain libc calls on a local value.
+    unsafe {
+        let mut none: libc::sigset_t = std::mem::zeroed();
+        libc::sigemptyset(&mut none);
+        libc::sigprocmask(libc::SIG_SETMASK, &none, std::ptr::null_mut());
     }
 }

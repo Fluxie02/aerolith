@@ -1,9 +1,8 @@
 //! Every workspace as a miniature of its output.
 
-use super::{Ctx, app_icon, body, caps};
-use crate::canvas::{Canvas, Style};
+use super::{Ctx, app_icon, body, border, caps, cross, mono, plate, title};
+use crate::canvas::Canvas;
 use crate::launcher::app_for;
-use crate::text::Face;
 use crate::ui::{id, workspace_ids};
 use crate::{PanelView, Target, metrics};
 use aerolith_types::{Rect, WindowInfo};
@@ -45,10 +44,8 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
             .filter(|w| w.workspace == Some(ws))
             .collect();
         c.fill(x, y, tw, th, p.bg);
-        c.frame(x, y, tw, th, if selected { p.signal } else { p.grid });
-        if selected {
-            c.frame(x + 1.0, y + 1.0, tw - 2.0, th - 2.0, p.signal);
-        }
+        let edge = if selected { p.signal } else { p.grid };
+        border(c, x, y, tw, th, edge, selected);
         c.hit(
             x,
             y,
@@ -78,7 +75,7 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
             y + title_h / 2.0 + 2.0,
             tw - used - 30.0,
             &name,
-            Style::new(Face::Mono, s.sm, if focused { p.signal } else { p.text }).tracked(0.08),
+            mono(s.sm, if focused { p.signal } else { p.text }).tracked(0.08),
         );
 
         // The output, scaled into the tile.
@@ -131,10 +128,7 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
             } else {
                 p.grid
             };
-            c.frame(wx, wy, ww, wh, edge);
-            if chosen {
-                c.frame(wx + 1.0, wy + 1.0, ww - 2.0, wh - 2.0, edge);
-            }
+            border(c, wx, wy, ww, wh, edge, chosen);
             c.hit(
                 wx,
                 wy,
@@ -143,11 +137,6 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
                 Target::Ui(id::make(id::WINDOW, ws as usize, n)),
             );
             let app = app_for(&m.apps, &win.app_id);
-            let label = if win.title.is_empty() {
-                &win.app_id
-            } else {
-                &win.title
-            };
             let icon = 32.0_f32.min(ww - 8.0).min(wh - 8.0).floor();
             let with_title = wh > icon + s.sm * 2.0 + 12.0 && ww > 48.0;
             if icon >= 12.0 {
@@ -170,7 +159,7 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
                         wx + ww / 2.0,
                         iy + icon + s.sm,
                         ww - 10.0,
-                        label,
+                        title(win),
                         body(cx, s.sm).center(),
                     );
                 }
@@ -178,20 +167,8 @@ pub(super) fn draw(c: &mut Canvas, cx: &Ctx, view: &PanelView, w: f32, h: f32) {
             if chosen && ww > 40.0 && wh > 28.0 {
                 let b = 20.0;
                 let (bx, by) = (wx + ww - b - 3.0, wy + 3.0);
-                c.fill(bx, by, b, b, p.bg);
-                c.frame(bx, by, b, b, p.critical);
-                c.line(
-                    (bx + 6.0, by + 6.0),
-                    (bx + b - 6.0, by + b - 6.0),
-                    1.5,
-                    p.critical,
-                );
-                c.line(
-                    (bx + b - 6.0, by + 6.0),
-                    (bx + 6.0, by + b - 6.0),
-                    1.5,
-                    p.critical,
-                );
+                plate(c, bx, by, b, b, p.bg, p.critical);
+                cross(c, bx + 6.0, by + 6.0, b - 12.0, p.critical);
                 c.hit(
                     bx,
                     by,

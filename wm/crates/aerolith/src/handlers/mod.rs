@@ -85,8 +85,11 @@ impl SeatHandler for Aerolith {
         set_primary_focus(&self.dh, seat, client);
     }
     fn cursor_image(&mut self, _: &Seat<Self>, image: CursorImageStatus) {
-        self.cursor_status = image;
-        self.queue_redraw_at_pointer();
+        // The same surface may have a new hotspot.
+        if matches!(image, CursorImageStatus::Surface(_)) {
+            self.queue_redraw_at_pointer();
+        }
+        self.set_cursor(image);
     }
     fn led_state_changed(&mut self, _: &Seat<Self>, leds: LedState) {
         self.backend.set_leds(leds);

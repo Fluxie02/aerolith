@@ -141,6 +141,25 @@ const THEME: [&str; 7] = [
     "font-mono",
     "palette",
 ];
+/// The colour roles the shell's theme knows, other spellings last.
+const PALETTE: [&str; 16] = [
+    "background",
+    "surface",
+    "surface2",
+    "grid",
+    "text",
+    "dim",
+    "signal",
+    "link",
+    "caution",
+    "critical",
+    "nominal",
+    "obsidian",
+    "textdim",
+    "text_dim",
+    "text-dim",
+    "applink",
+];
 const BAR: [&str; 11] = [
     "enabled",
     "edge",
@@ -562,7 +581,11 @@ impl Reader<'_> {
                 "font-mono" => put(&mut t.font_mono, self.non_empty(&f)),
                 "palette" => {
                     for role in self.fields(&f) {
-                        if let Some(v) = self.parsed(&role, color, "a colour like \"#ff8800\"") {
+                        if !PALETTE.iter().any(|p| p.eq_ignore_ascii_case(role.key)) {
+                            self.unknown(&role, &PALETTE);
+                        } else if let Some(v) =
+                            self.parsed(&role, color, "a colour like \"#ff8800\"")
+                        {
                             t.palette.insert(role.key.to_string(), v);
                         }
                     }

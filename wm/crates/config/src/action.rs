@@ -22,7 +22,7 @@ const PANELS: [(&str, Panel); 8] = [
 ];
 
 /// Actions that take no argument.
-fn plain() -> [(&'static str, Action); 36] {
+static PLAIN: [(&str, Action); 36] = {
     use Action as A;
     [
         ("close-window", A::CloseWindow),
@@ -63,7 +63,7 @@ fn plain() -> [(&'static str, Action); 36] {
         // Also accept `close`, as people type it; `format_action` uses `close-window`.
         ("close", A::CloseWindow),
     ]
-}
+};
 
 /// Verbs that need something after them, with an example of it.
 const WITH_ARGUMENT: [(&str, &str); 28] = [
@@ -142,6 +142,10 @@ fn unquote(s: &str) -> String {
     }
 }
 
+fn direction_name(d: Direction) -> &'static str {
+    DIRECTIONS.iter().find(|x| x.1 == d).map_or("", |x| x.0)
+}
+
 /// `focus left`, `spawn foot -e htop`. The error says what was expected.
 pub fn parse_action(text: &str) -> Result<Action, String> {
     use Action as A;
@@ -152,16 +156,15 @@ pub fn parse_action(text: &str) -> Result<Action, String> {
     if verb.is_empty() {
         return Err("expected an action, for example `spawn foot`".into());
     }
-    if let Some((_, action)) = plain().into_iter().find(|(n, _)| *n == verb) {
+    if let Some((_, action)) = PLAIN.iter().find(|(n, _)| *n == verb) {
         return if rest.is_empty() {
-            Ok(action)
+            Ok(action.clone())
         } else {
             Err(format!("`{verb}` takes nothing after it, found `{rest}`"))
         };
     }
     let Some((_, example)) = WITH_ARGUMENT.iter().find(|(n, _)| *n == verb) else {
-        let plain = plain();
-        let all = plain
+        let all = PLAIN
             .iter()
             .map(|(n, _)| *n)
             .chain(WITH_ARGUMENT.iter().map(|(n, _)| *n));
@@ -238,10 +241,10 @@ pub fn parse_action(text: &str) -> Result<Action, String> {
 /// The words that [`parse_action`] turns back into `action`.
 pub fn format_action(action: &Action) -> String {
     use Action as A;
-    if let Some((name, _)) = plain().into_iter().find(|(_, a)| a == action) {
-        return name.to_string();
+    if let Some((name, _)) = PLAIN.iter().find(|(_, a)| a == action) {
+        return (*name).to_string();
     }
-    let dir = |d: &Direction| DIRECTIONS.iter().find(|x| x.1 == *d).map_or("", |x| x.0);
+    let dir = |d: &Direction| direction_name(*d);
     match action {
         A::Spawn(s) => format!("spawn {}", quote(s)),
         A::LaunchApp(s) => format!("launch-app {}", quote(s)),
@@ -281,7 +284,7 @@ pub fn format_action(action: &Action) -> String {
             format!("set-config {key} {}", quote(value))
         }
         A::SwitchVt(n) => format!("switch-vt {n}"),
-        // Everything else takes no argument and was found in `plain` above.
+        // Everything else takes no argument and was found in `PLAIN` above.
         _ => "none".to_string(),
     }
 }
@@ -295,15 +298,6 @@ fn side(d: Direction) -> &'static str {
     }
 }
 
-fn way(d: Direction) -> &'static str {
-    match d {
-        Direction::Left => "left",
-        Direction::Right => "right",
-        Direction::Up => "up",
-        Direction::Down => "down",
-    }
-}
-
 /// What an action does, for the help panel and the launcher: `Focus the window on the left`.
 pub fn describe_action(action: &Action) -> String {
     use Action as A;
@@ -311,6 +305,10 @@ pub fn describe_action(action: &Action) -> String {
     let step = |n: i32, what: &str| {
         let verb = if n < 0 { "Lower" } else { "Raise" };
         format!("{verb} the {what} by {}%", n.unsigned_abs())
+    };
+    let resize = |n: i32, less: &str, more: &str| {
+        let how = if n < 0 { less } else { more };
+        format!("Make the window {}% {how}", n.unsigned_abs())
     };
     let fixed = match action {
         A::Spawn(cmd) => return format!("Run `{cmd}`"),
@@ -325,15 +323,9 @@ pub fn describe_action(action: &Action) -> String {
         A::FocusNext => "Focus the next window",
         A::FocusPrevious => "Focus the previous window",
         A::FocusLast => "Focus the window used before this one",
-        A::Move(d) => return format!("Move the window {}", way(*d)),
-        A::ResizeWidth(n) => {
-            let how = if *n < 0 { "narrower" } else { "wider" };
-            return format!("Make the window {}% {how}", n.unsigned_abs());
-        }
-        A::ResizeHeight(n) => {
-            let how = if *n < 0 { "shorter" } else { "taller" };
-            return format!("Make the window {}% {how}", n.unsigned_abs());
-        }
+        A::Move(d) => return format!("Move the window {}", direction_name(*d)),
+        A::ResizeWidth(n) => return resize(*n, "narrower", "wider"),
+        A::ResizeHeight(n) => return resize(*n, "shorter", "taller"),
         A::ToggleFloating => "Switch between floating and tiled",
         A::ToggleFullscreen => "Fill the whole screen, or go back",
         A::ToggleMaximize => "Fill the workspace but keep the bar, or go back",
