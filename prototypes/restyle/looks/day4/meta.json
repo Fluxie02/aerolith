@@ -1,0 +1,68 @@
+{
+ "name": "Day, windows in the ring",
+ "idea": "The day version with the new ring, the theme system and a calmer assistant.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [
+  "theme"
+ ],
+ "base": [
+  "day",
+  "night",
+  "day3",
+  "night3"
+ ],
+ "round": 4,
+ "was": "day3",
+ "rework": {
+  "*": [
+   "head",
+   "ring"
+  ],
+  "desktop": [
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "notices": [
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "systems": [],
+  "ai": [],
+  "settings": [],
+  "lock": [
+   "ring",
+   "numeral",
+   "panel"
+  ]
+ },
+ "from": {
+  "desktop": "The ring moved and grew, because the text above it is gone. The shelf is gone as a separate box: your open windows are pieces of glass in the ring itself, at their own workspace. What you put away lies in the opening on the left.",
+  "ai": "The top bar and the explanation are gone. Only AEROLITH Assistant is left, and the conversation has the whole panel.",
+  "settings": "The theme page is a real system now. A theme is a set of rules that makes every colour in the shell, by day and by night. Pick one, pull the wheel, give each screen its own place, fix a single part, or read a theme from a picture. The whole desktop changes while you do it, so go and look with View desktop.",
+  "command": "Same as round 3, but every colour now comes from the theme you choose in Personalise.",
+  "windows": "Same as round 3, but every colour now comes from the theme, also the panes of the apps.",
+  "systems": "Same as round 3, but the graphs and boxes now follow the theme.",
+  "signal": "Same as round 3, but now in the colours of the theme.",
+  "routines": "Same as round 3, but now in the colours of the theme.",
+  "lock": "Same as round 3, but the stone and the seconds now follow the theme.",
+  "notices": "On the new desktop there is room at the top right, so notifications cover less."
+ }
+}

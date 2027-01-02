@@ -1,0 +1,31 @@
+{
+ "name": "Night, version 3",
+ "idea": "The version you liked best, after your second review: four screens rebuilt and everything else calmer.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "base": [
+  "day",
+  "night",
+  "day3"
+ ],
+ "round": 3,
+ "was": "night",
+ "rework": {
+  "*": [
+   "head"
+  ],
+  "systems": [],
+  "ai": [],
+  "settings": [],
+  "lock": [
+   "ring",
+   "numeral",
+   "panel"
+  ]
+ }
+}

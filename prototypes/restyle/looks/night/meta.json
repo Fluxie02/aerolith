@@ -1,0 +1,15 @@
+{
+ "name": "Prism Night",
+ "base": "day",
+ "round": 2,
+ "idea": "The same glass with the lights off: smoked violet, and the colours glow. Same shapes, same movement, dark like AEROLITH is today.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [],
+ "feel": "Light moves when you do something and then comes to rest.",
+ "was": "prism"
+}

@@ -31,8 +31,13 @@ shot r1-audio-down
 start_audio
 wait_field pipewire True 15 || fail "the shell did not reconnect to PipeWire"
 for _ in $(seq 50); do volume | grep -q Volume && break; sleep 0.1; done
-ipc run audio.volume.set '{"level":35}' >/dev/null
-wait_for_log "audio.volume.set: ok" 10 || fail "volume command does not work after the restart: $(grep 'audio.volume.set' "$OUT/qs.log" | tail -2)"
+# wpctl can see the new default sink before the shell does, and the command is
+# refused until the shell has it, so ask again for up to 10 s.
+for _ in $(seq 10); do
+  ipc run audio.volume.set '{"level":35}' >/dev/null
+  wait_for_log "audio.volume.set: ok" 1 2>/dev/null && break
+done
+grep -q "audio.volume.set: ok" "$OUT/qs.log" || fail "volume command does not work after the restart: $(grep 'audio.volume.set' "$OUT/qs.log" | tail -2)"
 volume | grep -q "0.35" || fail "volume after restart: $(volume)"
 echo "audio restart: ok"
 

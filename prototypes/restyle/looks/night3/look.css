@@ -1,0 +1,5 @@
+/* Round 3, night. The look comes from day, night and day3; here is only what the dark version needs. */
+/* notices: the coloured shadow glowed on the dark ground. Now the shadow is dark and only the tube has the colour. */
+.notice{border:1.5px solid var(--edge);box-shadow:inset 0 1px var(--hi),6px 6px 0 #05040b}.notice:hover{box-shadow:inset 0 1px var(--hi),9px 9px 0 #05040b}.notice:active:not(:has(button:active)){box-shadow:inset 0 1px var(--hi),1px 1px 0 #05040b}.notice:before{box-shadow:inset 0 0 0 1.5px var(--edge)}
+.s-signal{--job:#e07fb4;--jobt:#f09cc8;--jobdeep:#8f2e63}.s-settings{--job:#9f92d8;--jobt:#bdb2ee;--jobdeep:#4d4288;--wash:#2f2952}
+.cover .ic{color:#fff}.login3{--edge:#4a446f}

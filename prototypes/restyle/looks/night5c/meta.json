@@ -1,0 +1,67 @@
+{
+ "name": "Night, pick and go",
+ "idea": "As few choices on the screen as possible.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [
+  "theme"
+ ],
+ "base": [
+  "day",
+  "night",
+  "day3",
+  "night3",
+  "day4",
+  "day5"
+ ],
+ "round": 5,
+ "was": "night4",
+ "rework": {
+  "*": [
+   "head",
+   "ring"
+  ],
+  "desktop": [
+   "head",
+   "ring",
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "settings": [
+   "head",
+   "ring",
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus",
+   "panel",
+   "tabs",
+   "gear",
+   "strip"
+  ],
+  "routines": [
+   "panel",
+   "tabs",
+   "gear"
+  ]
+ },
+ "from": {
+  "settings": "Idea 3: as simple as possible. Big pictures of your desktop, go left or right, and three sliders. Everything else waits behind a word at the bottom.",
+  "routines": "Idea 3: five big cards. The steps are on the card, and you start one with a click."
+ }
+}

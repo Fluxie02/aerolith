@@ -1,0 +1,67 @@
+{
+ "name": "Day, point and change",
+ "idea": "The day version of the giant ring, with settings you point at.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [
+  "theme"
+ ],
+ "base": [
+  "day",
+  "night",
+  "day3",
+  "night3",
+  "day4"
+ ],
+ "round": 5,
+ "was": "day4",
+ "rework": {
+  "*": [
+   "head",
+   "ring"
+  ],
+  "desktop": [
+   "head",
+   "ring",
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "settings": [
+   "head",
+   "ring",
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus",
+   "panel",
+   "tabs",
+   "gear",
+   "strip"
+  ],
+  "routines": [
+   "panel",
+   "tabs",
+   "gear"
+  ]
+ },
+ "from": {
+  "desktop": "You loved the windows in the ring, and you wrote that the giant ring looks great. This is both in one: the giant ring holds your open windows, and every window has its title next to it.",
+  "settings": "You said no to the last one and I don't know why, so here are three different ideas. Idea 1: there is no settings box. You see your real desktop, you point at the part you want to change, and it changes right there.",
+  "routines": "This was a Maybe twice, so here are three different ideas. Idea 1: every routine is one line of glass pieces, one per step, in normal words. Press Run and the light goes through them."
+ }
+}

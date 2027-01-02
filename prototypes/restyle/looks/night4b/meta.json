@@ -1,0 +1,60 @@
+{
+ "name": "Night, windows on the dock",
+ "idea": "The dock is the shelf: every open window lies on top of its own app.",
+ "feel": "Light moves when you do something and then comes to rest.",
+ "fonts": [
+  "outfit",
+  "instrument-sans",
+  "red-hat-mono",
+  "fraunces"
+ ],
+ "libs": [
+  "theme"
+ ],
+ "base": [
+  "day",
+  "night",
+  "day3",
+  "night3",
+  "day4"
+ ],
+ "round": 4,
+ "was": "night3",
+ "rework": {
+  "*": [
+   "head",
+   "ring"
+  ],
+  "desktop": [
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "notices": [
+   "numeral",
+   "cores",
+   "nowplaying",
+   "entries",
+   "hatch",
+   "register",
+   "stations",
+   "bus"
+  ],
+  "systems": [],
+  "ai": [],
+  "settings": [],
+  "lock": [
+   "ring",
+   "numeral",
+   "panel"
+  ]
+ },
+ "from": {
+  "desktop": "Another answer to the shelf. The dock is the shelf: every open window lies as a book on its own app, with a title you can read. The ring moved up to make room."
+ }
+}
