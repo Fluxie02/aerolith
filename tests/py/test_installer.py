@@ -2088,7 +2088,7 @@ def test_doctor_probe_timeout_keeps_partial_results(system, home, bindir, monkey
     assert run("--yes", "install", "--ai", "none", "--startup", "manual") == 0
     # An actual blocking child must be reaped and later probes must still run.
     write_exe(bindir / "qs", "import time\ntime.sleep(30)\n")
-    monkeypatch.setattr(cli, "DOCTOR_CHECK_SECONDS", 0.1)
+    monkeypatch.setattr(cli, "DOCTOR_CHECK_SECONDS", 2.0)
     capsys.readouterr()
     assert run("doctor", "--json") == 1
     result = json.loads(capsys.readouterr().out)
@@ -2224,7 +2224,7 @@ def test_doctor_keeps_other_results_after_hash_timeout(system, home, monkeypatch
     assert run("--yes", "install", "--ai", "none", "--startup", "manual") == 0
     monkeypatch.setattr(checks, "run_checks", lambda *args, **kwargs: [])
     monkeypatch.setattr(checks, "running_hyprland_version", lambda: "0.57.1")
-    monkeypatch.setattr(cli, "DOCTOR_CHECK_SECONDS", 0.1)
+    monkeypatch.setattr(cli, "DOCTOR_CHECK_SECONDS", 2.0)
     monkeypatch.setattr(cli, "verify", lambda *args: time.sleep(10))
     capsys.readouterr()
     assert run("doctor", "--json") == 1

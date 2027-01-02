@@ -6712,6 +6712,18 @@
       "notes": "",
       "task_id": "CI-RESILIENCE-01",
       "timestamp": "2027-01-01T23:20:17+00:00"
+    },
+    {
+      "id": "4171399b-5171-43fe-bef7-5f214e53ce11",
+      "type": "note",
+      "agent": "Claude",
+      "files": [
+        "tests/py/test_installer.py"
+      ],
+      "summary": "Doctor timeout tests use a 2 s limit so slow CI machines do not fail them",
+      "notes": "",
+      "task_id": "CI-DOCTOR-01",
+      "timestamp": "2027-01-02T00:16:25+00:00"
     }
   ],
   "changed_files_since_last_completion": [
@@ -9372,12 +9384,12 @@
     "agent": "Claude",
     "type": "note",
     "files": [
-      "tests/scenarios/resilience.sh"
+      "tests/py/test_installer.py"
     ],
-    "summary": "Resilience test retries the volume command until the shell has its output back",
+    "summary": "Doctor timeout tests use a 2 s limit so slow CI machines do not fail them",
     "notes": "",
-    "task_id": "CI-RESILIENCE-01",
-    "timestamp": "2027-01-01T23:20:17+00:00"
+    "task_id": "CI-DOCTOR-01",
+    "timestamp": "2027-01-02T00:16:25+00:00"
   },
-  "updated_at": "2027-01-01T23:20:17+00:00"
+  "updated_at": "2027-01-02T00:16:26+00:00"
 }
